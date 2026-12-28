@@ -16,8 +16,9 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; foto bienvenida; toca 270 822 6; foto inicio
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto buscar
-toca 200 420 1.5; adb shell input keyevent 223; sleep 3; adb shell input keyevent 126; sleep 3; estado "YouTube, play apagada"
-adb shell input keyevent 224; for n in 1 2 3 4; do sleep 1; estado "encendida, segundo $n"; done; foto encendida; delante "encendida"
-sleep 9; estado "a la espera"; adb shell input keyevent 223; sleep 4; adb shell input keyevent 224; for n in 1 2 3 4; do sleep 1; estado "otra vez, segundo $n"; done
+toca 200 304 10; estado "normal"; toca 150 1005 3; foto grande
+adb shell input swipe 400 760 150 760 600; sleep 3; estado "onda arrastrada"; foto arrastrada
+toca 270 450 2; estado "portada tocada"; toca 270 450 1; adb shell input swipe 430 450 80 450 200; sleep 5; estado "deslizada: la siguiente"; foto youtube
+adb shell input swipe 270 300 270 900 250; sleep 2; foto cerrado; toca 202 1080 2; foto buscar
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0

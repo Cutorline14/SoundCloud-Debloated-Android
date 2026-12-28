@@ -32,6 +32,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
+import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
@@ -70,6 +71,7 @@ class MainActivity : Activity(), Motor.Oyente {
     private val descargas = Executors.newSingleThreadExecutor()
     private var portadaPuesta = ""
     private var ruta = ""
+    private var borde = Insets.NONE // lo que ocupan las barras de Android y el teclado
     private var destino = "" // la sección a la que se está yendo
     private var destinoHasta = 0L
     private var entrandoHasta = 0L
@@ -334,8 +336,11 @@ class MainActivity : Activity(), Motor.Oyente {
             addView(dentro, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
         }
         raiz.addView(vista, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        apartar(vista)
         ventanas.addLast(Ventana(ventana, vista, dentro))
     }
+
+    private fun apartar(vista: View) = vista.setPadding(borde.left, borde.top, borde.right, borde.bottom)
 
     override fun alCerrarVentana(ventana: GeckoSession) {
         val cual = ventanas.firstOrNull { it.sesion === ventana } ?: return
@@ -394,9 +399,14 @@ class MainActivity : Activity(), Motor.Oyente {
             setBackgroundColor(Paleta.fondo)
             for (capa in listOf(columna, reproductor, hoja, ajustes, bienvenida)) addView(capa, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
-        ViewCompat.setOnApplyWindowInsetsListener(raiz) { vista, bordes ->
+        ViewCompat.setOnApplyWindowInsetsListener(raiz) { _, bordes ->
             val libre = bordes.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
-            vista.setPadding(libre.left, libre.top, libre.right, libre.bottom)
+            // El reproductor llega hasta los bordes; lo demás se queda dentro de las barras de Android
+            for (capa in listOf(columna, ajustes, bienvenida)) capa.layoutParams = (capa.layoutParams as FrameLayout.LayoutParams).apply { setMargins(libre.left, libre.top, libre.right, libre.bottom) }
+            hoja.setPadding(libre.left, 0, libre.right, libre.bottom)
+            reproductor.bordes(libre.left, libre.top, libre.right, libre.bottom)
+            borde = libre
+            for (ventana in ventanas) apartar(ventana.vista)
             WindowInsetsCompat.CONSUMED
         }
         setContentView(raiz)

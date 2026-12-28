@@ -54,6 +54,24 @@ if (EN_LA_PRINCIPAL) {
   }
   setInterval(completarFicha, 200);
 
+  /* ---------- La onda de la que suena ---------- */
+  // La página de cada canción dice dónde está su onda, también en las Go+. Se manda a la app en 220 barras.
+  const BARRAS = 220;
+  let conOnda = "";
+  setInterval(async () => {
+    const ruta = camino(buscar(".playbackSoundBadge__titleLink", deLaBarra(".playControls__soundBadge") || document.createElement("i")));
+    if (ruta === "/" || ruta === conOnda) return;
+    conOnda = ruta;
+    try {
+      const html = await (await fetch(ruta)).text();
+      const datos = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]).find((d) => d.hydratable === "sound").data;
+      const { samples } = await (await fetch(datos.waveform_url, { credentials: "omit" })).json();
+      const tope = Math.max(...samples, 1), trozo = samples.length / BARRAS;
+      const alturas = Array.from({ length: BARRAS }, (_, i) => Math.round(Math.max(...samples.slice(Math.floor(i * trozo), Math.ceil((i + 1) * trozo))) / tope * 100));
+      avisarApp(`onda:${ruta} ${alturas.join()}`);
+    } catch { /* sin onda: la app la dibuja lisa */ }
+  }, 500);
+
   /* ---------- Tocar ---------- */
   // En cualquier parte de una canción se pone; si es la que suena, se abre en grande. Los clics del script no se tocan.
   window.addEventListener("click", (e) => {

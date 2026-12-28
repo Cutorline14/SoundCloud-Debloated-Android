@@ -18,7 +18,6 @@
     <string name="cola">Next up</string>
     <string name="pagina">Song page</string>
     <string name="bajar">Minimize</string>
-    <string name="sonando_en">Playing from %1$s</string>
     <string name="canal">Now playing</string>
     <string name="seguir">Continue listening</string>
     <string name="color">Color</string>
@@ -72,4 +71,5 @@
     <string name="compartir">Share</string>
     <string name="app_sin_mirar">uBlock Origin and the script are up to date. The app can’t check for its own new versions</string>
     <string name="sigue_al_abrir">YouTube: tap to open the app and continue</string>
+    <string name="sobre_cancion">%1$s · About this track</string>
 </resources>

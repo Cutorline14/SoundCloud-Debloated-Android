@@ -253,14 +253,22 @@ object Motor {
         }
     }
 
+    /** La onda de la canción que suena, si ya se sabe. */
+    fun ondaDe(cancion: String) = onda.second.takeIf { onda.first == cancion }
+    private var onda: Pair<String, FloatArray?> = "" to null
+
     private fun avisar(que: String) {
-        if (EN_EMULADOR) Log.i("SCD", "Aviso $que")
+        if (EN_EMULADOR) Log.i("SCD", "Aviso ${que.take(300)}")
         when (que) {
             "sin-video" -> oyente?.alAvisar(R.string.sin_video, "")
             "quitada" -> oyente?.alAvisar(R.string.quitada, "")
             "no-se-pudo" -> oyente?.alAvisar(R.string.no_se_pudo, "")
             "abrir" -> oyente?.alPedirCancion()
-            else -> if (que.startsWith("menu:")) oyente?.alPedirMenu(JSONObject(que.substring(5)))
+            else -> if (que.startsWith("onda:")) {
+                val (ruta, alturas) = que.substring(5).split(" ", limit = 2)
+                onda = ruta to Onda.leer(alturas)
+                oyente?.alCambiar(estado)
+            } else if (que.startsWith("menu:")) oyente?.alPedirMenu(JSONObject(que.substring(5)))
         }
     }
 
