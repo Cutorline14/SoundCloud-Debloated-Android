@@ -16,7 +16,7 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; foto bienvenida; toca 270 822 6; foto inicio
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto buscar
-toca 200 262 14; estado "suena la primera"; toca 150 1005 4; foto grande
+toca 200 262 30; estado "suena la primera"; toca 150 1005 4; foto grande
 (adb shell input swipe 460 420 120 420 2600 &) ; sleep 1.6; foto media; sleep 0.8; foto media2; sleep 0.3; for n in 1 2 3; do foto tras$n; done; sleep 5; foto nueva; estado "deslizada"
 adb shell input swipe 120 420 460 420 250; sleep 7; foto atras1; estado "deslizada hacia atrás"
 adb shell input swipe 400 800 150 800 120; sleep 3; estado "onda con impulso"; adb shell input swipe 400 800 150 800 2000; sleep 3; estado "onda despacio"
