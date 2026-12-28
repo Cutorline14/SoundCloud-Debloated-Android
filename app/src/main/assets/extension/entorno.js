@@ -40,6 +40,7 @@ function pintar() {
       --button-primary-background-color: rgb(${acento}); --button-primary-font-color: rgb(${sobre}); --button-primary-active-background-color: rgb(${acento});
       background-color: rgb(${fondo}) !important;
     }
+    :root { --sl-acento: ${acento}; --sl-sobre: ${sobre}; }
     html, html body, .header { background-color: rgb(${fondo}) !important; }
     .sc-button-play:not(.playControls *) svg path { fill: rgb(${sobre}); }
     .soundTitle__playButton .sc-button-play, .playableTile__playButton .sc-button-play { background-color: rgb(${acento}) !important; border-radius: 50%; }
@@ -72,7 +73,6 @@ if (EN_LA_PRINCIPAL) {
     else if (detail === "frente") alVolver();
     else if (detail === "normal") pasarANormal();
     else if (detail === "tocada") vigilada.tuya = true;
-    else if (detail === "pip" || detail === "sin-pip") document.documentElement.toggleAttribute("data-sl-pip", detail === "pip");
     else if (detail.startsWith("colores:")) { localStorage.setItem(PINTURA, detail.slice(8)); pintar(); }
     else if (detail.startsWith("saltar:")) saltarA(+detail.slice(7));
     else if (detail === "opciones") ordenes.get("Abrir opciones")?.();

@@ -59,4 +59,16 @@
     <string name="al_dia">Todo está al día</string>
     <string name="bajando">Descargando la versión %1$s…</string>
     <string name="no_instalada">No se ha podido instalar</string>
+    <string name="idioma">Idioma</string>
+    <string name="mas">Más opciones</string>
+    <string name="poner_despues">Añadir a continuación</string>
+    <string name="puesta_despues">Añadida a continuación</string>
+    <string name="ya_no_gusta">Quitar de Me gusta</string>
+    <string name="playlists_de">Añadir a una playlist o quitar</string>
+    <string name="quitar_de_esta">Quitar de esta playlist</string>
+    <string name="quitada">Quitada de la playlist</string>
+    <string name="no_se_pudo">No se ha podido. Prueba otra vez</string>
+    <string name="ver_artista">Ir al artista</string>
+    <string name="compartir">Compartir</string>
+    <string name="app_sin_mirar">uBlock Origin y el script están al día. La app no puede ver si hay versión nueva</string>
 </resources>

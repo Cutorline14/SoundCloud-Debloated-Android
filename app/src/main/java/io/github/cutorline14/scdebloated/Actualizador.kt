@@ -23,17 +23,17 @@ object Actualizador {
 
     class Nueva(val version: String, val direccion: String)
 
-    /** Devuelve la versión nueva, o nada si estás al día o el repositorio no se puede ver. */
-    fun buscar(contexto: Context, alSaber: (Nueva?) -> Unit) = fondo.execute {
-        val nueva = runCatching {
+    /** Devuelve la versión nueva, o nada si estás al día. [alSaber] recibe también si se ha podido mirar. */
+    fun buscar(contexto: Context, alSaber: (Nueva?, Boolean) -> Unit) = fondo.execute {
+        val mirado = runCatching {
             val datos = JSONObject((URL(ULTIMA).openConnection() as HttpURLConnection).run { connectTimeout = 10_000; inputStream.bufferedReader().readText() })
             val version = datos.getString("tag_name").removePrefix("v")
             val nombre = if (Build.SUPPORTED_64_BIT_ABIS.isNotEmpty()) "SC-Debloated-$version.apk" else "SC-Debloated-$version-moviles-antiguos.apk"
             val archivos = datos.getJSONArray("assets")
             val direccion = (0 until archivos.length()).map(archivos::getJSONObject).first { it.getString("name") == nombre }.getString("browser_download_url")
             Nueva(version, direccion).takeIf { esMayor(version, instalada(contexto)) }
-        }.onFailure { Log.i("SCD", "Sin datos de versiones nuevas: $it") }.getOrNull()
-        pantalla.post { alSaber(nueva) }
+        }.onFailure { Log.i("SCD", "Sin datos de versiones nuevas: $it") }
+        pantalla.post { alSaber(mirado.getOrNull(), mirado.isSuccess) }
     }
 
     fun instalada(contexto: Context) = contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName ?: "0"

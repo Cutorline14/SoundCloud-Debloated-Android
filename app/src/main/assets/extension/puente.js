@@ -35,6 +35,8 @@
     };
     const textoDe = (el) => el?.title || el?.lastElementChild?.textContent.trim() || el?.textContent.trim() || "";
 
+    const rutaDe = (enlace) => { const href = enlace?.getAttribute("href"); return href ? new URL(href, location.origin).pathname : ""; };
+
     const ENTRAR = ".header .loginButton, .header__loginMenu, .header .signupButton";
 
     const CUADRO = ".webAuthContainerWrapper:not(.hidden)"; // la página de entrar, encima de la web
@@ -60,6 +62,28 @@
       }
     }, 300);
 
+    /* La última de YouTube. Si Android cierra la app o la página, SoundCloud vuelve con otra canción, la normal que
+       tenía preparada: en su lugar se enseña la de YouTube, en pausa y por donde iba, hasta que suene algo. */
+    const ULTIMA = "sl-app-ultima";
+    let ultima = null, apuntada = 0;
+    try { ultima = JSON.parse(localStorage.getItem(ULTIMA)); } catch { /* no hay */ }
+    function recordar(ahora) {
+      if (ahora.suena || ahora.youtube) ultima = null;
+      if (ahora.youtube && ahora.titulo && ahora.tiempo) {
+        if (Math.abs(ahora.tiempo - apuntada) < 5) return;
+        apuntada = ahora.tiempo;
+        const { titulo, artista, portada, tiempo, duracion, cancion, autor } = ahora;
+        localStorage.setItem(ULTIMA, JSON.stringify({ titulo, artista, portada, tiempo, duracion, cancion, autor }));
+      } else if (ahora.suena && !ahora.youtube && ahora.tiempo > 2) { localStorage.removeItem(ULTIMA); apuntada = 0; }
+    }
+    // El script la pone por ese punto, como cuando pulsas en la onda de su página
+    function retomar() {
+      const { titulo, artista, portada, tiempo, duracion, cancion, autor } = ultima;
+      const pista = { titulo, artista, url: cancion, urlArtista: autor, portada: portada ? `url("${portada}")` : "", go: true, apagada: true, duracion };
+      window.postMessage(JSON.stringify({ sl: "saltar", pista, parte: duracion ? tiempo / duracion : 0 }), location.origin);
+      ultima = null;
+    }
+
     function estado() {
       const ficha = pieza(".playControls__soundBadge"), linea = pieza(".playControls__timeline");
       const portada = ficha && uno(".playbackSoundBadge__avatar span", ficha)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
@@ -80,12 +104,19 @@
         entrando: !document.documentElement.hasAttribute("data-sl-sin-cuenta") && !!uno(CUADRO),
         perfil: uno(".header__userNavUsernameButton")?.getAttribute("href") || "",
         ruta: location.pathname,
+        cancion: rutaDe(ficha && uno(".playbackSoundBadge__titleLink", ficha)),
+        autor: rutaDe(ficha && uno(".playbackSoundBadge__lightLink", ficha)),
+        idioma: document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || "",
+        ventana: !!uno(".modal__closeButton") && !document.documentElement.hasAttribute("data-sl-discreto"),
         panel: !!uno("#sl-panel[open]")
       };
     }
     let ultimo = "";
     setInterval(() => {
-      const ahora = estado(), texto = JSON.stringify(ahora);
+      let ahora = estado();
+      recordar(ahora);
+      if (ultima) ahora = { ...ahora, ...ultima, youtube: true, gusta: "" };
+      const texto = JSON.stringify(ahora);
       if (texto !== ultimo) app.postMessage(ahora);
       ultimo = texto;
     }, 500);
@@ -141,14 +172,25 @@
       "cerrar-cola": () => uno(".playControls.m-queueVisible .queue__hide")?.click(),
       "cerrar-panel": () => uno("#sl-panel")?.close()
     };
+    const sonando = () => !!pieza(".playControls__play")?.classList.contains("playing");
     let fondo = false; // la app está fuera de la pantalla
     app.onMessage.addListener(({ orden, ruta, parte }) => {
       if (orden === "fondo" || orden === "frente") fondo = orden === "fondo";
-      const youtube = !!uno(".playControls.sl-con-yt");
+      // Pausar y seguir no cambian nunca de canción; las de YouTube, con la app fuera, esperan a que vuelvas
+      if (orden === "pausar") return void (sonando() && pulsar.play());
+      if (orden === "seguir") return void (!sonando() && !ultima && !(fondo && uno(".playControls.sl-con-yt")) && pulsar.play());
+      const youtube = !!ultima || !!uno(".playControls.sl-con-yt");
       if (youtube && fondo && ["play", "siguiente"].includes(orden)) orden = "normal";
+      if (ultima && orden === "normal") ultima = null;
+      if (ultima && ["play", "siguiente"].includes(orden)) {
+        retomar();
+        if (orden === "siguiente") setTimeout(pulsar.siguiente, 600);
+        return;
+      }
       if (youtube && orden === "play") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "tocada" }));
       if (orden === "ir") ir(ruta);
       else if (orden === "poner") poner(ruta);
+      else if (["playlists", "idioma"].includes(orden)) document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: `${orden}:${ruta}` }));
       else if (orden === "colores") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "colores:" + ruta }));
       else if (orden === "saltar") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "saltar:" + parte }));
       else if (pulsar[orden]) pulsar[orden]();

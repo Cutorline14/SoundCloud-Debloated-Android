@@ -23,7 +23,7 @@ import org.json.JSONObject
 
 /** La canción a pantalla completa. Se abre al tocar la tarjeta y se cierra con «atrás» o deslizando hacia abajo. */
 @SuppressLint("ViewConstructor")
-class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
+class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : LinearLayout(pantalla) {
     private val portada = Cuadrada(pantalla)
     private val origen = texto(13f, Paleta.suave)
     private val titulo = texto(24f, Paleta.texto).apply { paint.isFakeBoldText = true }
@@ -54,7 +54,7 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
             gravity = Gravity.CENTER_VERTICAL
             addView(boton(R.drawable.i_bajar, R.string.bajar) { cerrar() }, LayoutParams(dp(48), dp(48)))
             addView(origen.apply { gravity = Gravity.CENTER }, LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(boton(R.drawable.i_pagina, R.string.pagina) { cerrar(); Motor.orden("cancion") }, LayoutParams(dp(48), dp(48)))
+            addView(boton(R.drawable.i_mas, R.string.mas) { alPedirMenu() }, LayoutParams(dp(48), dp(48)))
         }
         portada.scaleType = ImageView.ScaleType.CENTER_CROP
         portada.setBackgroundColor(Paleta.tarjeta)
@@ -87,7 +87,9 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
             boton(R.drawable.i_anterior, R.string.anterior) { Motor.orden("anterior") }.apply { background = redondo(Paleta.VELO, 28) },
             play,
             boton(R.drawable.i_siguiente, R.string.siguiente) { Motor.orden("siguiente") }.apply { background = redondo(Paleta.VELO, 28) })
-        val extras = fila(48, aleatorio, repetir, gusta, boton(R.drawable.i_listas, R.string.cola) { cerrar(); Motor.orden("cola") })
+        val extras = fila(48, aleatorio, repetir, gusta,
+            boton(R.drawable.i_anadir, R.string.playlists_de) { cerrar(); Motor.orden("playlists", Motor.estado.optString("cancion")) },
+            boton(R.drawable.i_listas, R.string.cola) { cerrar(); Motor.orden("cola") })
             .apply { background = redondo(Paleta.VELO, 28); setPadding(dp(6), dp(6), dp(6), dp(6)) }
 
         addView(arriba)
@@ -114,6 +116,7 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
         val youtube = estado.optBoolean("youtube")
         titulo.text = estado.optString("titulo")
         artista.text = estado.optString("artista")
+        artista.setOnClickListener { estado.optString("autor").ifEmpty { null }?.let { autor -> cerrar(); Motor.ir(autor) } }
         origen.text = pantalla.getString(R.string.sonando_en, if (youtube) "YouTube" else "SoundCloud")
         val suena = estado.optBoolean("suena")
         play.setImageResource(if (suena) R.drawable.i_pausa else R.drawable.i_play)

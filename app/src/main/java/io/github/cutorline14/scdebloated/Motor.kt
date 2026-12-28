@@ -35,6 +35,8 @@ object Motor {
         fun alAbrirVentana(ventana: GeckoSession)
         fun alCerrarVentana(ventana: GeckoSession)
         fun alAvisar(texto: Int, version: String)
+        fun alPedirMenu(cancion: JSONObject)
+        fun alPedirCancion()
     }
 
     private lateinit var runtime: GeckoRuntime
@@ -120,6 +122,9 @@ object Motor {
     /** Pasa a la web los colores elegidos. */
     fun pintarWeb() = orden("colores", Paleta.paraLaWeb())
 
+    /** Pone SoundCloud en otro idioma. */
+    fun hablar(idioma: String) = orden("idioma", idioma)
+
     /** Los ajustes de uBlock Origin, en una ventana encima. */
     fun abrirUblock() {
         // Recién instalado, la dirección de sus ajustes todavía no viene: se vuelve a preguntar
@@ -178,7 +183,10 @@ object Motor {
 
     val suena get() = estado.optBoolean("suena")
     fun reproducir() { if (!suena) orden("play") }
-    fun pausar() { if (suena) orden("play") }
+    fun pausar() = orden("pausar")
+
+    /** Otra app ha terminado de usar el sonido: se sigue con la misma canción, o con ninguna. */
+    fun seguir() = orden("seguir")
 
     /** Pone la primera canción de una lista. Si la app acaba de arrancar, cuando haya cargado. */
     fun poner(ruta: String) {
@@ -193,7 +201,7 @@ object Motor {
         estrenarGuion()
     }
 
-    fun alVolver() { enFondo = false; orden("frente") }
+    fun alVolver() { if (enFondo) { enFondo = false; orden("frente") } }
 
     /** El script nuevo entra solo, recargando la página, cuando no suena nada y no la estás mirando. */
     private fun estrenarGuion() {
@@ -227,7 +235,7 @@ object Motor {
                 estrenarGuion()
             }
             "registro" -> if (EN_EMULADOR) Log.i("SCD", mensaje.optString("texto"))
-            "aviso" -> if (mensaje.optString("texto") == "sin-video") oyente?.alAvisar(R.string.sin_video, "")
+            "aviso" -> avisar(mensaje.optString("texto"))
             "guion-revisado" -> { alRevisar?.invoke(); alRevisar = null }
             "guion-nuevo" -> { guionPendiente = true; oyente?.alAvisar(R.string.guion_nuevo, version); estrenarGuion() }
             "guion-fallo" -> {
@@ -236,6 +244,17 @@ object Motor {
                 if (mensaje.optBoolean("recargar")) orden("estrenar") // vuelve a la copia de la app
             }
             "error" -> { Log.e("SCD", mensaje.optString("error")); if (!listo) abrirPagina() }
+        }
+    }
+
+    private fun avisar(que: String) {
+        if (EN_EMULADOR) Log.i("SCD", "Aviso $que")
+        when (que) {
+            "sin-video" -> oyente?.alAvisar(R.string.sin_video, "")
+            "quitada" -> oyente?.alAvisar(R.string.quitada, "")
+            "no-se-pudo" -> oyente?.alAvisar(R.string.no_se_pudo, "")
+            "abrir" -> oyente?.alPedirCancion()
+            else -> if (que.startsWith("menu:")) oyente?.alPedirMenu(JSONObject(que.substring(5)))
         }
     }
 

@@ -1,0 +1,54 @@
+// La página de la canción va en un marco. A lo ancho del móvil SoundCloud la dibuja sin la onda, que es por donde
+// el script la reconoce, así que en la app se prepara aquí: el icono de YouTube, el play y lo que sobra de Go+.
+if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
+  const hojaCancion = GM_addStyle(ASPECTO_CANCION);
+  document.addEventListener("DOMContentLoaded", () => document.head.append(hojaCancion, pintura));
+
+  const PAUSA = "M10 4.5c0-.276-.252-.5-.563-.5H5.563C5.252 4 5 4.224 5 4.5v15c0 .276.252.5.563.5h3.875c.31 0 .562-.224.562-.5v-15ZM19 4.5c0-.276-.252-.5-.563-.5h-3.875c-.31 0-.562.224-.562.5v15c0 .276.252.5.563.5h3.875c.31 0 .562-.224.562-.5v-15Z";
+  const esGo = (el) => /\bGo\+/i.test(el.getAttribute("aria-label") || el.textContent);
+  const seVe = (el) => el.getClientRects().length > 0;
+  const rutaCancion = () => location.pathname.replace(/^\/n(?=\/)/, "").replace(/\/s-[^/]+$/, "");
+  const decir = (sl, datos) => window.parent.postMessage(JSON.stringify({ sl, ...datos }), location.origin);
+  let sonando = {}; // lo que cuenta la página principal de la canción de YouTube
+
+  function arreglar() {
+    const principal = [...document.querySelectorAll("main")].find(seVe);
+    if (!principal || !document.documentElement.dataset.sl?.includes("youtube")) return;
+    for (const el of principal.querySelectorAll('div[aria-label*="Go+" i]')) el.setAttribute("data-sl-insignia", "");
+    for (const enlace of principal.querySelectorAll("a, button")) {
+      if (!enlace.matches("[data-sl-play-app]") && !esGo(enlace)) continue;
+      if (!enlace.querySelector("svg")) { enlace.parentElement.setAttribute("data-sl-fuera", ""); continue; } // «Listen with Go+»
+      enlace.setAttribute("data-sl-play-app", "");
+      const trazo = enlace.querySelector("path"), suena = sonando.sonando && sonando.url === rutaCancion();
+      trazo.dataset.play ??= trazo.getAttribute("d");
+      const debe = suena ? PAUSA : trazo.dataset.play;
+      if (trazo.getAttribute("d") !== debe) trazo.setAttribute("d", debe);
+    }
+  }
+
+  window.addEventListener("message", ({ origin, data }) => {
+    if (origin !== location.origin || typeof data !== "string" || !data.startsWith('{"sl":"estado"')) return;
+    sonando = JSON.parse(data);
+    arreglar();
+  });
+
+  // En vez de ir a la página de pago, el play la pone con YouTube
+  window.addEventListener("click", (e) => {
+    const play = e.target.closest?.("[data-sl-play-app]");
+    if (!play) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const url = rutaCancion(), usuario = "/" + url.split("/")[1], cabecera = play.closest("section") || document;
+    const portada = [...cabecera.querySelectorAll("img")].filter(seVe).sort((a, b) => b.offsetWidth - a.offsetWidth)[0];
+    const autor = [...cabecera.querySelectorAll("a")].find((a) => seVe(a) && new URL(a.href).pathname.replace(/^\/n(?=\/)/, "") === usuario && a.textContent.trim());
+    decir("elegida");
+    decir("play", { pista: {
+      titulo: [...cabecera.querySelectorAll("h1")].find(seVe)?.textContent.trim() || "", artista: autor?.textContent.trim() || usuario.slice(1),
+      url, urlArtista: usuario, portada: portada ? `url("${portada.currentSrc || portada.src}")` : "", go: true, apagada: true, duracion: 0
+    } });
+  }, true);
+
+  document.addEventListener("DOMContentLoaded", () => decir("hola"));
+  let pendiente = 0;
+  new MutationObserver(() => { pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); }, 120); }).observe(document, { childList: true, subtree: true });
+}

@@ -1,10 +1,9 @@
 package io.github.cutorline14.scdebloated
 
 import android.app.Activity
-import android.app.PictureInPictureParams
+import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Outline
@@ -14,9 +13,9 @@ import android.os.Build
 import android.os.Bundle
 import android.text.InputType
 import android.text.TextUtils
-import android.util.Rational
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewOutlineProvider
@@ -30,6 +29,7 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import android.window.OnBackInvokedDispatcher
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
@@ -51,6 +51,7 @@ class MainActivity : Activity(), Motor.Oyente {
     private lateinit var reproductor: Reproductor
     private lateinit var ajustes: Ajustes
     private lateinit var bienvenida: Bienvenida
+    private lateinit var hoja: Hoja
     private lateinit var volver: ImageButton
     private lateinit var seccionActual: TextView
     private lateinit var buscador: EditText
@@ -61,7 +62,6 @@ class MainActivity : Activity(), Motor.Oyente {
     private lateinit var botonPlay: ImageButton
     private lateinit var botonGusta: ImageButton
     private lateinit var progreso: ProgressBar
-    private lateinit var portadaVentanita: ImageView
     private val secciones = mutableMapOf<String, Seccion>()
     private val ventanas = ArrayDeque<Ventana>()
     private val descargas = Executors.newSingleThreadExecutor()
@@ -69,15 +69,15 @@ class MainActivity : Activity(), Motor.Oyente {
     private var ruta = ""
     private var sinCuenta = false
     private var entrandoHasta = 0L
-    private var enVentanita = false
-    private var ventanitaLista: Boolean? = null
 
     private class Ventana(val sesion: GeckoSession, val vista: View, val web: GeckoView)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Paleta.cargar(this)
+        web = GeckoView(this)
         montarPantalla()
+        escucharAtras()
         Motor.oyente = this
         rutaDe(intent)?.let(Motor::ir)
         Motor.arrancar(this)
@@ -91,9 +91,12 @@ class MainActivity : Activity(), Motor.Oyente {
         rutaDe(intent)?.let(Motor::ir)
     }
 
+    // Al cambiar de idioma la pantalla se rehace, pero no has salido: la música no se toca
     override fun onStart() { super.onStart(); Motor.alVolver() }
 
-    override fun onStop() { super.onStop(); Motor.alSalir() }
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) Motor.alSalir() }
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Idioma.envolver(base))
 
     override fun onDestroy() {
         if (Motor.oyente === this) Motor.oyente = null
@@ -102,49 +105,45 @@ class MainActivity : Activity(), Motor.Oyente {
         super.onDestroy()
     }
 
-    @Deprecated("Es lo que funciona igual en todos los Android desde el 10")
+    /* ---------- Atrás: el botón y el gesto de Android ---------- */
+    // Desde Android 13 se avisa por aquí; en los anteriores, por onBackPressed
+    private fun escucharAtras() {
+        if (Build.VERSION.SDK_INT >= 33) onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, ::atras)
+    }
+
+    @Deprecated("Solo se usa hasta Android 12")
     @Suppress("DEPRECATION", "GestureBackNavigation")
-    override fun onBackPressed() {
+    override fun onBackPressed() = atras()
+
+    /** Cierra lo que esté encima; si no hay nada, vuelve a la página anterior. Solo sale desde Inicio. */
+    private fun atras() {
         when {
             ventanas.isNotEmpty() -> alCerrarVentana(ventanas.last().sesion)
+            hoja.visibility == View.VISIBLE -> hoja.cerrar()
             ajustes.visibility == View.VISIBLE -> ajustes.cerrar()
             reproductor.visibility == View.VISIBLE -> reproductor.cerrar()
+            bienvenida.visibility == View.VISIBLE -> moveTaskToBack(true)
+            Motor.estado.optBoolean("ventana") -> Motor.orden("cerrar-ventana")
             Motor.estado.optBoolean("cola") -> Motor.orden("cerrar-cola")
             Motor.estado.optBoolean("panel") -> Motor.orden("cerrar-panel")
-            enRaiz() && ruta != INICIO && bienvenida.visibility != View.VISIBLE -> Motor.ir(INICIO)
-            !enRaiz() && Motor.puedeVolver -> Motor.sesion.goBack()
-            else -> moveTaskToBack(true) // sin cerrar, para que la música siga
+            ruta.isEmpty() || ruta == "/" || ruta == INICIO -> moveTaskToBack(true) // sin cerrar, para que la música siga
+            else -> paginaAnterior()
         }
     }
 
+    private fun paginaAnterior() = if (!enRaiz() && Motor.puedeVolver) Motor.sesion.goBack() else Motor.ir(INICIO)
+
     private fun rutaDe(intent: Intent?) = intent?.data?.takeIf { it.host == "soundcloud.com" }?.let {
         (it.encodedPath ?: "/") + (it.encodedQuery?.let { datos -> "?$datos" } ?: "")
-    }
-
-    /* ---------- Ventanita: YouTube sigue a la vista al salir de la app ---------- */
-    override fun onUserLeaveHint() {
-        super.onUserLeaveHint()
-        if (Build.VERSION.SDK_INT < 31 && suenaYoutube()) runCatching { enterPictureInPictureMode(comoVentanita()) }
-    }
-
-    private fun suenaYoutube() = Motor.suena && Motor.estado.optBoolean("youtube")
-
-    private fun comoVentanita() = PictureInPictureParams.Builder().setAspectRatio(Rational(1, 1)).apply {
-        if (Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(suenaYoutube())
-    }.build()
-
-    override fun onPictureInPictureModeChanged(dentro: Boolean, config: Configuration) {
-        super.onPictureInPictureModeChanged(dentro, config)
-        enVentanita = dentro
-        Motor.orden(if (dentro) "pip" else "sin-pip")
-        if (dentro) { reproductor.visibility = View.GONE; ajustes.visibility = View.GONE }
-        alCambiar(Motor.estado)
     }
 
     /* ---------- Lo que cuenta el motor ---------- */
     override fun alCambiar(estado: JSONObject) {
         ruta = estado.optString("ruta")
         revisarSesion(estado)
+        // Si cambias el idioma en la propia web, la app te sigue
+        val idioma = estado.optString("idioma")
+        if (Idioma.elegido(this).isNotEmpty() && idioma != Idioma.elegido(this) && Idioma.TODOS.any { it.first == idioma }) { Idioma.elegir(this, idioma); recreate(); return }
 
         // Recién instalada, la primera Go+ puede sonar antes de que SoundCloud tenga ficha que enseñar
         val nombre = estado.optString("titulo").ifEmpty { if (estado.optBoolean("youtube")) "YouTube" else "" }
@@ -162,13 +161,6 @@ class MainActivity : Activity(), Motor.Oyente {
         ponerPortada(estado.optString("portada"))
         reproductor.alCambiar(estado)
         pintarArriba()
-
-        for (parte in listOf(arriba, abajo)) parte.visibility = if (enVentanita) View.GONE else View.VISIBLE
-        portadaVentanita.visibility = if (enVentanita && !estado.optBoolean("youtube")) View.VISIBLE else View.GONE
-        if (Build.VERSION.SDK_INT >= 31 && ventanitaLista != suenaYoutube()) {
-            ventanitaLista = suenaYoutube()
-            runCatching { setPictureInPictureParams(comoVentanita()) }
-        }
     }
 
     private fun entrar() {
@@ -205,9 +197,17 @@ class MainActivity : Activity(), Motor.Oyente {
 
     private fun alTenerPortada(imagen: Bitmap?) {
         portada.setImageBitmap(imagen)
-        portadaVentanita.setImageBitmap(imagen)
         reproductor.ponerPortada(imagen)
     }
+
+    /** Lo que suena, con los mismos datos que manda la web al abrir el menú de una fila. */
+    private fun cancionActual() = JSONObject().apply {
+        for ((dato, origen) in listOf("titulo" to "titulo", "artista" to "artista", "autor" to "autor", "ruta" to "cancion")) put(dato, Motor.estado.optString(origen))
+    }
+
+    override fun alPedirMenu(cancion: JSONObject) = hoja.abrir(cancion, deFila = true)
+
+    override fun alPedirCancion() = reproductor.abrir()
 
     override fun alAvisar(texto: Int, version: String) =
         Toast.makeText(this, getString(texto, version), Toast.LENGTH_LONG).show()
@@ -223,6 +223,7 @@ class MainActivity : Activity(), Motor.Oyente {
         seccionActual.text = when {
             ruta.startsWith("/you/") -> getString(R.string.biblioteca)
             enRaiz() -> getString(R.string.inicio)
+            ruta.startsWith("/settings") -> getString(R.string.cuenta)
             else -> ""
         }
         for ((destino, seccion) in secciones) seccion.elegir(when (destino) {
@@ -232,10 +233,20 @@ class MainActivity : Activity(), Motor.Oyente {
         })
     }
 
+    /** Cambia los colores sin cerrar nada: la web, y lo que suena en ella, sigue siendo la misma. */
+    private fun repintar() {
+        val abierto = ajustes.posicion
+        portadaPuesta = ""
+        secciones.clear()
+        montarPantalla()
+        alCambiar(Motor.estado)
+        ajustes.abrir(animado = false, abierto)
+    }
+
     private fun barraDeArriba() = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(8), dp(4), dp(16), dp(4))
-        volver = boton(R.drawable.i_volver, R.string.volver) { Motor.sesion.goBack() }
+        volver = boton(R.drawable.i_volver, R.string.volver) { paginaAnterior() }
         seccionActual = texto(26f, Paleta.texto).apply { typeface = Typeface.DEFAULT_BOLD; setPadding(dp(8), 0, 0, 0) }
         buscador = EditText(context).apply {
             hint = getString(R.string.buscar_que)
@@ -318,12 +329,14 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun montarPantalla() {
         @Suppress("DEPRECATION") // en los Android nuevos las barras ya son transparentes
         window.run { statusBarColor = Paleta.fondo; navigationBarColor = Paleta.fondo }
-        reproductor = Reproductor(this)
-        ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() })
+        reproductor = Reproductor(this, alPedirMenu = { hoja.abrir(cancionActual(), deFila = false) })
+        ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() }, alPintar = ::repintar)
+        hoja = Hoja(this, alIrse = { if (reproductor.visibility == View.VISIBLE) reproductor.cerrar() })
         bienvenida = Bienvenida(this,
             alEntrar = ::entrar,
             alSeguirSinCuenta = { sinCuenta = true; Motor.orden("sin-cuenta"); alCambiar(Motor.estado) })
-        web = GeckoView(this).apply { coverUntilFirstPaint(Paleta.fondo) }
+        web.coverUntilFirstPaint(Paleta.fondo)
+        (web.parent as? ViewGroup)?.removeView(web)
         arriba = barraDeArriba()
         abajo = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -331,7 +344,6 @@ class MainActivity : Activity(), Motor.Oyente {
             addView(fichaSonando, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(10), dp(6), dp(10), dp(4)) })
             addView(barraSecciones(), LinearLayout.LayoutParams(MATCH_PARENT, dp(64)))
         }
-        portadaVentanita = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Paleta.fondo); visibility = View.GONE }
         val columna = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(arriba, LinearLayout.LayoutParams(MATCH_PARENT, dp(60)))
@@ -340,7 +352,7 @@ class MainActivity : Activity(), Motor.Oyente {
         }
         raiz = FrameLayout(this).apply {
             setBackgroundColor(Paleta.fondo)
-            for (capa in listOf(columna, reproductor, ajustes, bienvenida, portadaVentanita)) addView(capa, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            for (capa in listOf(columna, reproductor, hoja, ajustes, bienvenida)) addView(capa, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
         ViewCompat.setOnApplyWindowInsetsListener(raiz) { vista, bordes ->
             val libre = bordes.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())

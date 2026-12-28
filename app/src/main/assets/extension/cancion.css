@@ -1,0 +1,19 @@
+/* La página de la canción, dentro de su marco. Nada se sale por los lados, así que solo se mueve arriba y abajo */
+html, body { width: 100% !important; max-width: 100% !important; overflow-x: clip !important; overscroll-behavior-x: none; touch-action: pan-y pinch-zoom; }
+main, main > div { min-width: 0 !important; max-width: 100% !important; }
+main section:has(h1) { width: 100% !important; margin: 0 !important; padding: 16px !important; box-sizing: border-box !important; background: none !important; }
+main section:has(h1) > div { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
+/* La portada, grande y redondeada, y el título centrado */
+main section:has(h1) div:has(> div > img), main section:has(h1) div:has(> img) { width: min(260px, 64vw) !important; height: min(260px, 64vw) !important; border-radius: 24px !important; overflow: hidden; }
+main section:has(h1) div:has(> div > div[data-sl-insignia]), main section:has(h1) div:has(> img) > div { width: 100% !important; height: 100% !important; }
+main section:has(h1) div > img { width: 100% !important; height: 100% !important; object-fit: cover; }
+main section:has(h1) :is(div[aria-label]:has(> h1), h1) { max-width: 100% !important; text-align: center; overflow-wrap: anywhere; }
+/* Los botones caben siempre: si faltan centímetros, pasan a otra fila */
+main section:has(h1) div:has(> button + button) { flex-wrap: wrap !important; justify-content: center; }
+main section:has(h1) div:has(> div a[data-sl-play-app]), main section:has(h1) div:has(> div button + button) { justify-content: center; }
+main form, main form :is(.MuiFormControl-root, .MuiInputBase-root) { width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
+/* El play, como en el resto de la app */
+[data-sl-play-app] { border-radius: 50% !important; outline: 0 !important; border: 0 !important; background-color: rgb(var(--sl-acento, 255,122,61)) !important; color: rgb(var(--sl-sobre, 18,18,18)) !important; }
+[data-sl-play-app] svg path { fill: rgb(var(--sl-sobre, 18,18,18)) !important; }
+/* Los anuncios de Go+ */
+[data-sl-fuera] { display: none !important; }

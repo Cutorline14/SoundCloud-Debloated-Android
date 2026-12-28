@@ -18,8 +18,12 @@ import android.widget.Toast
 
 /** Los ajustes de la app: el color, el script, uBlock Origin y las versiones. */
 @SuppressLint("ViewConstructor")
-class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit) : LinearLayout(pantalla) {
+class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, private val alPintar: () -> Unit) : LinearLayout(pantalla) {
     private val contenido = LinearLayout(pantalla).apply { orientation = VERTICAL; setPadding(dp(16), 0, dp(16), dp(24)) }
+
+    private val rollo = ScrollView(pantalla).apply { addView(contenido); isVerticalScrollBarEnabled = false }
+    /** Por dónde vas, para seguir ahí al cambiar de color. */
+    val posicion get() = rollo.scrollY
 
     init {
         orientation = VERTICAL
@@ -38,12 +42,13 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit) 
             }, LayoutParams(dp(48), dp(48)))
             addView(texto(pantalla.getString(R.string.opciones), 24f, Paleta.texto, true).apply { setPadding(dp(8), 0, 0, 0) })
         })
-        addView(ScrollView(pantalla).apply { addView(contenido); isVerticalScrollBarEnabled = false }, LayoutParams(MATCH_PARENT, 0, 1f))
+        addView(rollo, LayoutParams(MATCH_PARENT, 0, 1f))
     }
 
-    fun abrir(animado: Boolean = true) {
+    fun abrir(animado: Boolean = true, desde: Int = 0) {
         rellenar()
         visibility = VISIBLE
+        rollo.post { rollo.scrollTo(0, desde) }
         if (animado) { alpha = 0f; animate().alpha(1f).setDuration(150).start() }
     }
 
@@ -58,6 +63,9 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit) 
             addView(muestras())
             if (Paleta.elegida == Paleta.PROPIA) addView(mezclador())
         })
+
+        titulo(R.string.idioma)
+        contenido.addView(tarjeta().apply { addView(idiomas()) })
 
         titulo(R.string.extensiones)
         contenido.addView(tarjeta().apply {
@@ -95,9 +103,9 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit) 
         val decir = { que: Int -> Toast.makeText(pantalla, que, Toast.LENGTH_LONG).show() }
         decir(R.string.buscando)
         Motor.buscarActualizaciones {
-            Actualizador.buscar(pantalla) { nueva ->
+            Actualizador.buscar(pantalla) { nueva, mirado ->
                 if (visibility == VISIBLE) rellenar()
-                if (nueva == null) decir(R.string.al_dia)
+                if (nueva == null) decir(if (mirado) R.string.al_dia else R.string.app_sin_mirar)
                 else {
                     Toast.makeText(pantalla, pantalla.getString(R.string.bajando, nueva.version), Toast.LENGTH_LONG).show()
                     Actualizador.instalar(pantalla, nueva) { decir(R.string.no_instalada) }
@@ -129,6 +137,23 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit) 
         }, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply { width = 0 })
     }
 
+    /** El idioma de SoundCloud y de la app, a la vez. La web se vuelve a cargar con él. */
+    private fun idiomas() = LinearLayout(pantalla).apply {
+        for ((id, nombre) in Idioma.TODOS) {
+            val puesto = id == Idioma.actual(pantalla)
+            addView(texto(nombre, 15f, if (puesto) Paleta.sobreAcento else Paleta.texto, puesto).apply {
+                gravity = Gravity.CENTER
+                background = Dibujo.pulsable(if (puesto) Paleta.acento else 0, dp(22))
+                setOnClickListener {
+                    Idioma.elegir(pantalla, id)
+                    Paleta.reabrirAjustes = true
+                    Motor.hablar(id)
+                    pantalla.recreate()
+                }
+            }, LayoutParams(0, dp(44), 1f))
+        }
+    }
+
     /** Dos barras: el color y lo vivo que es. */
     private fun mezclador() = LinearLayout(pantalla).apply {
         orientation = VERTICAL
@@ -154,9 +179,8 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit) 
 
     private fun cambiar(id: String, color: Int = Paleta.propio()) {
         Paleta.elegir(pantalla, id, color)
-        Paleta.reabrirAjustes = true
         Motor.pintarWeb()
-        pantalla.recreate()
+        alPintar()
     }
 
     /* ---------- Piezas ---------- */

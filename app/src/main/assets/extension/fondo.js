@@ -17,11 +17,11 @@ const masNueva = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
 const leer = async (archivo) => (await fetch(browser.runtime.getURL(archivo))).text();
 
 async function preparar() {
-  const [propio, entorno, aspecto, { descargado }] = await Promise.all(
-    [leer("guion.user.js"), leer("entorno.js"), leer("movil.css"), browser.storage.local.get("descargado")]);
+  const [propio, entorno, toques, cancion, aspecto, aspectoCancion, { descargado }] = await Promise.all(
+    [...["guion.user.js", "entorno.js", "toques.js", "cancion.js", "movil.css", "cancion.css"].map(leer), browser.storage.local.get("descargado")]);
   // El descargado solo se usa si es más nuevo que el que trae la app
   const usar = masNueva(versionDe(descargado), versionDe(propio)) ? descargado : propio;
-  const codigo = `(() => {\nconst ASPECTO = ${JSON.stringify(aspecto)}, VERSION = ${JSON.stringify(versionDe(usar))};\n${entorno}\n${usar}\n})();`;
+  const codigo = `(() => {\nconst ASPECTO = ${JSON.stringify(aspecto)}, ASPECTO_CANCION = ${JSON.stringify(aspectoCancion)}, VERSION = ${JSON.stringify(versionDe(usar))};\n${entorno}\n${toques}\n${cancion}\n${usar}\n})();`;
   await registrado?.unregister();
   registrado = await browser.contentScripts.register({
     matches: ["https://soundcloud.com/*"], allFrames: true, runAt: "document_start",

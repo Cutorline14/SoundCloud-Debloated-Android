@@ -1,0 +1,136 @@
+// Tocar, el menú de cada canción y las playlists. Va delante del script para recibir los toques antes que él.
+if (EN_LA_PRINCIPAL) {
+  const CAJA = ":is(.sound, .playableTile, .soundBadge, .trackItem, .compactTrackList__item)";
+  const TITULO = ".soundTitle__title, .playableTile__mainHeading, .audibleTile__audibleHeading, .trackItem__trackTitle, a.compactTrackList__item, .compactTrackList__item a";
+  const AUTOR = "a.soundTitle__username, .playableTile__usernameHeading, .audibleTile__usernameHeading, .trackItem__username, .compactTrackList__user";
+  // Direcciones con dos partes que no son canciones
+  const DE_LA_WEB = /^\/(you|discover|search|stations|settings|pages|charts|upload|tags|people|messages|notifications|n)\//;
+  const APARTADO = /\/(sets|tracks|albums|likes|followers|following|reposts|popular-tracks|comments|recommended)$/;
+
+  const buscar = (selector, dentro = document) => dentro.querySelector(selector);
+  const camino = (el) => new URL(el?.getAttribute("href") || "/", location.origin).pathname;
+  const sinClave = (ruta) => ruta.replace(/\/s-[^/]+$/, ""); // las privadas llevan una clave al final
+  const letras = (el) => (el?.textContent || "").replace(/\s+/g, " ").trim();
+  const esperar = async (mirar, veces = 40) => {
+    for (; veces; veces--) {
+      const hay = mirar();
+      if (hay) return hay;
+      await new Promise((sigue) => setTimeout(sigue, 100));
+    }
+  };
+
+  /* ---------- Qué canción es ---------- */
+  function cancionDe(caja) {
+    const titulo = caja.matches("a") ? caja : buscar(TITULO, caja), ruta = camino(titulo), corta = sinClave(ruta);
+    return /^\/[^/]+\/[^/]+$/.test(corta) && !DE_LA_WEB.test(corta) && !APARTADO.test(corta) ? { titulo, ruta, corta } : null;
+  }
+  const deLaBarra = (selector) => {
+    const barra = buscar(".playControls");
+    return barra && buscar((barra.classList.contains("sl-con-yt") ? ".sl-yt" : ":not(.sl-yt)") + selector, barra);
+  };
+  const laQueSuena = () => sinClave(camino(buscar(".playbackSoundBadge__titleLink", deLaBarra(".playControls__soundBadge") || document.createElement("i"))));
+  const parar = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+
+  /* ---------- Tocar ---------- */
+  // En cualquier parte de una canción se pone; si es la que suena, se abre en grande. Los clics del script no se tocan.
+  window.addEventListener("click", (e) => {
+    const { target } = e;
+    if (!e.isTrusted || !target.closest) return;
+    const deLista = target.closest(".addToPlaylistItem");
+    if (deLista && !target.closest("button")) { parar(e); return buscar(".addToPlaylistButton", deLista)?.click(); }
+    const caja = target.closest(CAJA), cancion = caja && cancionDe(caja);
+    if (!cancion) return;
+    if (target.closest(".sc-button-more")) { parar(e); return abrirMenu(caja, cancion); }
+    if (target.closest("button, input, textarea, .sc-button-play, .waveform")) return;
+    const play = buscar(".sc-button-play", caja);
+    if (!play) return;
+    parar(e);
+    if (cancion.corta !== laQueSuena()) return play.click();
+    avisarApp("abrir");
+    if (!deLaBarra(".playControls__play")?.classList.contains("playing")) play.click();
+  }, true);
+
+  // Mantener el dedo encima también abre el menú
+  window.addEventListener("contextmenu", (e) => {
+    const caja = e.target.closest?.(CAJA), cancion = caja && cancionDe(caja);
+    if (cancion) { parar(e); abrirMenu(caja, cancion); }
+  }, true);
+
+  /* ---------- El menú de una canción: lo dibuja la app ---------- */
+  let elegida = null;
+  const enPlaylistTuya = () => {
+    const perfil = camino(buscar(".header__userNavUsernameButton"));
+    return perfil !== "/" && location.pathname.startsWith(perfil + "/sets/");
+  };
+
+  function abrirMenu(caja, cancion) {
+    elegida = { caja, ...cancion };
+    const autor = buscar(AUTOR, caja), corazon = buscar(".sc-button-like", caja);
+    avisarApp("menu:" + JSON.stringify({
+      titulo: letras(cancion.titulo) || cancion.titulo.title, artista: letras(autor), autor: autor ? camino(autor.closest("a")) : "", ruta: cancion.ruta,
+      gusta: corazon ? (corazon.classList.contains("sc-button-selected") ? "si" : "no") : "",
+      siguiente: !!buscar(".sl-next-up, .sc-button-more", caja),
+      quitar: enPlaylistTuya() && caja.matches(".trackItem")
+    }));
+  }
+
+  // Se usan las ventanas de SoundCloud, pero sin que se vean
+  const aEscondidas = async (hacer) => {
+    document.documentElement.setAttribute("data-sl-discreto", "");
+    try { return await hacer(); } finally { setTimeout(() => document.documentElement.removeAttribute("data-sl-discreto"), 400); }
+  };
+  const cerrarVentana = () => buscar(".modal__closeButton")?.click();
+
+  function ponerDespues({ caja }) {
+    const propio = buscar(".sl-next-up", caja);
+    if (propio) return propio.click(); // el botón del script, que también sirve para las de YouTube
+    return aEscondidas(async () => {
+      buscar(".sc-button-more", caja)?.click();
+      (await esperar(() => buscar(".moreActions .addToNextUp:not([disabled])"), 15))?.click();
+    });
+  }
+
+  // La página de canción, que SoundCloud tiene siempre preparada en un marco, sabe pedir la lista de playlists para cualquiera
+  async function abrirPlaylists(ruta) {
+    const ficha = await fetch("/oembed?format=json&url=" + encodeURIComponent(location.origin + ruta)).then((r) => r.json()).catch(() => null);
+    const id = ficha?.html?.match(/tracks(?:%2F|%253A|%3A)(\d+)/i)?.[1];
+    const marco = [...document.querySelectorAll("iframe.webiIframe")].find((m) => m.src.includes("webi_embed_id="));
+    if (!id || !marco) return false;
+    const mensaje = { kind: "open-add-to-playlist", trackUrns: ["soundcloud:tracks:" + id], webiEmbedId: new URL(marco.src).searchParams.get("webi_embed_id") };
+    marco.contentWindow.setTimeout(`parent.postMessage(${JSON.stringify(mensaje)}, location.origin)`, 0);
+    return !!await esperar(() => buscar(".addToPlaylistTabs"));
+  }
+
+  async function quitarDeEsta({ caja, ruta }) {
+    const esta = sinClave(location.pathname), nombre = letras(buscar(".fullHero .soundTitle__title"));
+    const fila = () => [...document.querySelectorAll(".addToPlaylistItem")].find((f) => sinClave(camino(buscar("a", f))) === esta);
+    const quitada = await aEscondidas(async () => {
+      if (!await abrirPlaylists(ruta)) return false;
+      if (!await esperar(fila, 15)) { // solo carga las primeras: se busca por su nombre
+        const filtro = buscar(".addToPlaylistList input");
+        if (filtro) { filtro.value = nombre; for (const tipo of ["input", "keyup", "change"]) filtro.dispatchEvent(new Event(tipo, { bubbles: true })); }
+        await esperar(fila);
+      }
+      const puesta = () => fila() && buscar(".addToPlaylistButton.sc-button-selected", fila());
+      const boton = await esperar(puesta, 30);
+      boton?.click();
+      const hecho = !!boton && !!await esperar(() => fila() && !puesta(), 50);
+      cerrarVentana();
+      return hecho;
+    });
+    if (quitada) caja.closest("li")?.style.setProperty("display", "none");
+    avisarApp(quitada ? "quitada" : "no-se-pudo");
+  }
+
+  document.addEventListener("sl-app-orden", async ({ detail }) => {
+    if (detail === "menu-gusta") buscar(".sc-button-like", elegida?.caja)?.click();
+    else if (detail === "menu-siguiente") ponerDespues(elegida);
+    else if (detail === "menu-quitar") quitarDeEsta(elegida);
+    else if (detail.startsWith("playlists:")) { if (!await abrirPlaylists(detail.slice(10))) avisarApp("no-se-pudo"); }
+    else if (detail === "cerrar-ventana") cerrarVentana();
+    else if (detail.startsWith("idioma:")) {
+      document.cookie = `sclocale=${detail.slice(7)}; domain=soundcloud.com; path=/; max-age=31536000; secure; samesite=lax`;
+      location.reload();
+    }
+  });
+}

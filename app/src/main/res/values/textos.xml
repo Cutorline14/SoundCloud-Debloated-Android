@@ -59,4 +59,16 @@
     <string name="al_dia">Everything is up to date</string>
     <string name="bajando">Downloading version %1$s…</string>
     <string name="no_instalada">It could not be installed</string>
+    <string name="idioma">Language</string>
+    <string name="mas">More options</string>
+    <string name="poner_despues">Add to Next up</string>
+    <string name="puesta_despues">Added to Next up</string>
+    <string name="ya_no_gusta">Remove from Likes</string>
+    <string name="playlists_de">Add to or remove from playlists</string>
+    <string name="quitar_de_esta">Remove from this playlist</string>
+    <string name="quitada">Removed from the playlist</string>
+    <string name="no_se_pudo">That didn’t work. Try again</string>
+    <string name="ver_artista">Go to artist</string>
+    <string name="compartir">Share</string>
+    <string name="app_sin_mirar">uBlock Origin and the script are up to date. The app can’t check for its own new versions</string>
 </resources>

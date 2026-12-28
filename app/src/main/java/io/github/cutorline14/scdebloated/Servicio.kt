@@ -59,6 +59,8 @@ class Servicio : MediaBrowserService() {
     private var ultimoTiempo = 0
     private var ultimaHora = 0L
 
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Idioma.envolver(base))
+
     override fun onCreate() {
         super.onCreate()
         vivo = this
@@ -219,7 +221,7 @@ class Servicio : MediaBrowserService() {
             when (cambio) {
                 AudioManager.AUDIOFOCUS_LOSS -> { tieneAudio = false; Motor.pausar() } // suena otra app
                 AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> if (Motor.suena) { pausadaPorOtro = true; Motor.pausar() } // una llamada
-                AudioManager.AUDIOFOCUS_GAIN -> if (pausadaPorOtro) { pausadaPorOtro = false; Motor.reproducir() }
+                AudioManager.AUDIOFOCUS_GAIN -> if (pausadaPorOtro) { pausadaPorOtro = false; Motor.seguir() }
             }
         }.build()
 
