@@ -66,13 +66,20 @@ async function pedir({ url, timeout = 15000, navegador }) {
   if (!PERMITIDAS.includes(new URL(url).origin)) throw new Error("Dirección no permitida");
   // Se pide como la página, que va en versión de ordenador: el buscador de YouTube para móviles es otro y el script no lo lee
   const traer = () => fetch(url, { signal: AbortSignal.timeout(timeout), headers: { "User-Agent": navegador } });
-  let respuesta = await traer();
+  let respuesta = await traer().catch(() => traer()); // un corte de la conexión no es un fallo de la canción
   // En Europa YouTube pregunta antes por las cookies: se contesta «Rechazar todo» y se repite
   if (new URL(respuesta.url).hostname === "consent.youtube.com") {
     await browser.cookies.set({ url: "https://www.youtube.com/", domain: ".youtube.com", name: "SOCS", value: "CAI", secure: true, expirationDate: Date.now() / 1000 + 180 * 86400 });
     respuesta = await traer();
   }
-  const responseText = await respuesta.text();
+  let responseText = await respuesta.text();
+  // Alguna vez YouTube contesta sin la lista de vídeos, sobre todo al empezar: se vuelve a pedir
+  for (const espera of [500, 1500]) {
+    if (!url.includes("/results?") || responseText.includes('"videoRenderer"')) break;
+    await new Promise((sigue) => setTimeout(sigue, espera));
+    respuesta = await traer();
+    responseText = await respuesta.text();
+  }
   avisar("registro", { texto: `${respuesta.status} ${respuesta.url.slice(0, 90)} · ${responseText.length} letras · ${responseText.split('"videoRenderer"').length - 1} vídeos` });
   return { status: respuesta.status, responseText };
 }

@@ -84,6 +84,10 @@
 :root :is(.sound__soundActions, .trackItem__actions) .sc-button-more { width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
 :root:root .trackItem .trackItem__actions { display: block !important; margin: 0 !important; }
 :root:root .trackItem :is(.trackItem__playCount, .trackItem__relativeUploadTime) { display: none !important; }
+:root .trackItem .trackItem__image { position: relative; margin-top: 0 !important; margin-bottom: 0 !important; padding: 0 !important; }
+:root .trackItem .trackItem__play { inset: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; }
+:root .trackItem .trackItem__play .sc-button-play { position: absolute; inset: 0; margin: auto !important; }
+:root .trackItem :is(.trackItem__trackTitle, .trackItem__username) { max-width: 100%; margin: 0 !important; overflow: hidden; text-overflow: ellipsis; }
 :root:root .trackItem:not([data-sl-suena]) .trackItem__play { display: none !important; }
 :root:root .trackItem .trackItem__tierIndicator:not(.sc-hidden) { display: inline-block !important; }
 :root .trackItem.hover { margin: 0 !important; padding: 0 !important; background: none !important; }

@@ -114,6 +114,7 @@
     }
     let ultimo = "";
     setInterval(() => {
+      if (document.documentElement.hasAttribute("data-sl-reintento")) return;
       let ahora = estado();
       recordar(ahora);
       if (ultima) ahora = { ...ahora, ...ultima, youtube: true, gusta: "" };
@@ -148,7 +149,12 @@
       }
       if (listo) return;
       if (location.pathname !== pathname) ir(destino);
-      await hasta(() => location.pathname === pathname && aLaVista("#content .playableTile, #content .sound, #content .trackItem, #content .settingsMain, iframe.webiIframe:not(.sc-hidden), #content iframe"), 4000);
+      // Inicio va en un marco, que se da por listo cuando ya tiene portadas
+      if (/^\/(discover)?$/.test(pathname)) await hasta(() => {
+        const marco = uno(".homeSduiEmbed iframe");
+        return marco ? marco.contentDocument?.images.length > 3 : aLaVista("#content :is(.mixedSelectionModule, .selectionModule)");
+      }, 5000);
+      else await hasta(() => location.pathname === pathname && aLaVista("#content .playableTile, #content .sound, #content .trackItem, #content .settingsMain, iframe.webiIframe:not(.sc-hidden), #content iframe"), 4000);
       await hasta(() => false, 500); // para que termine de pintarse
       listo = true;
     }

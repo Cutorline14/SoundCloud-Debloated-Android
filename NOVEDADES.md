@@ -5,3 +5,5 @@ Instala **SC-Debloated-0.4.1.apk** encima de la anterior: no se pierde la sesió
 - **Las pestañas del buscador** salen bien colocadas desde el primer momento.
 - **La primera canción de YouTube** ya sale con su título, artista y portada, y la barra ya no te devuelve al principio.
 - El menú **«···»** se ve también en las portadas de Me gusta.
+- **Si YouTube falla a la primera,** la app lo vuelve a intentar dos veces antes de saltar la canción.
+- El botón de pausa de las filas, centrado.
