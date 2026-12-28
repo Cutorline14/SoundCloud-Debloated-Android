@@ -121,7 +121,7 @@ class MainActivity : Activity(), Motor.Oyente {
 
     /* ---------- Ventanas encima: inicio de sesión y otras webs ---------- */
     override fun alAbrirVentana(ventana: GeckoSession) {
-        val dentro = GeckoView(this).apply { setSession(ventana) }
+        val dentro = GeckoView(this).apply { coverUntilFirstPaint(getColor(R.color.fondo)); setSession(ventana) }
         val direccion = texto(14f, R.color.suave).apply { setPadding(dp(16), 0, dp(8), 0) }
         ventana.navigationDelegate = ConDireccion(ventana.navigationDelegate!!) { direccion.text = it }
         val cabecera = LinearLayout(this).apply {
@@ -162,7 +162,7 @@ class MainActivity : Activity(), Motor.Oyente {
 
     /* ---------- Dibujo de la pantalla ---------- */
     private fun montarPantalla() {
-        web = GeckoView(this)
+        web = GeckoView(this).apply { coverUntilFirstPaint(getColor(R.color.fondo)) }
         val columna = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(web, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))

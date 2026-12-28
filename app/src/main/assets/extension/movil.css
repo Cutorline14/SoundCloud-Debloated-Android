@@ -9,9 +9,11 @@
 
 /* Cabecera: solo el buscador y tu icono. Inicio, Likes y Playlists están en la barra de la app */
 :root .header__inner { display: flex !important; align-items: center; gap: 8px; padding: 0 12px !important; }
-:root .header:has(.header__userNavUsernameButton) .header__left,
-:root .header:has(.header__userNavUsernameButton) .header__right > :not(.header__userNav),
-:root .header__userNav > :not(:has(.header__userNavUsernameButton), .header__userNavUsernameButton) { display: none !important; }
+:root .header__left,
+:root .header__right > :not(.header__userNav, .header__login, :has(.header__userNavUsernameButton, .loginButton, .header__loginMenu)),
+:root .header__userNav > :not(:has(.header__userNavUsernameButton), .header__userNavUsernameButton),
+:root .header .signupButton { display: none !important; }
+:root .header__right { display: flex !important; float: none !important; flex: none; width: auto !important; }
 :root .header__middle { flex: 1; min-width: 0; margin: 0 !important; width: auto !important; }
 :root :is(.header__search, .headerSearch) { margin: 0 !important; padding-left: 0 !important; width: 100% !important; box-sizing: border-box; }
 

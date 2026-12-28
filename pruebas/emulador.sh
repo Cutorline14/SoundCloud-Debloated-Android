@@ -13,9 +13,15 @@ adb logcat -G 8M
 adb install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
 adb shell am start -W -n $P/.MainActivity
 sleep 45; foto inicio; estado inicio
-abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"
-sleep 15; foto buscar; estado buscar
+pulsar "Options"; sleep 3; foto opciones; adb shell input keyevent 111; sleep 1
 abrir "https://soundcloud.com/boywithuke/toxic"
-sleep 15; foto cancion; estado cancion
-adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -v Estado | tail -60
+sleep 15; adb shell input tap 129 978   # el play grande de la web
+sleep 12; foto suena; estado suena; sleep 5; estado "suena 5 s después"
+pulsar "Pause"; sleep 3; estado pausa; pulsar "Play"; sleep 4; estado "otra vez"
+adb shell input keyevent HOME; sleep 15; estado "15 s fuera de la app"
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 3
+abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"
+sleep 6; foto buscar6; sleep 20; foto buscar26; estado buscar
+adb shell input tap 900 145; sleep 12; foto entrar
+adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL|MediaDrm' | grep -v Estado | tail -40
 exit 0
