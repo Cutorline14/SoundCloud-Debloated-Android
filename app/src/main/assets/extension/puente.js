@@ -40,21 +40,21 @@
     const CUADRO = ".webAuthContainerWrapper:not(.hidden)"; // la página de entrar, encima de la web
 
     // Con el cuadro viene un velo gris que tapa toda la web. Al entrar se deja liso; si sigues sin cuenta, se quita.
-    let velo = null;
+    const velos = new Set();
     setInterval(() => {
-      const cuadro = uno(CUADRO), sinCuenta = document.documentElement.hasAttribute("data-sl-sin-cuenta");
-      if (!cuadro) return void (velo = null);
-      if (!velo?.isConnected) {
-        velo = [...document.body.children, ...cuadro.parentElement.children, cuadro.parentElement].find((el) => {
-          if (el === cuadro || el === document.body || el.matches("#app, .playControls, [id^=sl-], script, style")) return false;
-          const { position, backgroundColor } = getComputedStyle(el), { width, height } = el.getBoundingClientRect();
-          return position === "fixed" && width >= innerWidth && height >= innerHeight && backgroundColor !== "rgba(0, 0, 0, 0)";
-        });
-        browser.runtime.sendMessage({ tipo: "registro", texto: "Velo: " + (velo ? velo.cloneNode(false).outerHTML : "no hay") });
+      if (!uno(CUADRO)) return void velos.clear();
+      const sinCuenta = document.documentElement.hasAttribute("data-sl-sin-cuenta");
+      // Lo que haya encima de la web en una esquina y no sea la web ni el cuadro
+      for (const el of document.elementsFromPoint(4, innerHeight - 4)) {
+        if (el.closest("#app, .webAuthContainerWrapper, .playControls, [id^=sl-]") || el === document.body || el === document.documentElement || velos.has(el)) continue;
+        velos.add(el);
+        browser.runtime.sendMessage({ tipo: "registro", texto: "Velo: " + el.cloneNode(false).outerHTML.slice(0, 300) });
       }
-      velo?.style.setProperty("background-color", "#121212", "important");
-      if (sinCuenta) velo?.style.setProperty("display", "none", "important");
-      else velo?.style.removeProperty("display");
+      for (const el of velos) {
+        el.style.setProperty("background", "#121212", "important");
+        if (sinCuenta) el.style.setProperty("display", "none", "important");
+        else el.style.removeProperty("display");
+      }
     }, 300);
 
     function estado() {
