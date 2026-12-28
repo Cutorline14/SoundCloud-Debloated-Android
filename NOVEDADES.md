@@ -4,3 +4,4 @@ Primera versión, de prueba. Instala **SC-Debloated-0.1.0.apk**; la de «móvile
 - Tarjeta de lo que suena, con sus botones, y accesos a Inicio, Me gusta, Playlists y Opciones.
 - El script se pone al día solo.
 - Todavía sin controles en la notificación ni en la pantalla de bloqueo.
+- Las Go+ buscan su vídeo en YouTube, pero está por comprobar en un móvil de verdad que suenen. Fuera de la app se saltan.
