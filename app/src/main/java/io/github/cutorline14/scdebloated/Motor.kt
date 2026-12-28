@@ -63,7 +63,7 @@ object Motor {
     }
 
     /** Se pide como un ordenador, porque el script está hecho para esa web, pero a la medida de la pantalla. */
-    private fun nuevaSesion() = GeckoSession(
+    private fun nuevaSesion(): GeckoSession = GeckoSession(
         GeckoSessionSettings.Builder()
             .userAgentMode(GeckoSessionSettings.USER_AGENT_MODE_DESKTOP)
             .viewportMode(GeckoSessionSettings.VIEWPORT_MODE_MOBILE)
@@ -128,7 +128,7 @@ object Motor {
     }
 
     /* ---------- Navegación, ventanas y permisos ---------- */
-    private val navegacion = object : GeckoSession.NavigationDelegate {
+    private val navegacion: GeckoSession.NavigationDelegate = object : GeckoSession.NavigationDelegate {
         override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) {
             if (session === sesion) puedeVolver = canGoBack
         }
@@ -144,7 +144,7 @@ object Motor {
         }
     }
 
-    private val contenido = object : GeckoSession.ContentDelegate {
+    private val contenido: GeckoSession.ContentDelegate = object : GeckoSession.ContentDelegate {
         override fun onCloseRequest(session: GeckoSession) {
             if (session !== sesion) oyente?.alCerrarVentana(session)
         }
@@ -161,7 +161,7 @@ object Motor {
         sesion.loadUri(pendiente)
     }
 
-    private val permisos = object : PermissionDelegate {
+    private val permisos: PermissionDelegate = object : PermissionDelegate {
         override fun onContentPermissionRequest(session: GeckoSession, perm: ContentPermission): GeckoResult<Int> {
             val permitido = when (perm.permission) {
                 PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE,

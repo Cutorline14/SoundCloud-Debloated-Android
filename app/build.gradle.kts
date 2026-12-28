@@ -45,5 +45,6 @@ android {
 }
 
 dependencies {
+    implementation("androidx.core:core:1.19.1")
     implementation("org.mozilla.geckoview:geckoview:162.0.20261218144139")
 }
