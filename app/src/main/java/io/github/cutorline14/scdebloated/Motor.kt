@@ -63,7 +63,7 @@ object Motor {
         val ajustes = GeckoRuntimeSettings.Builder()
             .preferredColorScheme(GeckoRuntimeSettings.COLOR_SCHEME_DARK)
             .aboutConfigEnabled(false)
-            .consoleOutput(false)
+            .consoleOutput(EN_EMULADOR)
             .configFilePath(sonidoSinPermiso(contexto))
             .build()
         this.contexto = contexto.applicationContext
