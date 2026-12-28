@@ -36,16 +36,16 @@ jobs:
           which convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
       - name: Probar en el emulador
         continue-on-error: true
-        timeout-minutes: 15
+        timeout-minutes: 12
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: 30
           arch: x86_64
-          target: google_apis
+          target: default
           profile: pixel_6
           disk-size: 4096M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 4096
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 3072
           script: bash pruebas/emulador.sh
 
       # Solo desde la rama principal, con la firma buena y si esa versión aún no está publicada
