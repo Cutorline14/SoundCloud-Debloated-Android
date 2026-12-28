@@ -15,7 +15,7 @@ adb shell input tap 270 822; sleep 3; foto inicio
 sleep 4
 abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"; sleep 16; adb shell input tap 215 960; sleep 15; foto resultados; estado "suena a la primera"
 sleep 12; estado "12 s después"
-adb shell input tap 150 1005; sleep 3; foto grande
+adb shell input tap 150 1005; sleep 10; adb shell input tap 150 1005; sleep 3; foto grande
 adb shell input tap 85 1090; sleep 2; adb shell input tap 200 1090; sleep 2; foto suena; estado "aleatorio y repetir pulsados"
 adb shell input tap 85 1090; sleep 1; adb shell input tap 200 1090; sleep 1; adb shell input tap 200 1090; sleep 1; estado "los dos apagados"
 adb shell input swipe 430 450 80 450 200; sleep 12; estado "tras deslizar la portada"
