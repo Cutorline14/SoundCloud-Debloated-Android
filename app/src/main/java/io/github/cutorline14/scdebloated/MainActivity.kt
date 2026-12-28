@@ -34,6 +34,7 @@ import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import androidx.core.graphics.Insets
 import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import org.mozilla.geckoview.GeckoSession
@@ -365,7 +366,8 @@ class MainActivity : Activity(), Motor.Oyente {
     /* ---------- Dibujo de la pantalla ---------- */
     private fun montarPantalla() {
         @Suppress("DEPRECATION") // en los Android nuevos las barras ya son transparentes
-        window.run { statusBarColor = Paleta.fondo; navigationBarColor = Paleta.fondo }
+        window.run { statusBarColor = 0; navigationBarColor = 0; isNavigationBarContrastEnforced = false }
+        WindowCompat.setDecorFitsSystemWindows(window, false) // la portada del reproductor va también por detrás de ellas
         reproductor = Reproductor(this, alPedirMenu = { hoja.abrir(cancionActual(), deFila = false) })
         ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() }, alPintar = ::repintar)
         hoja = Hoja(this, alIrse = { if (reproductor.visibility == View.VISIBLE) reproductor.cerrar() })
