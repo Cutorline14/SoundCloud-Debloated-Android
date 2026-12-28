@@ -37,6 +37,7 @@ object Motor {
         fun alAvisar(texto: Int, version: String)
         fun alPedirMenu(cancion: JSONObject)
         fun alPedirCancion()
+        fun alIr()
         fun alPedirFoto(direccion: String)
     }
 
@@ -173,6 +174,7 @@ object Motor {
 
     /** Abre una dirección de SoundCloud. Si ya está en marcha, sin recargar. */
     fun ir(ruta: String) {
+        oyente?.alIr()
         if (listo && puerto != null && estado.length() > 0) orden("ir", ruta)
         else {
             pendiente = WEB + ruta

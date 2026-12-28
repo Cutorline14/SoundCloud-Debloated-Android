@@ -235,6 +235,9 @@ class MainActivity : Activity(), Motor.Oyente {
 
     override fun alPedirMenu(cancion: JSONObject) = hoja.abrir(cancion, deFila = true)
 
+    /** Se va a abrir una página de la web: la lista del móvil se quita de delante. */
+    override fun alIr() { if (enLocal) { enLocal = false; pintarArriba() } }
+
     override fun alPedirCancion() = reproductor.abrir()
 
     override fun alAvisar(texto: Int, version: String) =

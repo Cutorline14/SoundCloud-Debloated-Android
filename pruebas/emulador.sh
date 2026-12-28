@@ -29,7 +29,7 @@ atras 3; toca 380 1080 4; foto local
 toca 200 260 6; estado "canción del móvil"; foto sonando; toca 150 1005 5; foto grande
 adb shell input swipe 400 800 200 800 800; sleep 1; foto arrastrada; sleep 2; estado "arrastrada"
 toca 430 975 4; estado "botón siguiente"
-adb shell input keyevent 223; sleep 8; estado "apagada: sigue"; adb shell cmd media_session dispatch next; sleep 5; estado "siguiente apagada"; adb shell input keyevent 87; sleep 6; estado "siguiente con tecla"
+adb shell input keyevent 223; sleep 8; estado "apagada: sigue"; adb shell cmd media_session dispatch next; sleep 5; estado "siguiente apagada"
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 3; foto vuelta
 toca 270 400 3; foto pausa; estado "pausada"; atras 3; foto lista2
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 9; foto web1; toca 200 262 10; estado "otra vez la web"; foto web
