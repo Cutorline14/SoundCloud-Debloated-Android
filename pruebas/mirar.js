@@ -18,13 +18,9 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   await c.addInitScript({ content: `if (location.host === "soundcloud.com" && top === self) { window.mandar = null; window.dicho = {}; const browser = { runtime: { connect: () => ({ postMessage: (e) => { window.dicho = e; }, onMessage: { addListener: (f) => { window.mandar = f; } } }), sendMessage: async (m) => m.tipo === "pedir" ? pedirFuera(m) : void (/aviso/.test(m.tipo) && console.log("AVISA ext " + JSON.stringify(m).slice(0, 200))) } }; globalThis.codigoDelGuion = ""; ${leer("puente.js")} }` });
   const dicho = () => p.evaluate(() => { const { titulo, tiempo, duracion, suena, youtube, portada } = window.dicho; return [titulo, youtube ? "YT" : "SC", tiempo + "/" + duracion, suena, !!portada, document.querySelector("#sl-youtube")?.className || ""].join(" | "); });
   const mandar = (o) => p.evaluate((o) => window.mandar(o), o);
-  const arbol = (sel, max) => p.evaluate(([sel, max]) => { const r = []; const f = (e, n) => { if (n > max || !e.getClientRects().length) return; const b = e.getBoundingClientRect(), c = getComputedStyle(e); r.push(" ".repeat(n) + e.tagName + "." + String(e.className?.baseVal ?? e.className).replace(/\s+/g, " ").slice(0, 80) + " " + [b.left, b.top, b.width, b.height].map(Math.round) + " " + c.display + " " + c.position + " " + c.float); [...e.children].slice(0, 6).forEach((x) => f(x, n + 1)); }; const e = document.querySelector(sel); if (e) f(e, 0); return r.join("\n"); }, [sel, max]);
-  for (const [u, n] of [["/djblueeyess", "a"], ["/estopa-official", "b"], ["/estopa-official/tracks", "c"]]) {
-    await abrir(u, 8); await foto("perfil_" + n);
-    if (n !== "c") { console.log("ARBOL " + u + "\n" + await arbol(".l-user-hero, .profileHeader", 9)); console.log("BARRA\n" + await arbol(".userInfoBar", 7)); console.log("LISTA\n" + await arbol(".l-main .userMain__content, .l-main", 9)); }
-    await p.evaluate(() => scrollTo(0, 500)); await esp(1); await foto("perfil_" + n + "2");
-  }
-  await abrir("/estopa-official", 6);
-  await paso("foto grande", async () => { await p.locator(".profileHeaderInfo__avatar").first().tap({ timeout: 4000 }); await esp(2); }); await foto("ampliada"); console.log("AMPLIADA\n" + await p.evaluate(() => document.querySelector(".modal, .imagePreview, [class*=fullscreen]")?.outerHTML.slice(0, 1500)));
+  await abrir("/estopa-official", 9); await foto("perfil"); await p.evaluate(() => scrollTo(0, 400)); await esp(1); await foto("perfil2");
+  await abrir("/nino-bravo-official/tracks", 8); await foto("tracks");
+  await paso("foto", async () => { await p.evaluate(() => scrollTo(0, 0)); await p.locator(".profileHeaderInfo__avatar").first().tap({ timeout: 4000 }); await esp(1); });
+  await abrir("/search/sounds?q=estopa", 8); await foto("buscar"); await abrir("/search/people?q=estopa", 8); await foto("gente");
   await b.close();
 })();

@@ -79,6 +79,9 @@ if (EN_LA_PRINCIPAL) {
     if (!e.isTrusted || !target.closest) return;
     const deLista = target.closest(".addToPlaylistItem");
     if (deLista && !target.closest("button")) { parar(e); return buscar(".addToPlaylistButton", deLista)?.click(); }
+    // La foto de un perfil o la portada de una lista, en grande: la enseña la app
+    const foto = target.closest(".profileHeaderInfo__avatar .image, .fullHero__artwork .image"), url = foto && buscar("[style*='background-image']", foto)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
+    if (url) { parar(e); return avisarApp("foto:" + url.replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1")); }
     const caja = target.closest(CAJA), cancion = caja && cancionDe(caja);
     // En las playlists, tocar el nombre del autor también abre la playlist
     if (caja && !cancion && target.closest(AUTOR) && buscar(TITULO, caja)) { parar(e); return buscar(TITULO, caja).click(); }
