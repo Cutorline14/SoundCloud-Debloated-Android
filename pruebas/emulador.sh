@@ -13,15 +13,12 @@ adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 26; foto bienvenida; adb shell input tap 270 743; sleep 14; foto entrar; adb shell input tap 501 248; sleep 1; adb shell input tap 501 149; sleep 3; foto cargando
 adb shell input tap 270 822; sleep 3; foto inicio
 sleep 4
-adb shell input tap 80 852; sleep 26; foto suena; estado "lista de la portada"
-adb shell input swipe 260 1005 40 1005 200; sleep 7; estado "tras deslizar la tarjeta a la izquierda"
-adb shell input swipe 100 1005 320 1005 200; sleep 7; estado "tras deslizarla a la derecha"
-adb shell input tap 150 1005; sleep 3; adb shell input tap 85 1090; sleep 2; foto grande; estado "aleatorio pulsado"
-adb shell input swipe 430 450 80 450 200; sleep 7; estado "tras deslizar la portada"
-adb shell input swipe 270 400 270 900 250; sleep 2; foto playlist   # hacia abajo: se cierra
-abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"; sleep 22; foto resultados
-adb shell input tap 215 630; sleep 5; estado "Go+"; foto buscador; sleep 25; estado "Go+ sin vídeo: pasa de canción"
-adb shell input tap 215 630; sleep 3; adb shell input keyevent HOME; sleep 4; estado "Go+ y fuera de la app"
-adb shell input keyevent KEYCODE_MEDIA_NEXT; sleep 7; estado "siguiente desde fuera: una normal"
+abrir "https://soundcloud.com/boywithuke/toxic"; sleep 14; adb shell input tap 60 480; sleep 14; foto suena; estado "suena"
+adb shell input tap 150 1005; sleep 3; adb shell input tap 85 1090; sleep 2; adb shell input tap 200 1090; sleep 2; foto grande; estado "aleatorio y repetir pulsados"
+adb shell input tap 200 1090; sleep 1; adb shell input tap 200 1090; sleep 1
+adb shell input swipe 430 450 80 450 200; sleep 9; foto cargando; estado "tras deslizar la portada"
+adb shell input swipe 270 300 270 900 250; sleep 2; foto playlist   # hacia abajo: se cierra
+adb shell input swipe 260 1005 40 1005 200; sleep 9; estado "tras deslizar la tarjeta"
+abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"; sleep 16; adb shell input tap 215 630; sleep 6; estado "Go+"; sleep 45; foto resultados; estado "Go+ sin vídeo: pasa de canción"
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL|Widevine|MediaDrm' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0
