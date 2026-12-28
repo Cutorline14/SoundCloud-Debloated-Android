@@ -62,7 +62,6 @@ document.addEventListener("sl-app-responde", ({ detail }) => {
   else peticion?.onload?.(respuesta);
 });
 
-/* DIAG */ if (EN_LA_PRINCIPAL) { const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { const r = P.apply(this, arguments); console.log("DIAG play " + (this.src || "").slice(0, 40) + " rs" + this.readyState); r?.then(() => console.log("DIAG play bien"), (e) => console.log("DIAG play mal " + e)); return r; }; const A = window.AudioContext; if (A) window.AudioContext = class extends A { constructor(...x) { super(...x); console.log("DIAG audio " + this.state); this.addEventListener("statechange", () => console.log("DIAG audio " + this.state)); } }; const M = navigator.requestMediaKeySystemAccess; if (M) navigator.requestMediaKeySystemAccess = function (...x) { console.log("DIAG drm pide " + x[0]); const r = M.apply(this, x); r.then(() => console.log("DIAG drm bien " + x[0]), (e) => console.log("DIAG drm mal " + x[0] + e)); return r; }; for (const t of ["pointerdown", "click", "touchstart"]) window.addEventListener(t, (e) => console.log("DIAG " + t + " " + (e.target.className || e.target.tagName)), true); console.log("DIAG politica " + navigator.getAutoplayPolicy?.("mediaelement") + " " + navigator.getAutoplayPolicy?.("audiocontext")); }
 if (EN_LA_PRINCIPAL) {
   // La hoja va siempre la última, para que mande sobre la del script
   const hoja = GM_addStyle(ASPECTO);

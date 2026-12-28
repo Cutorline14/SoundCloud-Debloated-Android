@@ -20,6 +20,5 @@ adb shell input tap 85 1090; sleep 2; adb shell input tap 200 1090; sleep 2; fot
 adb shell input tap 85 1090; sleep 1; adb shell input tap 200 1090; sleep 1; adb shell input tap 200 1090; sleep 1; estado "los dos apagados"
 adb shell input swipe 430 450 80 450 200; sleep 12; estado "tras deslizar la portada"
 adb shell input swipe 270 300 270 900 250; sleep 2; foto playlist   # hacia abajo: se cierra
-adb logcat -d | grep -E 'DIAG|debug configuration|DebugConfig' | cut -c1-260 | head -90
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL|Widevine|MediaDrm' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0
