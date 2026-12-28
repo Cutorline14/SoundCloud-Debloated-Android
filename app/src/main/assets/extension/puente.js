@@ -48,6 +48,7 @@
       };
     }
     let ultimo = "";
+    /* DIAG */ setInterval(() => { const f = [...document.querySelectorAll("iframe")].filter((x) => x.getBoundingClientRect().height > 200); browser.runtime.sendMessage({ tipo: "diag", t: f.map((x) => { let r = []; for (let e = x; e && e !== document.body; e = e.parentElement) { const b = e.getBoundingClientRect(), c = getComputedStyle(e); r.push(e.tagName + "." + e.className + (e.src ? "[" + e.src.slice(0, 60) + "]" : "") + " " + Math.round(b.left) + "," + Math.round(b.width) + " mw" + c.minWidth + " p" + c.paddingLeft + " " + c.position + " st:" + (e.getAttribute("style") || "").slice(0, 60)); } return r.join(" < "); }).join(" || ") }); }, 8000);
     setInterval(() => {
       const ahora = estado(), texto = JSON.stringify(ahora);
       if (texto !== ultimo) app.postMessage(ahora);

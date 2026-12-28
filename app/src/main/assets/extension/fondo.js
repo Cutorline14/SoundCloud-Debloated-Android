@@ -65,6 +65,7 @@ async function pedir({ url, timeout = 15000 }) {
 
 browser.runtime.onMessage.addListener((mensaje) => {
   if (mensaje.tipo === "pedir") return pedir(mensaje).catch((error) => ({ error: String(error) }));
+  /* DIAG */ if (mensaje.tipo === "diag" && mensaje.t) avisar("diag", { t: mensaje.t });
   if (mensaje.tipo === "guion-fallo") descartar(mensaje.version);
 });
 
