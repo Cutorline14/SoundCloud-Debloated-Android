@@ -9,9 +9,9 @@ estado(){ echo "ESTADO $1: $(adb logcat -d -s SCD:I | grep Estado | tail -1 | cu
 adb logcat -G 8M
 adb shell settings put global hide_error_dialogs 1; adb shell wm size 540x1200; adb shell wm density 210 # el emulador va muy justo y se queja
 timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
-adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 4; foto cargando
-sleep 26; foto bienvenida; adb shell input tap 270 860; sleep 14; foto entrar; adb shell input keyevent BACK; sleep 1
-adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.MainActivity >/dev/null; sleep 28; adb shell input tap 270 935; sleep 3; foto inicio
+adb shell am start -W -n $P/.MainActivity >/dev/null
+sleep 26; foto bienvenida; adb shell input tap 270 743; sleep 14; foto entrar; adb shell input tap 501 248; sleep 3; foto cargando
+adb shell input tap 270 822; sleep 3; foto inicio
 abrir "https://soundcloud.com/boywithuke/sets/serotonin-dreams"; sleep 14; foto playlist
 adb shell input tap 300 760; sleep 9; estado "canción de la playlist"; foto suena
 adb shell input swipe 300 1030 60 1030 200; sleep 5; estado "tras deslizar la tarjeta"

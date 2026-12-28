@@ -7,6 +7,7 @@
   "permissions": [
     "geckoViewAddons", "nativeMessaging", "storage", "cookies",
     "https://soundcloud.com/*",
+    "https://secure.soundcloud.com/*",
     "https://*.youtube.com/*",
     "https://sponsor.ajay.app/*",
     "https://raw.githubusercontent.com/*"
