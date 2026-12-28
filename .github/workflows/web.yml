@@ -1,0 +1,9 @@
+name: Mirar la web
+on: { push: { branches: [mirar] } }
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --silent playwright && npx playwright install --with-deps firefox >/dev/null 2>&1
+      - run: timeout 400 node pruebas/mirar.js
