@@ -39,16 +39,6 @@
 
     const CUADRO = ".webAuthContainerWrapper:not(.hidden)"; // la página de entrar, encima de la web
 
-    // SoundCloud le pone un velo gris; aquí ocupa toda la pantalla, así que se deja liso
-    let velo = false;
-    setInterval(() => {
-      const cuadro = uno(CUADRO);
-      if (!cuadro) return;
-      for (const el of [cuadro, ...cuadro.querySelectorAll("*")]) el.style.setProperty("background-color", "#121212", "important");
-      if (!velo) browser.runtime.sendMessage({ tipo: "registro", texto: "Cuadro " + cuadro.outerHTML.replace(/src="[^"]*"/g, "").slice(0, 700) });
-      velo = true;
-    }, 300);
-
     function estado() {
       const ficha = pieza(".playControls__soundBadge"), linea = pieza(".playControls__timeline");
       const portada = ficha && uno(".playbackSoundBadge__avatar span", ficha)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
