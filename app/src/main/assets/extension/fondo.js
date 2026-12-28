@@ -51,9 +51,10 @@ async function descartar(version) {
 }
 
 /* ---------- Peticiones del script ---------- */
-async function pedir({ url, timeout = 15000 }) {
+async function pedir({ url, timeout = 15000, navegador }) {
   if (!PERMITIDAS.includes(new URL(url).origin)) throw new Error("Dirección no permitida");
-  const traer = () => fetch(url, { signal: AbortSignal.timeout(timeout) });
+  // Se pide como la página, que va en versión de ordenador: el buscador de YouTube para móviles es otro y el script no lo lee
+  const traer = () => fetch(url, { signal: AbortSignal.timeout(timeout), headers: { "User-Agent": navegador } });
   let respuesta = await traer();
   // En Europa YouTube pregunta antes por las cookies: se contesta «Rechazar todo» y se repite
   if (new URL(respuesta.url).hostname === "consent.youtube.com") {

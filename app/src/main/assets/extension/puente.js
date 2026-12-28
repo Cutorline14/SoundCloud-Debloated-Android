@@ -9,7 +9,7 @@
 
   document.addEventListener("sl-app-pide", async ({ detail }) => {
     const { id, ...peticion } = JSON.parse(detail);
-    const respuesta = await browser.runtime.sendMessage({ tipo: "pedir", ...peticion }).catch((e) => ({ error: String(e) }));
+    const respuesta = await browser.runtime.sendMessage({ tipo: "pedir", navegador: navigator.userAgent, ...peticion }).catch((e) => ({ error: String(e) }));
     document.dispatchEvent(new CustomEvent("sl-app-responde", { detail: JSON.stringify({ id, ...respuesta }) }));
   });
 
