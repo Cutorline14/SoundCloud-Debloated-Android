@@ -83,6 +83,10 @@
 
 :root #content :is(.searchList__item, .soundList__item) { margin: 0 !important; padding: 0 !important; }
 
+/* Personas en el buscador */
+:root #content .searchList__item:not(:has(.sound)) { padding: 6px 0 !important; }
+:root #content .searchList__item:not(:has(.sound)) :is(.image, .image .sc-artwork, a:has(> .image)) { flex: none; width: 60px !important; height: 60px !important; }
+
 /* De los botones de cada canción solo queda «···», siempre a la vista: al tocar no aparece nada encima del título */
 :root :is(.sound__soundActions, .trackItem__actions) .sc-button-group > :not(.sc-button-more) { display: none !important; }
 :root :is(.sound__soundActions, .trackItem__actions) .soundActions { margin: 0 !important; }

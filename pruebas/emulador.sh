@@ -24,7 +24,11 @@ for n in 1 2 3; do
 done
 ffmpeg -v error -y -f lavfi -i "sine=300:d=20" suelta.wav; adb push suelta.wav "/sdcard/Music/Grupo - Sin datos.wav" >/dev/null
 toca 200 304 12; estado "suena la web"
-toca 472 1080 3; adb shell input swipe 270 900 270 480 500; sleep 2; foto opciones; toca 270 ${INTERRUPTOR:-560} 5; foto carpeta1; toca 270 1090 3; foto carpeta2; toca 430 700 4; foto carpeta3
-atras 3; foto local; estado "tras elegir"
+toca 472 1080 3; adb shell input swipe 270 900 270 480 500; sleep 2; foto opciones; toca 270 465 5; foto carpeta1; toca 270 1090 3; foto carpeta2; toca 430 700 4; foto carpeta3
+atras 3; toca 380 1080 4; foto local
+toca 200 260 6; estado "canción del móvil"; foto sonando; toca 150 1005 5; foto grande
+adb shell input swipe 400 800 200 800 800; sleep 1; foto arrastrada; sleep 2; estado "arrastrada"
+adb shell input keyevent 223; sleep 8; estado "apagada: sigue"; adb shell input keyevent 87; sleep 4; estado "siguiente apagada"; adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 3; foto vuelta
+toca 270 400 3; foto pausa; estado "pausada"; atras 3; toca 200 1080 3; atras 3; toca 200 200 9; estado "otra vez la web"; foto web
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0
