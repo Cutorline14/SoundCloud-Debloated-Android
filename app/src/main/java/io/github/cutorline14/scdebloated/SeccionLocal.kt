@@ -120,14 +120,15 @@ class SeccionLocal(private val pantalla: Activity) : LinearLayout(pantalla) {
             artista.text = pista.artista
             artista.visibility = if (pista.artista.isEmpty()) GONE else VISIBLE
             dura.text = if (pista.segundos > 0) "%d:%02d".format(pista.segundos / 60, pista.segundos % 60) else ""
-            if (tag == pista.archivo) return
-            tag = pista.archivo
+            val marca = pista.archivo + vez
+            if (tag == marca) return
+            tag = marca
             portada.setImageBitmap(null)
             portadas[pista.archivo]?.let { poner(it.imagen); return }
             descargas.execute {
-                if (tag != pista.archivo) return@execute // ya ha pasado de largo
+                if (tag != marca) return@execute // ya ha pasado de largo
                 val imagen = Portadas.cargar(pantalla, Portadas.DEL_MOVIL + pista.archivo, 150)
-                post { portadas.put(pista.archivo, Portada(imagen)); if (tag == pista.archivo) poner(imagen) }
+                post { portadas.put(pista.archivo, Portada(imagen)); if (tag == marca) poner(imagen) }
             }
         }
 
@@ -149,8 +150,11 @@ class SeccionLocal(private val pantalla: Activity) : LinearLayout(pantalla) {
 
     private fun dp(medida: Int) = (medida * resources.displayMetrics.density).toInt()
 
-    private companion object {
-        val portadas = LruCache<String, Portada>(150)
-        val descargas = Executors.newFixedThreadPool(2)
+    companion object {
+        private val portadas = LruCache<String, Portada>(150)
+        private val descargas = Executors.newFixedThreadPool(2)
+        private var vez = 0 // cambia cuando hay que volver a mirar las portadas
+
+        fun olvidarPortadas() { portadas.evictAll(); vez++ }
     }
 }

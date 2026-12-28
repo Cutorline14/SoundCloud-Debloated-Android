@@ -249,6 +249,7 @@ object Motor {
                 if (estado.length() == 0) reloj.post(::pintarWeb)
                 val sonaba = deLaWeb.optBoolean("suena")
                 deLaWeb = mensaje.getJSONObject("estado")
+                Portadas.apuntarFoto(contexto, deLaWeb.optString("avatar")) { SeccionLocal.olvidarPortadas(); Local.alCambiar?.invoke() }
                 // Si pones algo en la web, la del móvil se quita
                 if (Local.activa && !sonaba && deLaWeb.optBoolean("suena") && !callando) Local.soltar() else publicar()
                 if (!deLaWeb.optBoolean("suena")) callando = false

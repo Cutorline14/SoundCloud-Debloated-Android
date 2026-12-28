@@ -46,7 +46,8 @@
 
 /* El Inicio antiguo de SoundCloud, el que ven algunas cuentas: portadas grandes que se deslizan */
 :root .mixedSelectionModule { margin-bottom: 8px !important; }
-:root .mixedSelectionModule .tileGallery__sliderPanelSlide { width: 150px !important; padding: 0 12px 0 0 !important; box-sizing: border-box; }
+:root .mixedSelectionModule .tileGallery__sliderPanelSlide { flex: none !important; width: 150px !important; padding: 0 12px 0 0 !important; box-sizing: border-box; }
+:root .mixedSelectionModule .tileGallery__sliderPanelSlide .playableTile, :root .mixedSelectionModule .playableTile__artwork { width: 100% !important; }
 :root .mixedSelectionModule .tileGallery__sliderButton, :root .mixedSelectionModule [class*="tileGallery__slider"][class*="Button"] { display: none !important; }
 :root .mixedSelectionModule .tileGallery__sliderPeekGradient { display: none !important; }
 

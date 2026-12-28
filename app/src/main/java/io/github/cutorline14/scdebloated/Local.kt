@@ -165,8 +165,8 @@ object Local {
         }
         contar()
         ondas.execute {
-            val nueva = if (pista === puesta) runCatching { sacarOnda(Uri.parse(pista.archivo)) { pista !== puesta } }.getOrNull() else null
-            pantalla.post { if (pista === puesta) { onda = nueva; contar() } }
+            val enseñar = { alturas: FloatArray? -> pantalla.post { if (pista === puesta) { onda = alturas; contar() } }; Unit }
+            if (pista === puesta) runCatching { ondaDe(pista, enseñar) { pista !== puesta } }.onFailure { Log.w("SCD", "Sin onda de ${pista.titulo}: $it") }
         }
     }
 
@@ -237,8 +237,20 @@ object Local {
     }
 
     /* ---------- La onda ---------- */
-    /** Abre la canción entera, sin que suene, y apunta lo fuerte que va en cada una de sus partes. */
-    private fun sacarOnda(archivo: Uri, cancelar: () -> Boolean): FloatArray? {
+    // Cada onda se calcula una sola vez
+    private fun ondaDe(pista: Pista, enseñar: (FloatArray?) -> Unit, cancelar: () -> Boolean) {
+        val guardada = File(File(contexto.cacheDir, "ondas").apply { mkdirs() }, "%08x-%d".format(pista.archivo.hashCode(), pista.fecha))
+        if (guardada.exists()) Onda.leer(guardada.readText())?.let { return enseñar(it) }
+        val alturas = sacarOnda(Uri.parse(pista.archivo), enseñar, cancelar) ?: return
+        enseñar(alturas)
+        guardada.writeText(alturas.joinToString(",") { (it * 100).toInt().toString() })
+    }
+
+    /**
+     * Mira lo fuerte que va la canción en cada una de sus partes, sin que suene. Las normales se escuchan enteras; en
+     * las largas se hace una cata en cada parte, que tarda segundos en vez de minutos, y se va enseñando.
+     */
+    private fun sacarOnda(archivo: Uri, enseñar: (FloatArray?) -> Unit, cancelar: () -> Boolean): FloatArray? {
         val lector = MediaExtractor()
         var deco: MediaCodec? = null
         try {
@@ -249,10 +261,12 @@ object Local {
             val total = formato.getLong(MediaFormat.KEY_DURATION)
             deco = MediaCodec.createDecoderByType(formato.getString(MediaFormat.KEY_MIME)!!).apply { configure(formato, null, null, 0); start() }
             val alturas = FloatArray(BARRAS)
+            val normal = { alturas.max().let { tope -> if (tope > 0) FloatArray(BARRAS) { alturas[it] / tope } else null } }
             val info = MediaCodec.BufferInfo()
             var queda = true
-            while (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM == 0) {
-                if (cancelar()) return null
+
+            /** Da de comer al decodificador y apunta lo que salga; dice si ha salido algo. */
+            fun paso(parteFija: Int): Boolean {
                 val entra = if (queda) deco.dequeueInputBuffer(5000) else -1
                 if (entra >= 0) {
                     val letras = lector.readSampleData(deco.getInputBuffer(entra)!!, 0)
@@ -261,17 +275,32 @@ object Local {
                     else deco.queueInputBuffer(entra, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
                     lector.advance()
                 }
+                info.flags = 0
                 val sale = deco.dequeueOutputBuffer(info, 5000)
-                if (sale < 0) { info.flags = 0; continue }
-                val parte = (info.presentationTimeUs * BARRAS / total).toInt().coerceIn(0, BARRAS - 1)
+                if (sale < 0) { info.flags = 0; return false }
+                val parte = if (parteFija >= 0) parteFija else (info.presentationTimeUs * BARRAS / total).toInt().coerceIn(0, BARRAS - 1)
                 val sonido = deco.getOutputBuffer(sale)!!.order(ByteOrder.nativeOrder()).asShortBuffer()
                 for (n in 0 until sonido.remaining() step 16) alturas[parte] = maxOf(alturas[parte], abs(sonido.get(n).toFloat()))
                 deco.releaseOutputBuffer(sale, false)
+                return true
             }
-            val tope = alturas.max()
-            return if (tope > 0) FloatArray(BARRAS) { alturas[it] / tope } else null
+
+            if (total < LARGA) while (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM == 0) { if (cancelar()) return null; paso(-1) }
+            else for (i in 0 until BARRAS) {
+                if (cancelar()) return null
+                lector.seekTo(total * i / BARRAS + total / BARRAS / 2, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
+                deco.flush()
+                queda = true
+                var oidos = 0 // los primeros trozos salen mudos hasta que el decodificador coge el hilo
+                var vueltas = 0
+                while (oidos < 16 && vueltas++ < 60 && info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM == 0) if (paso(i)) oidos++
+                info.flags = 0
+                if (i % 12 == 11) enseñar(normal())
+            }
+            return normal()
         } finally { deco?.release(); lector.release() }
     }
+    private const val LARGA = 8 * 60_000_000L // en millonésimas de segundo
 
     private val EXTENSIONES = setOf("mp3", "m4a", "aac", "flac", "ogg", "opus", "wav")
 }

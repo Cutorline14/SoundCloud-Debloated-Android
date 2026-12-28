@@ -273,7 +273,8 @@ class MainActivity : Activity(), Motor.Oyente {
         for ((destino, seccion) in secciones) seccion.elegir(when (destino) {
             INICIO -> ruta == INICIO || ruta == "/"
             BUSCAR -> buscando
-            else -> ruta.startsWith("/you/")
+            BIBLIOTECA -> ruta.startsWith("/you/")
+            else -> false // Local solo se enciende estando dentro
         })
     }
 

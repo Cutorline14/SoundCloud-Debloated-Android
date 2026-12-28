@@ -112,7 +112,8 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     init {
         visibility = GONE
         isClickable = true
-        setBackgroundColor(Paleta.fondo)
+        // Lo que se ve si la canción no tiene portada
+        background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Paleta.tarjeta, Paleta.fondo))
         Deslizar(this, paso, alTocar = { Motor.orden("play") }, alBajar = { cuanto, soltado ->
             if (!soltado) translationY = cuanto
             else if (cuanto > dp(120)) cerrar()
