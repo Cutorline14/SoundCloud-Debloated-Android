@@ -1,0 +1,11 @@
+name: Consulta
+on: { push: { branches: [consulta] } }
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          V=162.0.20261218144139; curl -s -o g.aar https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/$V/geckoview-$V.aar; unzip -q g.aar classes.jar
+          for k in 'WebExtensionController$PromptDelegate' 'WebExtension$PermissionPromptResponse' 'WebExtensionController$AddonManagerDelegate' 'WebExtension$MetaData' 'WebExtension'; do javap -public -cp classes.jar "org.mozilla.geckoview.$k"; done
+          curl -sIL https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi | grep -iE '^HTTP|^location|^content-length'
+          curl -s https://addons.mozilla.org/api/v5/addons/addon/ublock-origin/ | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['guid'],d['current_version']['version'],d['current_version']['compatibility'],d['current_version']['file']['url'],d['authors'][0]['name'])"
