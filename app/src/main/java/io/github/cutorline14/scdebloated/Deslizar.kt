@@ -6,13 +6,18 @@ import android.view.View
 import android.view.ViewConfiguration
 import kotlin.math.abs
 
-/**
- * Deslizar a los lados cambia de canción y, si se pide, hacia abajo cierra.
- * [vista] recibe el dedo, [mueve] es lo que se ve moverse.
- */
+/** Lo que se ve al pasar de canción con el dedo. [Deslizar] cuenta el gesto y esto lo dibuja. */
+interface Paso {
+    fun mover(dx: Float)
+    fun volver()
+    /** 1 a la siguiente, -1 a la anterior. */
+    fun cambiar(sentido: Int)
+}
+
+/** Deslizar a los lados cambia de canción y, si se pide, hacia abajo cierra. */
 @SuppressLint("ClickableViewAccessibility") // todo lo que hace tiene también su botón
 class Deslizar(
-    private val vista: View, private val mueve: View,
+    private val vista: View, private val paso: Paso,
     private val alTocar: () -> Unit = {}, private val alBajar: ((Float, Boolean) -> Unit)? = null
 ) {
     private val margen = ViewConfiguration.get(vista.context).scaledTouchSlop
@@ -29,16 +34,16 @@ class Deslizar(
                 MotionEvent.ACTION_DOWN -> { x = toque.rawX; y = toque.rawY; eje = 0; vista.isPressed = true }
                 MotionEvent.ACTION_MOVE -> {
                     if (eje == 0 && maxOf(abs(dx), abs(dy)) > margen) { eje = if (abs(dx) > abs(dy)) 1 else 2; vista.isPressed = false }
-                    if (eje == 1) { mueve.translationX = dx; mueve.alpha = 1 - (abs(dx) / vista.width).coerceAtMost(.7f) }
+                    if (eje == 1) paso.mover(dx)
                     if (eje == 2) alBajar?.invoke(dy.coerceAtLeast(0f), false)
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     vista.isPressed = false
+                    val suelta = toque.actionMasked == MotionEvent.ACTION_UP
                     when {
-                        toque.actionMasked == MotionEvent.ACTION_CANCEL -> volver()
-                        eje == 0 -> alTocar()
-                        eje == 1 && abs(dx) > 70 * densidad -> cambiar(if (dx < 0) 1 else -1)
-                        else -> volver()
+                        suelta && eje == 0 -> alTocar()
+                        suelta && eje == 1 && abs(dx) > 70 * densidad -> paso.cambiar(if (dx < 0) 1 else -1)
+                        eje == 1 -> paso.volver()
                     }
                     if (eje == 2) alBajar?.invoke(dy.coerceAtLeast(0f), true)
                 }
@@ -47,15 +52,33 @@ class Deslizar(
         }
     }
 
-    private fun volver() = mueve.animate().translationX(0f).alpha(1f).setDuration(150).start()
+    companion object {
+        /** La orden de cada sentido. Hacia atrás se quiere la canción de antes, no empezar esta de nuevo. */
+        fun pedir(sentido: Int) = Motor.orden(if (sentido > 0) "siguiente" else "anterior-ya")
+    }
+}
 
-    // La de ahora sale por un lado y la nueva entra por el otro
-    private fun cambiar(sentido: Int) {
-        val ancho = vista.width.toFloat()
-        mueve.animate().translationX(-sentido * ancho).alpha(0f).setDuration(130).withEndAction {
-            Motor.orden(if (sentido > 0) "siguiente" else "anterior-ya")
-            mueve.translationX = sentido * ancho / 2
-            mueve.animate().translationX(0f).alpha(1f).setDuration(220).start()
+/** En la tarjeta pequeña: la canción sale por un lado y la nueva entra por el otro cuando ya se sabe cuál es. */
+class PasoDeTarjeta(private val vista: View) : Paso {
+    private var esperando = 0
+
+    override fun mover(dx: Float) { vista.translationX = dx; vista.alpha = 1 - (abs(dx) / vista.width).coerceAtMost(.7f) }
+    override fun volver() { vista.animate().translationX(0f).alpha(1f).setDuration(150).start() }
+
+    override fun cambiar(sentido: Int) {
+        vista.animate().translationX(-sentido * vista.width.toFloat()).alpha(0f).setDuration(130).withEndAction {
+            esperando = sentido
+            Deslizar.pedir(sentido)
+            vista.postDelayed(entrar, 1800) // si no hay otra, vuelve la misma
         }.start()
+    }
+
+    fun llegar() { if (esperando != 0) { vista.removeCallbacks(entrar); entrar.run() } }
+
+    private val entrar = Runnable {
+        if (esperando == 0) return@Runnable
+        vista.translationX = esperando * vista.width / 2f
+        esperando = 0
+        vista.animate().translationX(0f).alpha(1f).setDuration(220).start()
     }
 }

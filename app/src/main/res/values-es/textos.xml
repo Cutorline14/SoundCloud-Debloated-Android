@@ -88,4 +88,5 @@
     <string name="que_youtube_fuera">YouTube no permite sonar así. Elige qué hacer mientras</string>
     <string name="esperar">Esperar</string>
     <string name="seguir_soundcloud">Seguir con SoundCloud</string>
+    <string name="abrir_youtube">Abrir en YouTube</string>
 </resources>

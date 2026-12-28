@@ -3,6 +3,7 @@ package io.github.cutorline14.scdebloated
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Intent
+import android.net.Uri
 import android.text.TextUtils
 import android.view.Gravity
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -49,6 +50,12 @@ class Hoja(private val pantalla: Activity, private val alIrse: () -> Unit) : Fra
             if (cancion.optBoolean("quitar")) opcion(R.drawable.i_quitar, R.string.quitar_de_esta) { Motor.orden("menu-quitar") }
         }
         if (autor.isNotEmpty()) opcion(R.drawable.i_artista, R.string.ver_artista) { alIrse(); Motor.ir(autor) }
+        // En su app, YouTube sí deja seguir con la pantalla apagada a quien tiene Premium
+        if (cancion.optBoolean("youtube")) opcion(R.drawable.i_play, R.string.abrir_youtube) {
+            Motor.pausar()
+            val que = Uri.encode("${cancion.optString("artista")} ${cancion.optString("titulo")}")
+            runCatching { pantalla.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/results?search_query=$que"))) }
+        }
         if (ruta.isNotEmpty()) {
             opcion(R.drawable.i_pagina, R.string.pagina) { alIrse(); Motor.ir(ruta) }
             opcion(R.drawable.i_compartir, R.string.compartir) {

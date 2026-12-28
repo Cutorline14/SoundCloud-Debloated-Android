@@ -88,4 +88,5 @@
     <string name="que_youtube_fuera">YouTube doesn’t allow that. Choose what to do meanwhile</string>
     <string name="esperar">Wait</string>
     <string name="seguir_soundcloud">Go on with SoundCloud</string>
+    <string name="abrir_youtube">Open in YouTube</string>
 </resources>

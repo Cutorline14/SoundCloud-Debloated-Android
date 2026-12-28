@@ -84,15 +84,34 @@
       ultima = null;
     }
 
+    // Las portadas de los lados, para verlas al deslizar. Salen de la lista que guarda el script; en aleatorio no se sabe
+    const enGrande = (fondo) => fondo?.match(/url\("?([^")]+)/)?.[1].replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1") || "";
+    let lados = { clave: "", portadaAnterior: "", portadaSiguiente: "" };
+    function vecinas(cancion, aleatorio) {
+      const guardada = localStorage.getItem("sl-lista") || "", clave = cancion + aleatorio + guardada.length;
+      if (clave === lados.clave && (lados.portadaSiguiente || Date.now() - lados.cuando < 5000)) return lados;
+      let pistas = [];
+      try { pistas = JSON.parse(guardada).pistas || []; } catch { /* no hay */ }
+      const url = cancion.replace(/\/s-[^/]+$/, ""), i = aleatorio || !url ? -1 : pistas.findIndex((p) => p.url === url);
+      const deLado = (pista) => {
+        if (i < 0 || !pista) return "";
+        const enPagina = document.querySelector(`#content a[href^="${CSS.escape(pista.url).replace(/\\([/])/g, "$1")}"]`)?.closest(".sound, .playableTile, .trackItem, .soundBadge");
+        return enGrande(pista.portada) || enGrande(enPagina?.querySelector('[style*="background-image"]')?.style.backgroundImage);
+      };
+      return lados = { clave, cuando: Date.now(), portadaAnterior: deLado(pistas[i - 1]), portadaSiguiente: deLado(pistas[i + 1]) };
+    }
+
     function estado() {
       const ficha = pieza(".playControls__soundBadge"), linea = pieza(".playControls__timeline");
       const portada = ficha && uno(".playbackSoundBadge__avatar span", ficha)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
       const gusta = ficha && uno(".playbackSoundBadge__like", ficha);
+      const cancion = rutaDe(ficha && uno(".playbackSoundBadge__titleLink", ficha)), aleatorio = !!uno(".shuffleControl.m-shuffling");
+      const { portadaAnterior, portadaSiguiente } = vecinas(cancion, aleatorio);
       return {
+        portadaAnterior, portadaSiguiente, cancion, aleatorio,
         titulo: ficha ? textoDe(uno(".playbackSoundBadge__titleLink", ficha)) : "",
         artista: ficha ? textoDe(uno(".playbackSoundBadge__lightLink", ficha)) : "",
         portada: portada?.replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1") || "",
-        aleatorio: !!uno(".shuffleControl.m-shuffling"),
         repetir: uno(".repeatControl.m-one") ? "una" : uno(".repeatControl.m-all") ? "todas" : "",
         cola: !!uno(".playControls.m-queueVisible"),
         suena: !!pieza(".playControls__play")?.classList.contains("playing"),
@@ -106,7 +125,6 @@
         ruta: location.pathname,
         listo,
         pintada: pintada(),
-        cancion: rutaDe(ficha && uno(".playbackSoundBadge__titleLink", ficha)),
         autor: rutaDe(ficha && uno(".playbackSoundBadge__lightLink", ficha)),
         idioma: document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || "",
         ventana: !!uno(".modal__closeButton") && !document.documentElement.hasAttribute("data-sl-discreto"),
@@ -153,6 +171,23 @@
       }
       return aLaVista("#content :is(.mixedSelectionModule, .selectionModule)");
     }
+    // SoundCloud tiene dos Inicios. Si al arrancar tarda en saber cuál toca, pone el antiguo: se vuelve a abrir hasta
+    // que sale el nuevo. A quien no lo tiene en su cuenta solo se le intenta una vez.
+    const VISTO = "sl-app-inicio-nuevo";
+    async function traerInicio(pathname) {
+      const nuevo = () => location.pathname === pathname && !!uno(".homeSduiEmbed iframe"), antiguo = () => location.pathname === pathname && aLaVista("#content .mixedSelectionModule");
+      for (let van = localStorage.getItem(VISTO) ? 5 : 1; ; van--) {
+        await hasta(() => nuevo() || antiguo(), 5000);
+        if (nuevo() || !van || listo) break;
+        ir("/you/likes");
+        await hasta(() => location.pathname === "/you/likes" && !uno("#content .mixedSelectionModule"), 1500);
+        await hasta(() => false, 700);
+        ir(pathname);
+        await hasta(() => location.pathname === pathname, 1500);
+      }
+      if (nuevo()) localStorage.setItem(VISTO, "si");
+      await hasta(pintada, 6000);
+    }
     async function precargar() {
       const destino = location.pathname + location.search;
       await hasta(() => uno(ENTRAR) || uno(".header__userNavUsernameButton"), 15000);
@@ -165,8 +200,8 @@
         await hasta(() => location.pathname === ruta && aLaVista(senal), 4000);
       }
       if (listo) return;
-      if (location.pathname !== pathname) ir(destino);
-      if (/^\/(discover)?$/.test(pathname)) await hasta(() => location.pathname === pathname && pintada(), 7000);
+      if (location.pathname !== pathname) { ir(destino); await hasta(() => location.pathname === pathname, 1500); }
+      if (/^\/(discover)?$/.test(pathname)) await traerInicio(pathname);
       else await hasta(() => location.pathname === pathname && aLaVista("#content .playableTile, #content .sound, #content .trackItem, #content .settingsMain, iframe.webiIframe:not(.sc-hidden), #content iframe"), 4000);
       await hasta(() => false, 500); // para que termine de pintarse
       listo = true;

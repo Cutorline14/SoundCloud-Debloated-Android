@@ -72,6 +72,7 @@ class MainActivity : Activity(), Motor.Oyente {
     private lateinit var botonPlay: ImageButton
     private lateinit var botonGusta: ImageButton
     private lateinit var progreso: ProgressBar
+    private lateinit var paso: PasoDeTarjeta
     private val secciones = mutableMapOf<String, Seccion>()
     private val ventanas = ArrayDeque<Ventana>()
     private val descargas = Executors.newSingleThreadExecutor()
@@ -166,6 +167,7 @@ class MainActivity : Activity(), Motor.Oyente {
         // Recién instalada, la primera Go+ puede sonar antes de que SoundCloud tenga ficha que enseñar
         val nombre = estado.optString("titulo").ifEmpty { if (estado.optBoolean("youtube")) "YouTube" else "" }
         fichaSonando.visibility = if (nombre.isEmpty()) View.GONE else View.VISIBLE
+        if (titulo.text.toString() != nombre) paso.llegar()
         titulo.text = nombre
         artista.text = estado.optString("artista")
         val suena = estado.optBoolean("suena")
@@ -225,12 +227,13 @@ class MainActivity : Activity(), Motor.Oyente {
 
     private fun alTenerPortada(imagen: Bitmap?) {
         portada.setImageBitmap(imagen)
-        reproductor.ponerPortada(imagen)
+        reproductor.ponerPortada(imagen, portadaPuesta)
     }
 
     /** Lo que suena, con los mismos datos que manda la web al abrir el menú de una fila. */
     private fun cancionActual() = JSONObject().apply {
         for ((dato, origen) in listOf("titulo" to "titulo", "artista" to "artista", "autor" to "autor", "ruta" to "cancion")) put(dato, Motor.estado.optString(origen))
+        put("youtube", Motor.estado.optBoolean("youtube"))
     }
 
     override fun alPedirMenu(cancion: JSONObject) = hoja.abrir(cancion, deFila = true)
@@ -520,7 +523,8 @@ class MainActivity : Activity(), Motor.Oyente {
         }
         addView(fila)
         addView(progreso, LinearLayout.LayoutParams(MATCH_PARENT, dp(3)).apply { setMargins(dp(14), 0, dp(14), dp(2)) })
-        Deslizar(this, ficha, alTocar = { reproductor.abrir() })
+        paso = PasoDeTarjeta(ficha)
+        Deslizar(this, paso, alTocar = { reproductor.abrir() })
     }
 
     private fun barraSecciones() = LinearLayout(this).apply {

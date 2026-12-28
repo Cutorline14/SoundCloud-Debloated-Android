@@ -232,6 +232,8 @@ object Local {
         put("suena", !listo || r.isPlaying).put("tiempo", if (listo) r.currentPosition / 1000 else 0)
         put("duracion", if (listo) r.duration / 1000 else pista.segundos)
         put("aleatorio", aleatorio).put("repetir", repetir)
+        val portadaDe = { cual: Int -> cola[(cual + cola.size) % cola.size].let { Portadas.DEL_MOVIL + it.archivo } }
+        put("portadaSiguiente", portadaDe(lugar + 1)).put("portadaAnterior", portadaDe(lugar - 1))
     }
 
     /* ---------- La onda ---------- */

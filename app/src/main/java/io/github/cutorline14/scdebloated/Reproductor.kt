@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
+import android.util.LruCache
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
@@ -16,6 +17,8 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import org.json.JSONObject
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
  * La canción a pantalla completa: la portada de fondo, la onda corriendo y los mandos.
@@ -24,13 +27,16 @@ import org.json.JSONObject
 @SuppressLint("ViewConstructor")
 class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : FrameLayout(pantalla) {
     private val portada = Fondo(pantalla)
+    private val vecina = Fondo(pantalla).apply { visibility = GONE } // la de al lado, al deslizar
+    private val letras = LinearLayout(pantalla)
     private val titulo = etiqueta(20f, Paleta.texto).apply { paint.isFakeBoldText = true; maxLines = 2 }
     private val artista = etiqueta(15f, Paleta.suave)
     private val pagina = etiqueta(13f, Paleta.suave)
     private val sombra = View(pantalla).apply { setBackgroundColor(0xFF000000.toInt()); alpha = 0f }
     private var arrastrando = false
+    private var pasando = false // has deslizado y la canción nueva aún no ha llegado
     private var suena = false
-    private val onda = Onda(pantalla, alMover = { portada.mover(it) }, alArrastrar = { arrastrando = it; oscurecer() })
+    private val onda = Onda(pantalla, alMover = { if (!pasando) portada.mover(it) }, alArrastrar = { arrastrando = it; oscurecer() })
     private val play = boton(R.drawable.i_play, R.string.reproducir, Paleta.sobreAcento) { Motor.orden("play") }
     private val aleatorio = boton(R.drawable.i_aleatorio, R.string.aleatorio) { Motor.orden("aleatorio") }
     private val repetir = boton(R.drawable.i_repetir, R.string.repetir) { Motor.orden("repetir") }
@@ -40,17 +46,80 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     private val cola = boton(R.drawable.i_listas, R.string.cola) { cerrar(); Motor.orden("cola") }
     private val contenido = LinearLayout(pantalla).apply { orientation = LinearLayout.VERTICAL }
 
+    /* ---------- Pasar de canción ---------- */
+    private var vecinas = mapOf<Int, String>() // las portadas de los lados: 1 la siguiente, -1 la anterior
+    private var tituloAntes = ""
+
+    private fun prepararVecinas(estado: JSONObject) {
+        vecinas = mapOf(1 to estado.optString("portadaSiguiente"), -1 to estado.optString("portadaAnterior"))
+        for (direccion in vecinas.values) if (Portadas.sirve(direccion) && fotos[direccion] == null && pedidas.add(direccion)) descargas.execute {
+            val foto = Portadas.cargar(pantalla, direccion)
+            post { pedidas.remove(direccion); if (foto != null) fotos.put(direccion, foto) }
+        }
+    }
+
+    /** Se mueve la canción entera, con la portada de al lado pegada detrás. */
+    private val paso = object : Paso {
+        private var lado = 0
+
+        override fun mover(dx: Float) {
+            val nuevo = if (dx < 0) 1 else -1
+            if (nuevo != lado || vecina.visibility != VISIBLE) {
+                lado = nuevo
+                vecina.setImageBitmap(fotos[vecinas[lado].orEmpty()])
+                vecina.mover(0f)
+                vecina.visibility = VISIBLE
+            }
+            for (parte in cancion) parte.translationX = dx
+            vecina.translationX = dx + lado * width
+        }
+
+        override fun volver() {
+            for (parte in cancion) parte.animate().translationX(0f).setDuration(180).start()
+            vecina.animate().translationX(lado * width.toFloat()).setDuration(180).withEndAction { vecina.visibility = GONE }.start()
+        }
+
+        override fun cambiar(sentido: Int) {
+            if (vecina.visibility != VISIBLE || lado != sentido) mover(-sentido.toFloat())
+            pasando = true
+            tituloAntes = titulo.text.toString()
+            for (parte in cancion) parte.animate().translationX(-sentido * width.toFloat()).setDuration(220).start()
+            vecina.animate().translationX(0f).setDuration(220).withEndAction {
+                // La de al lado se queda como portada; las letras y la onda esperan a la canción nueva
+                val direccion = vecinas[sentido].orEmpty()
+                val foto = fotos[direccion]
+                puesta = if (foto != null) direccion else ""
+                portada.setImageBitmap(foto)
+                portada.mover(0f)
+                for (parte in listOf(letras, onda)) parte.alpha = 0f
+                for (parte in cancion) parte.translationX = 0f
+                vecina.visibility = GONE
+                Deslizar.pedir(sentido)
+                postDelayed(llegar, 2500) // si no hay otra, vuelve la misma
+            }.start()
+        }
+    }
+
+    private val llegar: Runnable = Runnable {
+        if (!pasando) return@Runnable
+        pasando = false
+        for (parte in listOf(letras, onda)) parte.animate().alpha(1f).setDuration(200).start()
+        // Si la portada nueva aún se está bajando, llegará sola
+        if (actual.second == direccionActual) ponerPortada(actual.first, actual.second)
+    }
+    private var direccionActual = ""
+
     init {
         visibility = GONE
         isClickable = true
         setBackgroundColor(Paleta.fondo)
-        Deslizar(this, portada, alTocar = { Motor.orden("play") }, alBajar = { cuanto, soltado ->
+        Deslizar(this, paso, alTocar = { Motor.orden("play") }, alBajar = { cuanto, soltado ->
             if (!soltado) translationY = cuanto
             else if (cuanto > dp(120)) cerrar()
             else animate().translationY(0f).setDuration(150).start()
         })
 
-        val letras = LinearLayout(pantalla).apply {
+        letras.apply {
             orientation = LinearLayout.VERTICAL
             for (linea in listOf(titulo, artista, pagina)) addView(linea, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
         }
@@ -82,6 +151,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         contenido.addView(extras, LinearLayout.LayoutParams(MATCH_PARENT, dp(58)).apply { setMargins(dp(16), dp(12), dp(16), dp(16)) })
 
         addView(portada, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        addView(vecina, LayoutParams(MATCH_PARENT, MATCH_PARENT))
         addView(sombra, LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // Un velo por abajo, para que los mandos se lean con cualquier portada
         addView(View(pantalla).apply {
@@ -104,7 +174,10 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     }
 
     fun alCambiar(estado: JSONObject) {
+        prepararVecinas(estado)
+        direccionActual = estado.optString("portada")
         titulo.text = estado.optString("titulo")
+        if (pasando && titulo.text.toString() != tituloAntes) { removeCallbacks(llegar); llegar.run() }
         artista.text = estado.optString("artista")
         artista.visibility = if (artista.text.isEmpty()) GONE else VISIBLE
         artista.setOnClickListener { estado.optString("autor").ifEmpty { null }?.let { autor -> cerrar(); Motor.ir(autor) } }
@@ -128,13 +201,19 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         gusta.alpha = if (gusta.isEnabled) 1f else .3f // las de YouTube no se marcan desde aquí
     }
 
-    /** La portada nueva sale de la oscuridad, en vez de cambiar de golpe. */
-    fun ponerPortada(imagen: Bitmap?) {
+    /** La portada de la que suena. Si ya entró al deslizar, no se toca; si no, sale de la oscuridad. */
+    fun ponerPortada(imagen: Bitmap?, direccion: String) {
+        actual = imagen to direccion
+        if (pasando) return // aún es la de antes: se pone al llegar la nueva
+        if (direccion == puesta) return
+        puesta = direccion
         portada.setImageBitmap(imagen)
         sombra.alpha = .8f
         sombreada = -1f
         oscurecer()
     }
+    private var actual: Pair<Bitmap?, String> = null to ""
+    private var puesta = ""
 
     /** La portada se apaga al arrastrar la onda, para verla bien, y un poco en pausa. */
     private fun oscurecer() {
@@ -144,6 +223,8 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         sombra.animate().alpha(cuanto).setDuration(250).start()
     }
     private var sombreada = -1f
+
+    private val cancion get() = listOf(portada, letras, onda)
 
     /* ---------- Piezas ---------- */
     /** Llena la pantalla con la portada, que es cuadrada: lo que no cabe a lo ancho se va viendo según avanza la canción. */
@@ -195,5 +276,10 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
 
     private fun dp(medida: Int) = (medida * resources.displayMetrics.density).toInt()
 
-    private companion object { val ETIQUETA get() = (Paleta.fondo and 0xFFFFFF) or (0xD9 shl 24) }
+    private companion object {
+        val ETIQUETA get() = (Paleta.fondo and 0xFFFFFF) or (0xD9 shl 24)
+        val fotos = LruCache<String, Bitmap>(6)
+        val pedidas = mutableSetOf<String>()
+        val descargas: ExecutorService = Executors.newSingleThreadExecutor()
+    }
 }
