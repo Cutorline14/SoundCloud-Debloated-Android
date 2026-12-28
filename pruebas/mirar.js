@@ -18,9 +18,6 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   await c.addInitScript({ content: `if (location.host === "soundcloud.com" && top === self) { window.mandar = null; window.dicho = {}; const browser = { runtime: { connect: () => ({ postMessage: (e) => { window.dicho = e; }, onMessage: { addListener: (f) => { window.mandar = f; } } }), sendMessage: async (m) => m.tipo === "pedir" ? pedirFuera(m) : void (/aviso/.test(m.tipo) && console.log("AVISA ext " + JSON.stringify(m).slice(0, 200))) } }; globalThis.codigoDelGuion = ""; ${leer("puente.js")} }` });
   const dicho = () => p.evaluate(() => { const { titulo, tiempo, duracion, suena, youtube, portada } = window.dicho; return [titulo, youtube ? "YT" : "SC", tiempo + "/" + duracion, suena, !!portada, document.querySelector("#sl-youtube")?.className || ""].join(" | "); });
   const mandar = (o) => p.evaluate((o) => window.mandar(o), o);
-  await abrir("/estopa-official", 9); await foto("perfil"); await p.evaluate(() => scrollTo(0, 400)); await esp(1); await foto("perfil2");
-  await abrir("/nino-bravo-official/tracks", 8); await foto("tracks");
-  await paso("foto", async () => { await p.evaluate(() => scrollTo(0, 0)); await p.locator(".profileHeaderInfo__avatar").first().tap({ timeout: 4000 }); await esp(1); });
-  await abrir("/search/sounds?q=estopa", 8); await foto("buscar"); await abrir("/search/people?q=estopa", 8); await foto("gente");
+  await abrir("/search/people?q=estopa", 8); await foto("gente"); console.log("GENTE", await p.evaluate(() => document.querySelector(".searchList__item:nth-child(2)")?.outerHTML.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/\s+/g, " ").slice(0, 1500)));
   await b.close();
 })();
