@@ -44,6 +44,12 @@
 /* Sin ratón, el play de las portadas está siempre a la vista, más pequeño y en la esquina */
 :root .playableTile__playButton { opacity: 1 !important; visibility: visible !important; left: auto !important; top: auto !important; right: 6px !important; bottom: 6px !important; margin: 0 !important; transform: scale(.65); transform-origin: 100% 100%; }
 
+/* El Inicio antiguo de SoundCloud, el que ven algunas cuentas: portadas grandes que se deslizan */
+:root .mixedSelectionModule { margin-bottom: 8px !important; }
+:root .mixedSelectionModule .tileGallery__sliderPanelSlide { width: 150px !important; padding: 0 12px 0 0 !important; box-sizing: border-box; }
+:root .mixedSelectionModule .tileGallery__sliderButton, :root .mixedSelectionModule [class*="tileGallery__slider"][class*="Button"] { display: none !important; }
+:root .mixedSelectionModule .tileGallery__sliderPeekGradient { display: none !important; }
+
 /* Pestañas redondeadas: biblioteca, buscador y ajustes. Se reparten el ancho y, si no caben, pasan a otra fila: no se corta ninguna */
 :root :is(.collectionNav, .searchOptions__navigation, .settingsMain__tabs) { display: flex !important; flex-wrap: wrap; gap: 6px; height: auto !important; margin: 0 !important; padding: 8px 0 !important; border: 0 !important; overflow: visible !important; }
 :root .collectionNav { padding: 8px 6px !important; }
@@ -85,7 +91,7 @@
 
 /* Personas en el buscador */
 :root #content .searchList__item:not(:has(.sound)) { padding: 6px 0 !important; }
-:root #content .searchList__item:not(:has(.sound)) :is(.image, .image .sc-artwork, a:has(> .image), div:has(> a > .image)) { flex: none; width: 60px !important; height: 60px !important; }
+:root #content .searchList__item:not(:has(.sound)) :is(.image, .image .sc-artwork, a:has(> .image)) { flex: none; width: 60px !important; height: 60px !important; }
 
 /* De los botones de cada canción solo queda «···», siempre a la vista: al tocar no aparece nada encima del título */
 :root :is(.sound__soundActions, .trackItem__actions) .sc-button-group > :not(.sc-button-more) { display: none !important; }
@@ -135,6 +141,8 @@
 :root .profileTabs .g-tabs-link { padding: 8px 12px !important; border: 0 !important; border-radius: 20px !important; background: var(--highlight-color); color: var(--primary-color) !important; font-size: 14px !important; line-height: 20px !important; }
 :root .profileTabs .g-tabs-link.active { background: var(--special-color) !important; color: var(--button-special-font-color, #fff) !important; }
 :root .userstream__header { margin: 4px 0 0 !important; padding: 8px 0 !important; }
+/* El Spotlight vacío y su publicidad sobran; si tienes canciones puestas, se ven */
+:root :is(.spotlight.empty, .spotlight__upsellBanner, .spotlight__upsellCTA, .spotlight__editButton) { display: none !important; }
 :root .dropbar { display: none !important; }
 
 /* Ventanas (inicio de sesión, compartir, añadir a playlist): caben en la pantalla */

@@ -18,6 +18,9 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   await c.addInitScript({ content: `if (location.host === "soundcloud.com" && top === self) { window.mandar = null; window.dicho = {}; const browser = { runtime: { connect: () => ({ postMessage: (e) => { window.dicho = e; }, onMessage: { addListener: (f) => { window.mandar = f; } } }), sendMessage: async (m) => m.tipo === "pedir" ? pedirFuera(m) : void (/aviso/.test(m.tipo) && console.log("AVISA ext " + JSON.stringify(m).slice(0, 200))) } }; globalThis.codigoDelGuion = ""; ${leer("puente.js")} }` });
   const dicho = () => p.evaluate(() => { const { titulo, tiempo, duracion, suena, youtube, portada } = window.dicho; return [titulo, youtube ? "YT" : "SC", tiempo + "/" + duracion, suena, !!portada, document.querySelector("#sl-youtube")?.className || ""].join(" | "); });
   const mandar = (o) => p.evaluate((o) => window.mandar(o), o);
-  await abrir("/search/people?q=estopa", 8); await foto("gente"); console.log("GENTE", await p.evaluate(() => document.querySelector(".searchList__item:nth-child(2)")?.outerHTML.replace(/<svg[\s\S]*?<\/svg>/g, "").replace(/\s+/g, " ").slice(0, 1500)));
+  await abrir("/discover", 9); await foto("inicio");
+  console.log("TIRA", await p.evaluate(() => { const r = []; for (let e = document.querySelector("#content .playableTile"); e && !e.matches("#content"); e = e.parentElement) r.push(String(e.className).slice(0, 90) + " " + e.offsetWidth + " " + getComputedStyle(e).overflowX); return r; }), await p.evaluate(() => [...document.querySelectorAll(".mixedSelectionModule button")].slice(0, 6).map((b) => b.className)));
+  await abrir("/search/sounds?q=nino%20bravo", 8);
+  await paso("vecinas", async () => { await p.locator(".sound .soundTitle__title").nth(2).tap({ timeout: 4000 }); await esp(3); return p.evaluate(() => [window.dicho.titulo, window.dicho.portada, window.dicho.portadaAnterior, window.dicho.portadaSiguiente, [...document.querySelectorAll(".sound")].slice(0, 5).map((s) => s.querySelector("[style*=background-image]")?.style.backgroundImage.slice(-45))]); });
   await b.close();
 })();
