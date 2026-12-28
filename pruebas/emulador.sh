@@ -14,22 +14,21 @@ estado(){ echo "ESTADO $1: $(adb logcat -d -s SCD:I | grep Estado | tail -1 | cu
 adb logcat -G 8M
 adb shell settings put global hide_error_dialogs 1; adb shell wm size 540x1200; adb shell wm density 210 # el emulador va muy justo y se queja
 timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
-adb shell am start -W -n $P/.MainActivity >/dev/null
-sleep 30; adb shell input tap 442 95; sleep 12; foto entrar
-adb shell input tap 270 436; sleep 20; foto google; adb shell input keyevent BACK; sleep 2
-adb shell pm clear $P; sleep 2   # empieza de cero
 abrir "https://soundcloud.com/boywithuke/toxic"
-sleep 20; foto cancion; adb shell input tap 64 489   # el play grande de la web
-sleep 8; foto suena; estado suena; sleep 6; estado "suena 6 s después"
-adb shell input tap 500 202; sleep 2   # cierra «Create an account», si ha salido
-pulsar "Pause"; sleep 4; estado pausa; pulsar "Play"; sleep 6; estado "otra vez"
+sleep 28; adb shell input tap 500 170; sleep 3   # cierra «Create an account», que sale solo sin sesión
+foto cancion; adb shell input tap 64 460; sleep 9   # el play grande de la web
+foto suena; estado suena; sleep 6; estado "suena 6 s después"
+pulsar "Pause"; sleep 3; estado pausa; pulsar "Play"; sleep 5; estado "otra vez"
 adb shell input keyevent HOME; sleep 15; estado "15 s fuera de la app"
-adb shell am start -n $P/.MainActivity >/dev/null; sleep 6; foto sonando
-pulsar "Options"; sleep 4; estado "panel abierto"; adb shell input keyevent BACK; sleep 3; estado "panel cerrado con atrás"
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 4
 abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"
-sleep 20; adb shell input tap 198 633   # la segunda: Go+ con YouTube
-sleep 20; foto go; estado go; sleep 6; estado "go 6 s después"
+sleep 14; foto sonando; adb shell input tap 198 602   # la segunda: Go+ con YouTube
+sleep 18; foto go; estado go; sleep 6; estado "go 6 s después"
 adb shell input keyevent HOME; sleep 6; estado "go fuera de la app"; sleep 5; estado "11 s fuera"
-adb shell am start -n $P/.MainActivity >/dev/null; sleep 5; foto vuelta; estado vuelta
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 4; estado vuelta
+pulsar "Options"; sleep 3; foto vuelta; estado "panel abierto"; adb shell input keyevent BACK; sleep 2; estado "panel cerrado con atrás"
+abrir "https://soundcloud.com/discover"; sleep 8
+adb shell input tap 442 65; sleep 12; foto entrar
+adb shell input tap 270 446; sleep 15; foto google
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL|Widevine|MediaDrm' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0
