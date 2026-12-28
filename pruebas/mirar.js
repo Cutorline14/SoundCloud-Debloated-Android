@@ -14,12 +14,19 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   const abrir = async (r, s = 8) => { await p.goto("https://soundcloud.com" + r, { waitUntil: "domcontentloaded" }); await esp(s); await p.evaluate(() => { document.querySelector("#onetrust-accept-btn-handler")?.click(); document.documentElement.setAttribute("data-sl-sin-cuenta", ""); }); await esp(1); };
   const suena = () => p.evaluate(() => [document.querySelector(".playbackSoundBadge__titleLink")?.title, document.querySelector(".playControls__play")?.className.includes("playing"), !!document.querySelector(".playControls.sl-con-yt")]);
   console.log("LANG");
-  await abrir("/search/sounds?q=nino%20bravo", 9);
-  await paso("tocar", async () => { await p.locator(".sound .soundTitle__username").nth(0).tap({ timeout: 4000 }); await esp(3); await p.evaluate(() => document.querySelector(".modal__closeButton")?.click()); await esp(2); return [await suena(), p.url()]; }); await foto("tocada");
-  await paso("menu", async () => { await p.locator(".sound .sc-button-more").nth(3).tap({ timeout: 4000 }); await esp(2); await p.evaluate(() => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "menu-siguiente" }))); await esp(1.5); }); await foto("despues");
-  const sets = await p.evaluate(() => [...document.querySelectorAll("a[href*='/sets/']")].map((a) => a.getAttribute("href"))[0]);
-  await abrir("/carlos-a-vargas-3/sets/nino-bravo-grandes-exitos", 9);
-  await p.evaluate(() => scrollTo(0, 480)); await esp(1);
-  await paso("tocar en playlist", async () => { await p.locator(".trackItem .trackItem__trackTitle").nth(1).tap({ timeout: 4000 }); await esp(4); return [await suena(), p.url()]; }); await foto("playlist");
+  await c.exposeFunction("pedirFuera", async (d) => { try { const r = await fetch(d.url, { headers: { "User-Agent": d.navegador, Cookie: "SOCS=CAI" } }); return { status: r.status, responseText: await r.text() }; } catch (e) { return { error: String(e) }; } });
+  await c.addInitScript({ content: `if (location.host === "soundcloud.com" && top === self) { window.mandar = null; window.dicho = {}; const browser = { runtime: { connect: () => ({ postMessage: (e) => { window.dicho = e; }, onMessage: { addListener: (f) => { window.mandar = f; } } }), sendMessage: async (m) => m.tipo === "pedir" ? pedirFuera(m) : void (/aviso/.test(m.tipo) && console.log("AVISA ext " + JSON.stringify(m).slice(0, 200))) } }; globalThis.codigoDelGuion = ""; ${leer("puente.js")} }` });
+  const dicho = () => p.evaluate(() => { const { titulo, tiempo, duracion, suena, youtube, portada } = window.dicho; return [titulo, youtube ? "YT" : "SC", tiempo + "/" + duracion, suena, !!portada, document.querySelector("#sl-youtube")?.className || ""].join(" | "); });
+  const mandar = (o) => p.evaluate((o) => window.mandar(o), o);
+  for (const [ruta, n] of [["/search/sounds?q=nino%20bravo", 0], ["/search/sounds?q=estopa", 1]]) {
+    await abrir(ruta, 9);
+    console.log("ORDEN", JSON.stringify(await p.evaluate(() => [...document.querySelectorAll("#content .sound")].slice(0, 12).map((s) => (s.querySelector("[data-sl-go]") || s.matches("[data-sl-go]") ? "YT " : "SC ") + s.querySelector(".soundTitle__title").textContent.trim().slice(0, 40)))));
+    await paso("primera toca YT", async () => { await p.locator(".sound[data-sl-go] .soundTitle__title, .sound:has([data-sl-go]) .soundTitle__title").first().tap({ timeout: 4000 }); await esp(1); const a = await dicho(); await esp(1.5); return [a, await dicho()]; });
+    await p.evaluate(() => document.querySelector(".modal__closeButton")?.click());
+    if (!n) await foto("primera");
+    await paso("primera fila", async () => { await p.locator(".sound .soundTitle__title").first().tap({ timeout: 4000 }); await esp(4); return dicho(); });
+    for (let i = 0; i < 8; i++) { await mandar({ orden: "siguiente" }); await esp(0.8); const a = await dicho(); await esp(2.7); console.log("SIG", a, " >> ", await dicho()); }
+    for (let i = 0; i < 3; i++) { await mandar({ orden: "anterior-ya" }); await esp(3); console.log("ANT", await dicho()); }
+  }
   await b.close();
 })();

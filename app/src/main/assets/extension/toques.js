@@ -31,6 +31,29 @@ if (EN_LA_PRINCIPAL) {
   const laQueSuena = () => sinClave(camino(buscar(".playbackSoundBadge__titleLink", deLaBarra(".playControls__soundBadge") || document.createElement("i"))));
   const parar = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 
+  // La última que has tocado, con sus datos. Recién abierta la app, SoundCloud aún no tiene ficha de ninguna canción y el
+  // script no puede escribir en ella el título de la de YouTube: se le pone una con lo que se sabe de esa canción.
+  let tocada = null;
+  function apuntar(caja, { titulo, corta }) {
+    const autor = buscar(AUTOR, caja), foto = buscar('[style*="background-image"]', caja);
+    tocada = { titulo: letras(titulo) || titulo.title, url: corta, artista: letras(autor), urlArtista: autor ? camino(autor.closest("a")) : "", portada: foto?.style.backgroundImage || "" };
+  }
+  function completarFicha() {
+    const ficha = buscar(".playControls.sl-con-yt .playControls__soundBadge.sl-yt");
+    if (!ficha || buscar(".playbackSoundBadge__titleLink", ficha)) return;
+    const marcada = buscar("[data-sl-suena]"), url = (marcada && cancionDe(marcada)?.corta) || tocada?.url;
+    let pistas = [];
+    try { pistas = JSON.parse(localStorage.getItem("sl-lista")).pistas; } catch { /* no hay */ }
+    const pista = { ...pistas.find((p) => p.url === url), ...(tocada?.url === url && tocada) };
+    if (!pista.titulo) return;
+    const enlace = (clase, texto, href) => Object.assign(document.createElement("a"), { className: "playbackSoundBadge__" + clase, title: texto, textContent: texto, href });
+    const portada = enlace("avatar", "", pista.url), foto = document.createElement("span");
+    foto.style.backgroundImage = pista.portada;
+    portada.append(foto);
+    ficha.append(portada, enlace("lightLink", pista.artista, pista.urlArtista), enlace("titleLink", pista.titulo, pista.url));
+  }
+  setInterval(completarFicha, 200);
+
   /* ---------- Tocar ---------- */
   // En cualquier parte de una canción se pone; si es la que suena, se abre en grande. Los clics del script no se tocan.
   window.addEventListener("click", (e) => {
@@ -39,8 +62,11 @@ if (EN_LA_PRINCIPAL) {
     const deLista = target.closest(".addToPlaylistItem");
     if (deLista && !target.closest("button")) { parar(e); return buscar(".addToPlaylistButton", deLista)?.click(); }
     const caja = target.closest(CAJA), cancion = caja && cancionDe(caja);
+    // En las playlists, tocar el nombre del autor también abre la playlist
+    if (caja && !cancion && target.closest(AUTOR) && buscar(TITULO, caja)) { parar(e); return buscar(TITULO, caja).click(); }
     if (!cancion) return;
     if (target.closest(".sc-button-more")) { parar(e); return abrirMenu(caja, cancion); }
+    apuntar(caja, cancion);
     if (target.closest("button, input, textarea, .sc-button-play, .waveform")) return;
     const play = buscar(".sc-button-play", caja);
     if (!play) return;

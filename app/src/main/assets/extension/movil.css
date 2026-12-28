@@ -54,6 +54,11 @@
 :root :is(.l-fixed-top, .l-fixed-left) { position: static !important; width: 100% !important; box-sizing: border-box; }
 :root .searchTitle { display: none !important; }
 :root :is(.searchOptions, .searchOptions__scrollable) { position: static !important; height: auto !important; width: 100% !important; overflow: visible !important; }
+:root .searchOptions, :root .searchOptions :is(.searchOptions__scrollable, .searchOptions__scrollableInner, .searchOptions__container) { width: 100% !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box; overflow: visible !important; }
+/* SoundCloud mide el hueco un momento después de abrir: con las medidas fijas, las pestañas salen bien desde el principio y en una fila */
+:root .searchOptions .searchOptions__navigation { flex-wrap: nowrap; width: 100% !important; padding: 8px !important; box-sizing: border-box; }
+:root .searchOptions .searchOptions__navigationItem { min-width: 0; }
+:root .searchOptions .searchOptions__navigationLink { padding: 8px 4px !important; font-size: 13px !important; }
 :root .searchOptions__container > :not(.searchOptions__navigation) { display: none !important; }
 
 /* Canciones y listas del buscador y los perfiles: una fila por cada una. Se toca para ponerla; lo demás está en «···» */
@@ -79,6 +84,10 @@
 :root :is(.sound__soundActions, .trackItem__actions) .sc-button-more { width: 44px !important; height: 44px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; background: none !important; }
 :root:root .trackItem .trackItem__actions { display: block !important; margin: 0 !important; }
 :root:root .trackItem :is(.trackItem__playCount, .trackItem__relativeUploadTime) { display: none !important; }
+:root .trackItem .trackItem__image { position: relative; margin-top: 0 !important; margin-bottom: 0 !important; padding: 0 !important; }
+:root .trackItem .trackItem__play { inset: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; }
+:root .trackItem .trackItem__play .sc-button-play { position: absolute; inset: 0; margin: auto !important; }
+:root .trackItem :is(.trackItem__trackTitle, .trackItem__username) { max-width: 100%; margin: 0 !important; overflow: hidden; text-overflow: ellipsis; }
 :root:root .trackItem:not([data-sl-suena]) .trackItem__play { display: none !important; }
 :root:root .trackItem .trackItem__tierIndicator:not(.sc-hidden) { display: inline-block !important; }
 :root .trackItem.hover { margin: 0 !important; padding: 0 !important; background: none !important; }
@@ -89,7 +98,7 @@
 :root .fullHero__foreground > * { position: static !important; }
 :root .fullHero__artwork { order: -1; display: flex; justify-content: center; width: 100% !important; height: auto !important; margin: 0 !important; }
 :root .fullHero__artwork :is(.listenArtworkWrapper, .listenArtworkWrapper__artwork, .editImage, .editImage__select, .editImage__Overlay, .image, .sc-artwork) { width: 220px !important; height: 220px !important; }
-:root .fullHero__foreground > .fullHero__artwork { position: relative !important; width: 220px !important; margin: 0 auto !important; }
+:root .fullHero__foreground > .fullHero__artwork { position: relative !important; inset: auto !important; width: 220px !important; margin: 0 auto !important; }
 :root .fullHero__title { flex: 1 1 100%; width: 100% !important; margin: 0 !important; padding: 0 !important; }
 :root :is(.fullHero__info, .fullHero__tracksSummary, .autoTagger, .imageChooser) { display: none !important; }
 :root .fullHero__playerArea { width: 100% !important; margin: 0 !important; }
@@ -133,6 +142,7 @@
 :root .trackList__item { border: 0 !important; border-radius: 14px; }
 /* El menú de las portadas, abajo a la izquierda: enfrente del play */
 :root .playableTile__actions { display: block !important; position: absolute !important; inset: auto auto 6px 6px !important; width: auto !important; margin: 0 !important; opacity: 1 !important; visibility: visible !important; z-index: 3; }
+:root .playableTile__actionWrapper { position: static !important; margin: 0 !important; }
 :root .playableTile__actionWrapper > :not(.sc-button-more) { display: none !important; }
 :root .playableTile__actionWrapper .sc-button-more { width: 32px !important; height: 32px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: #0009 !important; }
 :root .playableTile__mainHeading { font-weight: 700; }

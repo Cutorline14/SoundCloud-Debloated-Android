@@ -6,4 +6,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: npm i --silent playwright && npx playwright install --with-deps firefox >/dev/null 2>&1
-      - run: timeout 400 node pruebas/mirar.js
+      - run: sudo apt-get install -y -qq pulseaudio >/dev/null 2>&1; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink sink_name=mudo; pactl set-default-sink mudo
+      - run: timeout 420 node pruebas/mirar.js

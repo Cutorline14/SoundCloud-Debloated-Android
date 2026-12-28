@@ -111,18 +111,43 @@ function pasarANormal() {
 const avisarApp = (tipo) => document.dispatchEvent(new CustomEvent("sl-app-avisa", { detail: tipo }));
 const vigilada = { nombre: "", desde: 0, tuya: false }; // tuya: has tocado pausa, así que no se insiste
 let saltadas = 0;
+const intentos = { nombre: "", van: 0 };
+
+// Vuelve a empezar con la misma canción: búsqueda y reproductor nuevos, como si la pusieras otra vez
+function reintentar() {
+  const ficha = document.querySelector(".playControls__soundBadge.sl-yt"), titulo = ficha?.querySelector(".playbackSoundBadge__titleLink");
+  const cerrar = document.querySelector("#sl-youtube .sl-cabecera button");
+  if (!titulo || !cerrar) return false;
+  const autor = ficha.querySelector(".playbackSoundBadge__lightLink"), portada = ficha.querySelector(".playbackSoundBadge__avatar span");
+  const pista = {
+    titulo: titulo.title, url: titulo.getAttribute("href"), artista: autor?.title || "", urlArtista: autor?.getAttribute("href") || "",
+    portada: portada?.style.backgroundImage || "", go: true, apagada: true, duracion: 0
+  };
+  document.documentElement.setAttribute("data-sl-reintento", ""); // mientras, la app sigue enseñando esta canción
+  cerrar.click();
+  setTimeout(() => window.postMessage(JSON.stringify({ sl: "saltar", pista, parte: 0 }), location.origin), 300);
+  setTimeout(() => document.documentElement.removeAttribute("data-sl-reintento"), 700);
+  return true;
+}
 
 function vigilarYoutube() {
+  if (document.documentElement.hasAttribute("data-sl-reintento")) return;
   if (!conYoutube() || !navigator.onLine || pausadaAlSalir) return void (vigilada.nombre = "");
   const nombre = document.querySelector(".sl-yt .playbackSoundBadge__titleLink")?.title || "?";
   if (nombre !== vigilada.nombre) Object.assign(vigilada, { nombre, desde: Date.now(), tuya: false });
   // El texto se escribe dos veces y el de los lectores de pantalla se queda con el de la canción anterior: vale el que se ve
   const reloj = document.querySelector(".playControls__timeline.sl-yt .playbackTimeline__timePassed")?.lastElementChild?.textContent || "";
-  if (/[1-9]/.test(reloj)) return void (saltadas = 0); // ya avanza
+  if (/[1-9]/.test(reloj)) return void (saltadas = intentos.van = 0); // ya avanza
   const lleva = Date.now() - vigilada.desde, fallo = !!document.querySelector("#sl-youtube.sl-fallo");
   if (vigilada.tuya || (saltadas >= 4 && lleva > 3000)) return; // si fallan muchas seguidas, el problema es otro
-  // Primero se insiste; si no hay manera, se avisa y se pasa a la siguiente para no quedarse en silencio
-  if (fallo ? lleva > 2500 : lleva > 25000) {
+  // Primero se insiste; si no hay manera, se empieza de cero otras dos veces; solo entonces se avisa y se pasa a la siguiente
+  if (fallo ? lleva > 1200 : lleva > 14000) {
+    if (intentos.nombre !== nombre) Object.assign(intentos, { nombre, van: 0 });
+    if (intentos.van < 2) {
+      intentos.van++;
+      vigilada.desde = Date.now();
+      if (reintentar()) return;
+    }
     saltadas++;
     vigilada.desde = Date.now();
     avisarApp("sin-video");
