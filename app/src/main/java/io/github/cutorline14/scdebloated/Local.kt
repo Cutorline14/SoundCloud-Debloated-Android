@@ -235,7 +235,7 @@ object Local {
     }
 
     /* ---------- La onda ---------- */
-    /** Escucha un trocito de cada parte de la canción y mira lo fuerte que suena. */
+    /** Abre la canción entera, sin que suene, y apunta lo fuerte que va en cada una de sus partes. */
     private fun sacarOnda(archivo: Uri, cancelar: () -> Boolean): FloatArray? {
         val lector = MediaExtractor()
         var deco: MediaCodec? = null
@@ -248,27 +248,23 @@ object Local {
             deco = MediaCodec.createDecoderByType(formato.getString(MediaFormat.KEY_MIME)!!).apply { configure(formato, null, null, 0); start() }
             val alturas = FloatArray(BARRAS)
             val info = MediaCodec.BufferInfo()
-            for (i in 0 until BARRAS) {
+            var queda = true
+            while (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM == 0) {
                 if (cancelar()) return null
-                lector.seekTo(total * i / BARRAS, MediaExtractor.SEEK_TO_CLOSEST_SYNC)
-                deco.flush()
-                var oidos = 0
-                var vueltas = 0
-                while (oidos < 3 && vueltas++ < 30) {
-                    val entra = deco.dequeueInputBuffer(5000)
-                    if (entra >= 0) {
-                        val letras = lector.readSampleData(deco.getInputBuffer(entra)!!, 0)
-                        deco.queueInputBuffer(entra, 0, letras.coerceAtLeast(0), lector.sampleTime.coerceAtLeast(0), 0)
-                        if (letras < 0) break
-                        lector.advance()
-                    }
-                    val sale = deco.dequeueOutputBuffer(info, 5000)
-                    if (sale < 0) continue
-                    val sonido = deco.getOutputBuffer(sale)!!.order(ByteOrder.nativeOrder()).asShortBuffer()
-                    for (n in 0 until sonido.remaining() step 8) alturas[i] = maxOf(alturas[i], abs(sonido.get(n).toFloat()))
-                    deco.releaseOutputBuffer(sale, false)
-                    oidos++
+                val entra = if (queda) deco.dequeueInputBuffer(5000) else -1
+                if (entra >= 0) {
+                    val letras = lector.readSampleData(deco.getInputBuffer(entra)!!, 0)
+                    queda = letras >= 0
+                    if (queda) deco.queueInputBuffer(entra, 0, letras, lector.sampleTime, 0)
+                    else deco.queueInputBuffer(entra, 0, 0, 0, MediaCodec.BUFFER_FLAG_END_OF_STREAM)
+                    lector.advance()
                 }
+                val sale = deco.dequeueOutputBuffer(info, 5000)
+                if (sale < 0) { info.flags = 0; continue }
+                val parte = (info.presentationTimeUs * BARRAS / total).toInt().coerceIn(0, BARRAS - 1)
+                val sonido = deco.getOutputBuffer(sale)!!.order(ByteOrder.nativeOrder()).asShortBuffer()
+                for (n in 0 until sonido.remaining() step 16) alturas[parte] = maxOf(alturas[parte], abs(sonido.get(n).toFloat()))
+                deco.releaseOutputBuffer(sale, false)
             }
             val tope = alturas.max()
             return if (tope > 0) FloatArray(BARRAS) { alturas[it] / tope } else null

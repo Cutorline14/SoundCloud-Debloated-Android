@@ -182,6 +182,7 @@ object Motor {
 
     /** Los mandos van a la canción del móvil si es la que está puesta; lo demás, siempre a la web. */
     fun orden(nombre: String, ruta: String? = null, parte: Float = 0f) {
+        if (EN_EMULADOR) Log.i("SCD", "Orden $nombre")
         if (Local.activa && nombre in MANDOS) Local.mandar(nombre, parte) else aLaWeb(nombre, ruta, parte)
     }
     private val MANDOS = setOf("play", "pausar", "seguir", "siguiente", "anterior", "anterior-ya", "saltar", "aleatorio", "repetir")
