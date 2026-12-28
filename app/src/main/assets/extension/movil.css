@@ -89,7 +89,7 @@
 :root .fullHero__foreground > * { position: static !important; }
 :root .fullHero__artwork { order: -1; display: flex; justify-content: center; width: 100% !important; height: auto !important; margin: 0 !important; }
 :root .fullHero__artwork :is(.listenArtworkWrapper, .listenArtworkWrapper__artwork, .editImage, .editImage__select, .editImage__Overlay, .image, .sc-artwork) { width: 220px !important; height: 220px !important; }
-:root .fullHero__foreground > .fullHero__artwork { position: relative !important; width: 220px !important; margin: 0 auto !important; }
+:root .fullHero__foreground > .fullHero__artwork { position: relative !important; inset: auto !important; width: 220px !important; margin: 0 auto !important; }
 :root .fullHero__title { flex: 1 1 100%; width: 100% !important; margin: 0 !important; padding: 0 !important; }
 :root :is(.fullHero__info, .fullHero__tracksSummary, .autoTagger, .imageChooser) { display: none !important; }
 :root .fullHero__playerArea { width: 100% !important; margin: 0 !important; }
