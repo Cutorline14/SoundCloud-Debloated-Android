@@ -171,11 +171,18 @@ class MainActivity : Activity(), Motor.Oyente {
         }
     }
 
+    private fun entrar() {
+        entrandoHasta = System.currentTimeMillis() + 10_000 // mientras se abre, se ve la espera
+        Motor.orden("entrar")
+        alCambiar(Motor.estado)
+    }
+
     /** Sin sesión solo se ve la bienvenida o la página de entrar, nunca la web a medias. */
     private fun revisarSesion(estado: JSONObject) {
         val sesion = estado.optString("sesion")
         val entrando = estado.optBoolean("entrando")
         if (entrando) entrandoHasta = 0
+        if (entrando && sinCuenta) Motor.orden("sin-cuenta") // la página se ha recargado
         val esperando = System.currentTimeMillis() < entrandoHasta
         val fuera = sesion == "no" && !sinCuenta
         bienvenida.cargando(sesion.isEmpty() || esperando)
@@ -312,10 +319,10 @@ class MainActivity : Activity(), Motor.Oyente {
         @Suppress("DEPRECATION") // en los Android nuevos las barras ya son transparentes
         window.run { statusBarColor = Paleta.fondo; navigationBarColor = Paleta.fondo }
         reproductor = Reproductor(this)
-        ajustes = Ajustes(this)
+        ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() })
         bienvenida = Bienvenida(this,
-            alEntrar = { entrandoHasta = System.currentTimeMillis() + 10_000; Motor.orden("entrar"); alCambiar(Motor.estado) },
-            alSeguirSinCuenta = { sinCuenta = true; alCambiar(Motor.estado) })
+            alEntrar = ::entrar,
+            alSeguirSinCuenta = { sinCuenta = true; Motor.orden("sin-cuenta"); alCambiar(Motor.estado) })
         web = GeckoView(this).apply { coverUntilFirstPaint(Paleta.fondo) }
         arriba = barraDeArriba()
         abajo = LinearLayout(this).apply {

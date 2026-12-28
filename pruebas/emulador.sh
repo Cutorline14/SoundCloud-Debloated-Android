@@ -12,7 +12,7 @@ timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 26; foto bienvenida; adb shell input tap 270 743; sleep 14; foto entrar; adb shell input tap 501 248; sleep 3; foto cargando
 adb shell input tap 270 822; sleep 3; foto inicio
-sleep 20; adb shell input tap 501 248; sleep 2   # por si sale solo el cuadro de entrar
+sleep 4
 adb shell input tap 80 852; sleep 12; foto suena; estado "lista de la portada"
 adb shell input swipe 260 1005 40 1005 200; sleep 6; estado "tras deslizar la tarjeta"
 adb shell input tap 150 1005; sleep 3; adb shell input tap 85 1090; sleep 2; foto grande; estado "aleatorio pulsado"

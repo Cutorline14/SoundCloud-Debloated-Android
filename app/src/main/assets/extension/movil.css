@@ -97,6 +97,9 @@
 :root .webAuthContainerWrapper:not(.hidden) { inset: 0 !important; padding: 0 !important; background: var(--surface-color, #121212) !important; }
 :root .webAuthContainerWrapper:not(.hidden) iframe { width: 100% !important; height: 100% !important; margin: 0 !important; }
 :root:has(.webAuthContainerWrapper:not(.hidden)) #app { opacity: 0; pointer-events: none; }
+/* Has elegido seguir sin cuenta: ese cuadro ya no sale solo */
+:root[data-sl-sin-cuenta] .webAuthContainerWrapper { display: none !important; }
+:root[data-sl-sin-cuenta] #app { opacity: 1 !important; pointer-events: auto !important; }
 /* Lo que anima a abrir una cuenta en cada canción sobra */
 :root :is(.signupTeaser, .listenEngagement__teaser, .l-listen-hero-upsell) { display: none !important; }
 
