@@ -50,6 +50,11 @@ if (EN_LA_PRINCIPAL) {
     if (!deLaBarra(".playControls__play")?.classList.contains("playing")) play.click();
   }, true);
 
+  // Con el dedo no hay ratón que pase por encima: así no salen la ficha del artista ni los carteles de los botones
+  for (const tipo of ["mouseover", "mouseenter"]) {
+    window.addEventListener(tipo, (e) => { if (e.isTrusted && e.target.closest?.(CAJA)) e.stopImmediatePropagation(); }, true);
+  }
+
   // Mantener el dedo encima también abre el menú
   window.addEventListener("contextmenu", (e) => {
     const caja = e.target.closest?.(CAJA), cancion = caja && cancionDe(caja);

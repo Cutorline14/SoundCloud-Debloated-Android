@@ -14,19 +14,12 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   const abrir = async (r, s = 8) => { await p.goto("https://soundcloud.com" + r, { waitUntil: "domcontentloaded" }); await esp(s); await p.evaluate(() => { document.querySelector("#onetrust-accept-btn-handler")?.click(); document.documentElement.setAttribute("data-sl-sin-cuenta", ""); }); await esp(1); };
   const suena = () => p.evaluate(() => [document.querySelector(".playbackSoundBadge__titleLink")?.title, document.querySelector(".playControls__play")?.className.includes("playing"), !!document.querySelector(".playControls.sl-con-yt")]);
   console.log("LANG");
-  // La mitad que en la app lleva la extensión: se imita para probar también puente.js
-  await c.exposeFunction("pedirFuera", async (d) => { try { const r = await fetch(d.url, { headers: { "User-Agent": d.navegador, Cookie: "SOCS=CAI" } }); return { status: r.status, responseText: await r.text() }; } catch (e) { return { error: String(e) }; } });
-  await c.addInitScript({ content: `if (location.host === "soundcloud.com" && top === self) { window.mandar = null; window.dicho = {}; const browser = { runtime: { connect: () => ({ postMessage: (e) => { window.dicho = e; }, onMessage: { addListener: (f) => { window.mandar = f; } } }), sendMessage: async (m) => m.tipo === "pedir" ? pedirFuera(m) : void console.log("AVISA ext " + JSON.stringify(m).slice(0, 200)) } }; globalThis.codigoDelGuion = ""; ${leer("puente.js")} }` });
-  const dicho = () => p.evaluate(() => { const { titulo, tiempo, duracion, suena, youtube, cancion } = window.dicho; return { titulo, tiempo, duracion, suena, youtube, cancion, linea: document.querySelector("#sl-youtube")?.className }; });
-  const mandar = (o) => p.evaluate((o) => window.mandar(o), o);
-  await abrir("/search/sounds?q=nino%20bravo", 8);
-  await p.evaluate(() => localStorage.setItem("sl-app-ultima", JSON.stringify({ titulo: "Un Beso Y Una Flor", artista: "Nino Bravo", portada: "https://i1.sndcdn.com/x-t500x500.jpg", tiempo: 60, duracion: 220, cancion: "/nino-bravo-official/un-beso-y-una-flor-1", autor: "/nino-bravo-official" })));
-  await abrir("/search/sounds?q=nino%20bravo", 8);
-  await paso("al volver tras cerrarse", dicho);
-  await mandar({ orden: "fondo" }); await mandar({ orden: "pausar" }); await mandar({ orden: "seguir" }); await esp(2);
-  await paso("otra app usa el sonido", dicho);
-  await mandar({ orden: "frente" }); await esp(1); await mandar({ orden: "play" }); await esp(6);
-  await paso("le das al play", dicho); await foto("retomada");
-  await abrir("/nino-bravo-official/un-beso-y-una-flor-1", 8); await foto("cancion");
+  await abrir("/search/sounds?q=nino%20bravo", 9);
+  await paso("tocar", async () => { await p.locator(".sound .soundTitle__username").nth(0).tap({ timeout: 4000 }); await esp(3); await p.evaluate(() => document.querySelector(".modal__closeButton")?.click()); await esp(2); return [await suena(), p.url()]; }); await foto("tocada");
+  await paso("menu", async () => { await p.locator(".sound .sc-button-more").nth(3).tap({ timeout: 4000 }); await esp(2); await p.evaluate(() => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "menu-siguiente" }))); await esp(1.5); }); await foto("despues");
+  const sets = await p.evaluate(() => [...document.querySelectorAll("a[href*='/sets/']")].map((a) => a.getAttribute("href"))[0]);
+  await abrir("/carlos-a-vargas-3/sets/nino-bravo-grandes-exitos", 9);
+  await p.evaluate(() => scrollTo(0, 480)); await esp(1);
+  await paso("tocar en playlist", async () => { await p.locator(".trackItem .trackItem__trackTitle").nth(1).tap({ timeout: 4000 }); await esp(4); return [await suena(), p.url()]; }); await foto("playlist");
   await b.close();
 })();
