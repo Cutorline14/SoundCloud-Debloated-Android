@@ -18,16 +18,13 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   await c.addInitScript({ content: `if (location.host === "soundcloud.com" && top === self) { window.mandar = null; window.dicho = {}; const browser = { runtime: { connect: () => ({ postMessage: (e) => { window.dicho = e; }, onMessage: { addListener: (f) => { window.mandar = f; } } }), sendMessage: async (m) => m.tipo === "pedir" ? pedirFuera(m) : void (/aviso/.test(m.tipo) && console.log("AVISA ext " + JSON.stringify(m).slice(0, 200))) } }; globalThis.codigoDelGuion = ""; ${leer("puente.js")} }` });
   const dicho = () => p.evaluate(() => { const { titulo, tiempo, duracion, suena, youtube, portada } = window.dicho; return [titulo, youtube ? "YT" : "SC", tiempo + "/" + duracion, suena, !!portada, document.querySelector("#sl-youtube")?.className || ""].join(" | "); });
   const mandar = (o) => p.evaluate((o) => window.mandar(o), o);
-  for (const q of ["nino%20bravo", "estopa", "melendi"]) {
-    await c.clearCookies();
-    await p.goto("https://soundcloud.com/search/sounds?q=" + q, { waitUntil: "domcontentloaded" }); await esp(9);
-    await paso("toca normal " + q, async () => {
-      await p.evaluate(() => { document.documentElement.setAttribute("data-sl-sin-cuenta", ""); document.querySelector("#onetrust-accept-btn-handler")?.click(); }); await esp(1);
-      const t0 = Date.now(), r = [];
-      await p.locator('.sound:not([data-sl-go]):not(:has([data-sl-go])) .soundTitle__title').first().tap({ timeout: 6000 });
-      for (let i = 0; i < 40; i++) { await esp(0.5); const [a, s] = await p.evaluate(() => [!!document.querySelector(".auth-modal"), window.dicho.suena && window.dicho.titulo + " " + window.dicho.tiempo]); const x = a + "/" + s; if (r.at(-1)?.[1] !== x) r.push([Date.now() - t0, x]); if (/ [3-9]$/.test(s || "")) break; }
-      return r;
-    });
-  }
+  await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" });
+  const rutas = [];
+  for (let i = 0; i < 60 && !(await p.evaluate(() => !!window.mandar)); i++) await esp(0.1);
+  await mandar({ orden: "ir", ruta: "/search/sounds?q=estopa" });
+  for (let i = 0; i < 12; i++) { await esp(0.5); rutas.push(await p.evaluate(() => location.pathname)); }
+  console.log("NADA MAS CARGAR", rutas.join(" "));
+  await mandar({ orden: "ir", ruta: "/discover" }); await mandar({ orden: "ir", ruta: "/search" }); await mandar({ orden: "ir", ruta: "/discover" }); await esp(5);
+  console.log("RAPIDO", await p.evaluate(() => location.pathname));
   await b.close();
 })();

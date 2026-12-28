@@ -177,6 +177,14 @@
       enlace.remove();
       scrollTo(0, 0);
     }
+    // Recién cargada, SoundCloud a veces no hace caso: si sigues en la misma página, se repite
+    let pedida = "";
+    function irSeguro(ruta, veces = 3) {
+      const antes = location.pathname, { pathname } = new URL(ruta, location.origin);
+      pedida = ruta;
+      ir(ruta);
+      if (veces && pathname !== antes) setTimeout(() => { if (pedida === ruta && location.pathname === antes) irSeguro(ruta, veces - 1); }, 1200);
+    }
     // Abre una lista y pone su primera canción, en cuanto SoundCloud la ha cargado
     function poner(ruta, veces = 40) {
       if (veces === 40) ir(ruta);
@@ -241,7 +249,7 @@
       }
       if (youtube && orden === "play") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "tocada" }));
       if (["ir", "poner"].includes(orden)) { listo = true; ultimo = ""; } // aunque acabes donde estabas, la app se entera
-      if (orden === "ir") ir(ruta);
+      if (orden === "ir") irSeguro(ruta);
       else if (orden === "poner") poner(ruta);
       else if (ultima && orden === "saltar") ultima.tiempo = Math.round(parte * ultima.duracion);
       else if (["playlists", "idioma"].includes(orden)) document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: `${orden}:${ruta}` }));
