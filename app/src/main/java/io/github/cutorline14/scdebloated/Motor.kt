@@ -121,6 +121,7 @@ object Motor {
                 if (EN_EMULADOR) Log.i("SCD", "Estado $estado")
                 oyente?.alCambiar(estado)
             }
+            "registro" -> if (EN_EMULADOR) Log.i("SCD", mensaje.optString("texto"))
             "guion-nuevo" -> oyente?.alAvisar(R.string.guion_nuevo, version)
             "guion-fallo" -> {
                 Log.e("SCD", "El script $version no ha arrancado")

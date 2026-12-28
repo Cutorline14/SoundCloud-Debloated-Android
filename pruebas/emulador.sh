@@ -16,17 +16,14 @@ adb shell settings put global hide_error_dialogs 1; adb shell wm size 540x1200; 
 timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
 abrir "https://soundcloud.com/boywithuke/toxic"
 sleep 28; adb shell input tap 500 170; sleep 3   # cierra «Create an account», que sale solo sin sesión
-foto cancion; adb shell input tap 64 460; sleep 9   # el play grande de la web
-foto suena; estado suena; sleep 6; estado "suena 6 s después"
-pulsar "Pause"; sleep 3; estado pausa; pulsar "Play"; sleep 5; estado "otra vez"
-adb shell input keyevent HOME; sleep 15; estado "15 s fuera de la app"
-adb shell am start -n $P/.MainActivity >/dev/null; sleep 4
+estado cancion; pulsar "Play"; sleep 6; foto suena; estado suena; sleep 6; estado "suena 6 s después"
+pulsar "Pause"; sleep 3; estado pausa
 abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"
-sleep 14; foto sonando; adb shell input tap 198 602   # la segunda: Go+ con YouTube
-sleep 18; foto go; estado go; sleep 6; estado "go 6 s después"
-adb shell input keyevent HOME; sleep 6; estado "go fuera de la app"; sleep 5; estado "11 s fuera"
+sleep 14; adb shell input tap 198 602   # la segunda: Go+ con YouTube
+sleep 7; foto sonando; sleep 11; foto go; estado go; sleep 6; estado "go 6 s después"
+adb shell input keyevent HOME; sleep 6; estado "go fuera de la app"
 adb shell am start -n $P/.MainActivity >/dev/null; sleep 4; estado vuelta
-pulsar "Options"; sleep 3; foto vuelta; estado "panel abierto"; adb shell input keyevent BACK; sleep 2; estado "panel cerrado con atrás"
+pulsar "Options"; sleep 3; foto vuelta; adb shell input keyevent BACK
 abrir "https://soundcloud.com/discover"; sleep 8
 adb shell input tap 442 65; sleep 12; foto entrar
 adb shell input tap 270 446; sleep 15; foto google

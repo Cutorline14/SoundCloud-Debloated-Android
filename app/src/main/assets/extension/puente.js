@@ -22,6 +22,11 @@
       if (!document.documentElement.hasAttribute("data-sl")) browser.runtime.sendMessage({ tipo: "guion-fallo", version: document.documentElement.dataset.slVersion || "" });
     });
 
+    // Si YouTube no deja poner un vídeo, queda apuntado el motivo para las pruebas
+    window.addEventListener("message", ({ origin, data }) => {
+      if (origin === "https://www.youtube.com" && typeof data === "string" && data.includes('"onError"')) browser.runtime.sendMessage({ tipo: "registro", texto: "YouTube " + data.slice(0, 200) });
+    });
+
     /* Qué suena: se lee de la barra de SoundCloud, que el script también usa para YouTube */
     const segundos = (el) => (el?.textContent.match(/(\d+(?::\d+)+)\s*$/)?.[1] || "").split(":").reduce((s, n) => s * 60 + (+n || 0), 0);
     const pieza = (selector) => {

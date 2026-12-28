@@ -60,11 +60,14 @@ async function pedir({ url, timeout = 15000 }) {
     await browser.cookies.set({ url: "https://www.youtube.com/", domain: ".youtube.com", name: "SOCS", value: "CAI", secure: true, expirationDate: Date.now() / 1000 + 180 * 86400 });
     respuesta = await traer();
   }
-  return { status: respuesta.status, responseText: await respuesta.text() };
+  const responseText = await respuesta.text();
+  avisar("registro", { texto: `${respuesta.status} ${respuesta.url.slice(0, 90)} · ${responseText.length} letras · ${responseText.split('"videoRenderer"').length - 1} vídeos` });
+  return { status: respuesta.status, responseText };
 }
 
 browser.runtime.onMessage.addListener((mensaje) => {
-  if (mensaje.tipo === "pedir") return pedir(mensaje).catch((error) => ({ error: String(error) }));
+  if (mensaje.tipo === "pedir") return pedir(mensaje).catch((error) => { avisar("registro", { texto: String(error) }); return { error: String(error) }; });
+  if (mensaje.tipo === "registro") avisar("registro", { texto: mensaje.texto });
   if (mensaje.tipo === "guion-fallo") descartar(mensaje.version);
 });
 
