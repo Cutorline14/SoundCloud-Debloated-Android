@@ -1,6 +1,8 @@
 #!/bin/bash
 # Abre la app en un emulador, sin cuenta, y comprueba lo que se puede sin iniciar sesión. Nunca hace fallar la compilación.
+ADB=$(which adb)
 P=io.github.cutorline14.scdebloated
+adb(){ timeout 40 "$ADB" "$@"; } # que ninguna orden atasque la prueba
 foto(){ adb exec-out screencap -p > "$1.png"; convert "$1.png" -resize 360x -quality 55 "$1.jpg"; echo "FOTO $1"; base64 -w0 "$1.jpg"; echo; echo "FIN $1"; }
 abrir(){ adb shell am start -W -a android.intent.action.VIEW -d "'$1'" $P/.MainActivity >/dev/null; }
 pulsar(){ # pulsa un botón de la app por su nombre
@@ -11,7 +13,7 @@ pulsar(){ # pulsa un botón de la app por su nombre
 estado(){ echo "ESTADO $1: $(adb logcat -d -s SCD:I | grep Estado | tail -1 | cut -c1-600)"; }
 adb logcat -G 8M
 adb shell settings put global hide_error_dialogs 1 # el emulador va muy justo y se queja
-adb install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
+timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; adb shell input tap 885 190; sleep 12; foto entrar
 adb shell input tap 540 873; sleep 20; foto google; adb shell input keyevent BACK; sleep 2
