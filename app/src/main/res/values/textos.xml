@@ -71,4 +71,5 @@
     <string name="ver_artista">Go to artist</string>
     <string name="compartir">Share</string>
     <string name="app_sin_mirar">uBlock Origin and the script are up to date. The app can’t check for its own new versions</string>
+    <string name="sigue_al_abrir">YouTube: tap to open the app and continue</string>
 </resources>

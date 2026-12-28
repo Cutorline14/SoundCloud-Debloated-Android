@@ -44,7 +44,8 @@ object Motor {
     private var pendiente = "$WEB/discover"
     private var listo = false
     private var guionPendiente = false
-    private var enFondo = false
+    var enFondo = false // la app no está a la vista
+        private set
     private lateinit var contexto: Context
     var versionGuion = ""
         private set

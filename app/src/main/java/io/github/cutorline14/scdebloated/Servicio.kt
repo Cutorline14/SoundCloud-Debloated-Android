@@ -101,6 +101,11 @@ class Servicio : MediaBrowserService() {
     override fun onTaskRemoved(rootIntent: Intent?) { if (!Motor.suena) terminar() }
 
     /* ---------- Lo que suena ---------- */
+    /** El artista; o por qué está parada, si es de YouTube y la app no está a la vista. */
+    private fun detalle(estado: JSONObject) =
+        if (estado.optBoolean("youtube") && !estado.optBoolean("suena") && Motor.enFondo) getString(R.string.sigue_al_abrir)
+        else estado.optString("artista")
+
     private fun pintar(estado: JSONObject) {
         val titulo = estado.optString("titulo").ifEmpty { getString(R.string.app) }
         val suena = estado.optBoolean("suena")
@@ -108,13 +113,13 @@ class Servicio : MediaBrowserService() {
         val tiempo = estado.optInt("tiempo")
         ponerImagen(estado.optString("portada"))
 
-        val nueva = listOf(titulo, estado.optString("artista"), duracion, imagen?.hashCode()).toString()
+        val nueva = listOf(titulo, detalle(estado), duracion, imagen?.hashCode()).toString()
         val cambia = nueva != ficha
         if (cambia) {
             ficha = nueva
             sesion.setMetadata(MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, titulo)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, estado.optString("artista"))
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, detalle(estado))
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, duracion * 1000L)
                 .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, imagen)
                 .build())
@@ -181,7 +186,7 @@ class Servicio : MediaBrowserService() {
             .setSmallIcon(R.drawable.i_nota)
             .setColor(Paleta.acento)
             .setContentTitle(estado.optString("titulo").ifEmpty { getString(R.string.app) })
-            .setContentText(estado.optString("artista"))
+            .setContentText(detalle(estado))
             .setLargeIcon(imagen)
             .setContentIntent(abrirApp())
             .setVisibility(Notification.VISIBILITY_PUBLIC) // también en la pantalla de bloqueo

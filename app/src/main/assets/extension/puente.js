@@ -217,6 +217,7 @@
       "cerrar-panel": () => uno("#sl-panel")?.close()
     };
     const sonando = () => !!pieza(".playControls__play")?.classList.contains("playing");
+    let seguirAlVolver = false; // has dado al play a una de YouTube con la app fuera
     let fondo = false; // la app está fuera de la pantalla
     app.onMessage.addListener(({ orden, ruta, parte }) => {
       if (orden === "fondo" || orden === "frente") fondo = orden === "fondo";
@@ -224,7 +225,14 @@
       if (orden === "pausar") return void (sonando() && pulsar.play());
       if (orden === "seguir") return void (!sonando() && !ultima && !(fondo && uno(".playControls.sl-con-yt")) && pulsar.play());
       const youtube = !!ultima || !!uno(".playControls.sl-con-yt");
-      if (youtube && fondo && ["play", "siguiente"].includes(orden)) orden = "normal";
+      // YouTube solo suena con la app a la vista. El play no cambia de canción: la deja lista para seguir al volver
+      if (youtube && fondo && orden === "play") return void (seguirAlVolver = true);
+      if (youtube && fondo && orden === "siguiente") orden = "normal"; // si pides otra, la próxima que sí puede sonar
+      if (orden === "normal") seguirAlVolver = false;
+      if (orden === "frente" && seguirAlVolver) {
+        seguirAlVolver = false;
+        setTimeout(() => { if (ultima) retomar(); else if (!sonando()) pulsar.play(); }, 600); // si no ha seguido ya sola
+      }
       if (ultima && orden === "normal") ultima = null;
       if (ultima && ["play", "siguiente"].includes(orden)) {
         retomar();

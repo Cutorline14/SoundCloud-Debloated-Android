@@ -16,10 +16,14 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; foto bienvenida; toca 270 822 6; foto inicio
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto buscar
-toca 200 420 2; estado "Go+ recién tocada, sin ficha"; foto primera
-toca 200 304 12; estado "normal"; toca 200 1005 3; toca 270 853 4; estado "tras adelantar a la mitad"; foto mitad; atras 2
-sleep 1; toca 202 1080 0; toca 337 1080 0; sleep 0.6; foto rapido1; sleep 5; foto rapido2; estado "buscar y biblioteca seguidos"
-toca 67 1080 5; foto inicio2; estado "inicio"
-toca 202 1080 0; sleep 0.4; foto buscar1; sleep 3; foto buscar2; estado "buscar"
+toca 200 304 9; estado "normal sonando"
+adb shell input keyevent 223; sleep 6; estado "normal, pantalla apagada"
+adb shell input keyevent 127; sleep 2; adb shell input keyevent 126; sleep 3; estado "normal, pausa y play apagada"
+adb shell input keyevent 224; sleep 2; foto bloqueo; adb shell wm dismiss-keyguard; sleep 2
+toca 200 420 1.5; adb shell input keyevent 223; sleep 3; estado "YouTube, pantalla apagada"
+adb shell input keyevent 126; sleep 5; estado "YouTube, play apagada"
+adb shell dumpsys media_session | grep -m3 -E "description=|state=Playback" | cut -c1-200 | sed 's/^/SESION /'
+adb shell input keyevent 224; sleep 1.5; foto encendida; estado "YouTube, pantalla encendida"; delante "encendida"
+adb shell dumpsys window | grep -m2 -E "isKeyguardShowing|KeyguardShowing|showing=" | sed 's/^/SESION /'
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0

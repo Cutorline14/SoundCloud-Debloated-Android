@@ -20,6 +20,7 @@ import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewOutlineProvider
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
@@ -159,6 +160,7 @@ class MainActivity : Activity(), Motor.Oyente {
         val suena = estado.optBoolean("suena")
         botonPlay.setImageResource(if (suena) R.drawable.i_pausa else R.drawable.i_play)
         botonPlay.contentDescription = getString(if (suena) R.string.pausar else R.string.reproducir)
+        seguirALaVista(estado.optBoolean("youtube"), suena)
         val gusta = estado.optString("gusta")
         botonGusta.visibility = if (gusta.isEmpty()) View.GONE else View.VISIBLE
         botonGusta.setColorFilter(if (gusta == "si") Paleta.acento else Paleta.suave)
@@ -167,6 +169,16 @@ class MainActivity : Activity(), Motor.Oyente {
         ponerPortada(estado.optString("portada"))
         reproductor.alCambiar(estado)
         pintarArriba()
+    }
+
+    /**
+     * YouTube solo puede sonar con la app a la vista. Mientras suena, la pantalla no se apaga sola; y si la apagas tú,
+     * al encenderla sale la app sin desbloquear y la canción sigue.
+     */
+    private fun seguirALaVista(youtube: Boolean, suena: Boolean) {
+        setShowWhenLocked(youtube)
+        if (youtube && suena) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
     private fun entrar() {

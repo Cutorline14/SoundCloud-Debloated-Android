@@ -71,4 +71,5 @@
     <string name="ver_artista">Ir al artista</string>
     <string name="compartir">Compartir</string>
     <string name="app_sin_mirar">uBlock Origin y el script están al día. La app no puede ver si hay versión nueva</string>
+    <string name="sigue_al_abrir">YouTube: toca para abrir la app y seguir</string>
 </resources>
