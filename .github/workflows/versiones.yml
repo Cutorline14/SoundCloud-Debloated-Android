@@ -1,0 +1,19 @@
+name: Versiones
+on: { push: { branches: [montaje] } }
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          m(){ echo "## $1"; curl -s "$1/maven-metadata.xml" | grep -oP '(?<=<version>)[^<]+' | grep -viE 'alpha|beta|rc|dev|-M' | tail -4; }
+          m https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview
+          m https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview-arm64-v8a
+          m https://dl.google.com/android/maven2/com/android/tools/build/gradle
+          m https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin
+          curl -s https://services.gradle.org/versions/current | head -3
+          ls $ANDROID_HOME/platforms $ANDROID_HOME/build-tools
+          V=$(curl -s https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/maven-metadata.xml | grep -oP '(?<=<release>)[^<]+'); B=https://maven.mozilla.org/maven2/org/mozilla/geckoview/geckoview/$V/geckoview-$V
+          curl -s $B.pom | grep -A3 '<dependency>' ; curl -s $B.module | grep -iE 'minCompile|sdk' | head
+          curl -s -o g.aar $B.aar; ls -la g.aar; unzip -p g.aar META-INF/com/android/build/gradle/aar-metadata.properties; unzip -p g.aar AndroidManifest.xml | head -60; unzip -l g.aar | grep -E '\.so$'
+          mkdir c; cd c; unzip -q ../g.aar classes.jar; 
+          for k in 'GeckoSessionSettings$Builder' 'GeckoSession$NavigationDelegate' 'GeckoSession$ContentDelegate' 'GeckoSession$PermissionDelegate' 'GeckoSession$PermissionDelegate$ContentPermission' 'WebExtension$MessageDelegate' 'WebExtension$PortDelegate' 'WebExtension$Port' WebExtensionController 'GeckoRuntimeSettings$Builder' 'GeckoSession$PromptDelegate' GeckoView; do javap -cp classes.jar "org.mozilla.geckoview.$k"; done
