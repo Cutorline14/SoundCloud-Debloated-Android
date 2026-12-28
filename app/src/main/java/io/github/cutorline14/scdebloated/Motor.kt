@@ -202,7 +202,12 @@ object Motor {
         estrenarGuion()
     }
 
-    fun alVolver() { if (enFondo) { enFondo = false; orden("frente") } }
+    fun alVolver() {
+        if (!enFondo) return
+        enFondo = false
+        orden("frente")
+        if (EN_EMULADOR) Log.i("SCD", "De vuelta")
+    }
 
     /** El script nuevo entra solo, recargando la página, cuando no suena nada y no la estás mirando. */
     private fun estrenarGuion() {
