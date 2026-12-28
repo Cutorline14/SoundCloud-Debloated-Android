@@ -1,0 +1,160 @@
+package io.github.cutorline14.scdebloated
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.GridLayout
+import android.widget.ImageButton
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.TextView
+import android.widget.Toast
+
+/** Los ajustes de la app: el color, el script, uBlock Origin y las versiones. */
+@SuppressLint("ViewConstructor")
+class Ajustes(private val pantalla: Activity) : LinearLayout(pantalla) {
+    private val contenido = LinearLayout(pantalla).apply { orientation = VERTICAL; setPadding(dp(16), 0, dp(16), dp(24)) }
+
+    init {
+        orientation = VERTICAL
+        visibility = GONE
+        isClickable = true
+        setBackgroundColor(Paleta.fondo)
+        addView(LinearLayout(pantalla).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(8), dp(16), dp(8))
+            addView(ImageButton(pantalla).apply {
+                setImageResource(R.drawable.i_cerrar)
+                contentDescription = pantalla.getString(R.string.cerrar)
+                setBackgroundColor(0)
+                setColorFilter(Paleta.texto)
+                setOnClickListener { cerrar() }
+            }, LayoutParams(dp(48), dp(48)))
+            addView(texto(pantalla.getString(R.string.opciones), 24f, Paleta.texto, true).apply { setPadding(dp(8), 0, 0, 0) })
+        })
+        addView(ScrollView(pantalla).apply { addView(contenido); isVerticalScrollBarEnabled = false }, LayoutParams(MATCH_PARENT, 0, 1f))
+    }
+
+    fun abrir(animado: Boolean = true) {
+        rellenar()
+        visibility = VISIBLE
+        if (animado) { alpha = 0f; animate().alpha(1f).setDuration(150).start() }
+    }
+
+    fun cerrar() { animate().alpha(0f).setDuration(120).withEndAction { visibility = GONE; alpha = 1f }.start() }
+
+    private fun rellenar() {
+        contenido.removeAllViews()
+        val app = pantalla.packageManager.getPackageInfo(pantalla.packageName, 0).versionName
+
+        titulo(R.string.color)
+        contenido.addView(tarjeta().apply {
+            addView(muestras())
+            if (Paleta.elegida == Paleta.PROPIA) addView(mezclador())
+        })
+
+        titulo(R.string.extensiones)
+        contenido.addView(tarjeta().apply {
+            addView(entrada("SoundCloud Debloated", Motor.versionGuion, R.string.que_guion) { cerrar(); Motor.orden("opciones") })
+            addView(entrada("uBlock Origin", Motor.ublock?.metaData?.version ?: pantalla.getString(R.string.instalando), R.string.que_ublock) { cerrar(); Motor.abrirUblock() })
+        })
+
+        titulo(R.string.versiones)
+        contenido.addView(tarjeta().apply {
+            addView(entrada(pantalla.getString(R.string.app), app ?: "", R.string.que_actualizar) {
+                Motor.buscarActualizaciones()
+                Toast.makeText(pantalla, R.string.buscando, Toast.LENGTH_SHORT).show()
+            })
+        })
+    }
+
+    /* ---------- Colores ---------- */
+    private fun muestras() = GridLayout(pantalla).apply {
+        columnCount = 4
+        for (opcion in Paleta.opciones(pantalla)) addView(LinearLayout(pantalla).apply {
+            orientation = VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(0, dp(10), 0, dp(10))
+            addView(View(pantalla).apply {
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    if (opcion.id == Paleta.PROPIA) { // un arcoíris: es la que se elige a mano
+                        gradientType = GradientDrawable.SWEEP_GRADIENT
+                        colors = IntArray(7) { Color.HSVToColor(floatArrayOf(it * 60f, .6f, 1f)) }
+                    } else setColor(opcion.acento)
+                    if (opcion.id == Paleta.elegida) setStroke(dp(4), Paleta.texto)
+                }
+            }, LayoutParams(dp(52), dp(52)))
+            addView(texto(pantalla.getString(opcion.nombre), 12f, if (opcion.id == Paleta.elegida) Paleta.texto else Paleta.suave).apply { setPadding(0, dp(6), 0, 0) })
+            contentDescription = pantalla.getString(opcion.nombre)
+            setOnClickListener { cambiar(opcion.id) }
+        }, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply { width = 0 })
+    }
+
+    /** Dos barras: el color y lo vivo que es. */
+    private fun mezclador() = LinearLayout(pantalla).apply {
+        orientation = VERTICAL
+        val hsv = FloatArray(3).also { Color.colorToHSV(Paleta.propio(), it) }
+        val barra = { nombre: Int, maximo: Int, valor: Int, colores: IntArray, alMover: (Int) -> Unit ->
+            addView(texto(pantalla.getString(nombre), 13f, Paleta.suave).apply { setPadding(dp(8), dp(10), 0, dp(4)) })
+            addView(SeekBar(pantalla).apply {
+                max = maximo
+                progress = valor
+                progressDrawable = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colores).apply { cornerRadius = dp(8).toFloat(); setSize(0, dp(14)) }
+                thumbTintList = android.content.res.ColorStateList.valueOf(Paleta.texto)
+                setPadding(dp(14), dp(8), dp(14), dp(8))
+                setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                    override fun onProgressChanged(bar: SeekBar, valor: Int, tuyo: Boolean) = alMover(valor)
+                    override fun onStartTrackingTouch(bar: SeekBar) {}
+                    override fun onStopTrackingTouch(bar: SeekBar) = cambiar(Paleta.PROPIA, Color.HSVToColor(hsv))
+                })
+            }, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        }
+        barra(R.string.tono, 359, hsv[0].toInt(), IntArray(7) { Color.HSVToColor(floatArrayOf(it * 60f, .7f, 1f)) }) { hsv[0] = it.toFloat() }
+        barra(R.string.viveza, 100, (hsv[1] * 100).toInt(), intArrayOf(Color.WHITE, Color.HSVToColor(floatArrayOf(hsv[0], 1f, 1f)))) { hsv[1] = it / 100f; hsv[2] = 1f }
+    }
+
+    private fun cambiar(id: String, color: Int = Paleta.propio()) {
+        Paleta.elegir(pantalla, id, color)
+        Paleta.reabrirAjustes = true
+        Motor.pintarWeb()
+        pantalla.recreate()
+    }
+
+    /* ---------- Piezas ---------- */
+    private fun titulo(nombre: Int) = contenido.addView(texto(pantalla.getString(nombre), 14f, Paleta.acento, true).apply { setPadding(dp(12), dp(20), 0, dp(8)) })
+
+    private fun tarjeta() = LinearLayout(pantalla).apply {
+        orientation = VERTICAL
+        setPadding(dp(8), dp(8), dp(8), dp(8))
+        background = GradientDrawable().apply { setColor(Paleta.tarjeta); cornerRadius = dp(24).toFloat() }
+    }
+
+    private fun entrada(nombre: String, version: String, detalle: Int, alPulsar: () -> Unit) = LinearLayout(pantalla).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(12), dp(12), dp(12), dp(12))
+        background = Dibujo.pulsable(0, dp(18))
+        addView(LinearLayout(pantalla).apply {
+            orientation = VERTICAL
+            addView(texto(nombre, 16f, Paleta.texto, true))
+            addView(texto(pantalla.getString(detalle), 13f, Paleta.suave).apply { maxLines = 3 })
+        }, LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(texto(version, 13f, Paleta.suave).apply { setPadding(dp(12), 0, 0, 0) })
+        setOnClickListener { alPulsar() }
+    }
+
+    private fun texto(letras: String, tamano: Float, color: Int, fuerte: Boolean = false) = TextView(pantalla).apply {
+        text = letras
+        textSize = tamano
+        setTextColor(color)
+        if (fuerte) typeface = android.graphics.Typeface.DEFAULT_BOLD
+    }
+
+    private fun dp(medida: Int) = (medida * resources.displayMetrics.density).toInt()
+}

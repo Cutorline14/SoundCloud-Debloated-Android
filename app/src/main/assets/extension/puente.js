@@ -94,6 +94,7 @@
     app.onMessage.addListener(({ orden, ruta, parte }) => {
       if (orden === "ir") ir(ruta);
       else if (orden === "poner") poner(ruta);
+      else if (orden === "colores") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "colores:" + ruta }));
       else if (orden === "saltar") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "saltar:" + parte }));
       else if (pulsar[orden]) pulsar[orden]();
       else document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: orden }));

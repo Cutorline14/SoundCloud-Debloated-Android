@@ -73,6 +73,7 @@ class Servicio : MediaBrowserService() {
         }
         sessionToken = sesion.sessionToken
         registerReceiver(sinAuriculares, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        Paleta.cargar(this)
         Motor.arrancar(this) // Android Auto puede abrir esto sin haber abierto la app
         pintar(Motor.estado)
     }
@@ -176,6 +177,7 @@ class Servicio : MediaBrowserService() {
         val estado = Motor.estado
         return Notification.Builder(this, CANAL)
             .setSmallIcon(R.drawable.i_nota)
+            .setColor(Paleta.acento)
             .setContentTitle(estado.optString("titulo").ifEmpty { getString(R.string.app) })
             .setContentText(estado.optString("artista"))
             .setLargeIcon(imagen)

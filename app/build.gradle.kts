@@ -32,7 +32,7 @@ android {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "armeabi-v7a", "x86_64")
+            include(*providers.gradleProperty("app.abis").getOrElse("arm64-v8a,armeabi-v7a").split(",").toTypedArray())
             isUniversalApk = false
         }
     }

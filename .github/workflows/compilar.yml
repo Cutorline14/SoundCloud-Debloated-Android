@@ -1,4 +1,6 @@
 name: Compilar
+# main: compila las APK del móvil y las publica, en unos minutos.
+# montaje: compila solo la del emulador y prueba la app en él. Es lo lento, para cambios grandes.
 on:
   push: { branches: [main, montaje], paths-ignore: ['*.md'] }
   workflow_dispatch:
@@ -15,7 +17,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: 9.9.4 }
+        with: { gradle-version: 9.9.4, cache-read-only: false }
 
       - name: Preparar la firma
         env: { FIRMA: "${{ secrets.FIRMA }}" }
@@ -26,15 +28,19 @@ jobs:
           else echo "::warning::Sin clave de firma: esta APK es solo de prueba y no se publica"; fi
 
       - name: Compilar
-        run: gradle assembleRelease --console=plain && ls -la app/build/outputs/apk/release
+# main: compila las APK del móvil y las publica, en unos minutos.
+# montaje: compila solo la del emulador y prueba la app en él. Es lo lento, para cambios grandes.
+        run: gradle assembleRelease --console=plain --build-cache -Papp.abis=${{ github.ref_name == 'main' && 'arm64-v8a,armeabi-v7a' || 'x86_64' }} && ls -la app/build/outputs/apk/release
 
       - name: Preparar el emulador (aceleración y sitio en disco)
+        if: github.ref_name == 'montaje'
         run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup "$ANDROID_HOME/ndk" /opt/hostedtoolcache/CodeQL; df -h / | tail -1
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           which convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
       - name: Probar en el emulador
+        if: github.ref_name == 'montaje'
         continue-on-error: true
         timeout-minutes: 12
         uses: reactivecircus/android-emulator-runner@v2

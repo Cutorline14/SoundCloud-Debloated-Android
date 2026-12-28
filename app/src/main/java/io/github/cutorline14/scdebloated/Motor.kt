@@ -74,7 +74,7 @@ object Motor {
             { error -> Log.e("SCD", "La extensión no ha cargado", error); abrirPagina() }
         )
         runtime.webExtensionController.setPromptDelegate(permisosDeExtensiones)
-        cuidarUblock()
+        ponerseAlDia.run()
     }
 
     /* ---------- uBlock Origin ---------- */
@@ -105,8 +105,17 @@ object Motor {
             if (puesto == null) extensiones.install(UBLOCK, WebExtensionController.INSTALLATION_METHOD_MANAGER).accept({ apuntar(it) }, { fallo(it) })
             else { apuntar(puesto); extensiones.update(puesto).accept({ apuntar(it) }, { fallo(it) }) }
         }, { fallo(it) })
-        reloj.postDelayed(::cuidarUblock, CADA_SEIS_HORAS)
     }
+
+    private val ponerseAlDia = object : Runnable {
+        override fun run() { cuidarUblock(); reloj.postDelayed(this, CADA_SEIS_HORAS) }
+    }
+
+    /** Cuando lo pides tú. Lo nuevo entra solo. */
+    fun buscarActualizaciones() { cuidarUblock(); orden("buscar-guion") }
+
+    /** Pasa a la web los colores elegidos. */
+    fun pintarWeb() = orden("colores", Paleta.paraLaWeb())
 
     /** Los ajustes de uBlock Origin, en una ventana encima. */
     fun abrirUblock() {
@@ -194,6 +203,7 @@ object Motor {
         when (mensaje.optString("tipo")) {
             "listo" -> { versionGuion = version; Log.i("SCD", "Script $version preparado"); abrirPagina() }
             "estado" -> {
+                if (estado.length() == 0) reloj.post(::pintarWeb)
                 estado = mensaje.getJSONObject("estado")
                 if (EN_EMULADOR) Log.i("SCD", "Estado $estado")
                 oyente?.alCambiar(estado)

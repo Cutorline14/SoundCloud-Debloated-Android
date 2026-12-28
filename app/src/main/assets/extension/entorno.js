@@ -20,8 +20,32 @@ const GM_addStyle = (css) => {
 };
 // Los marcos se enteran de lo que se cambia en el panel de la página principal
 window.addEventListener("storage", ({ key, newValue }) => {
+  if (key === PINTURA) return pintar();
   if (key?.startsWith(GUARDADO) && newValue) cambiarFuera(key.slice(GUARDADO.length), leerValor(newValue, {}));
 });
+
+/* La paleta elegida en la app. Se guarda para pintar la página desde el primer momento */
+const PINTURA = GUARDADO + "pintura";
+const pintura = GM_addStyle("");
+function pintar() {
+  const { acento, fondo, tarjeta, sobre } = leerValor(localStorage.getItem(PINTURA), {});
+  pintura.textContent = acento ? `
+    body.theme-dark {
+      --special-color: rgb(${acento}); --special-rgb: ${acento}; --font-special-color: rgb(${acento});
+      --surface-color: rgb(${fondo}); --surface-rgb: ${fondo}; --background-surface-color: rgb(${fondo});
+      --highlight-color: rgb(${tarjeta}); --highlight-rgb: ${tarjeta}; --background-highlight-color: rgb(${tarjeta});
+      --button-secondary-background-color: rgb(${tarjeta}); --button-secondary-selected-background-color: rgb(${tarjeta});
+      --button-secondary-selected-font-color: rgb(${acento}); --button-tertiary-selected-font-color: rgb(${acento});
+      --button-special-background-color: rgb(${acento}); --button-special-font-color: rgb(${sobre});
+      --button-primary-background-color: rgb(${acento}); --button-primary-font-color: rgb(${sobre}); --button-primary-active-background-color: rgb(${acento});
+      background-color: rgb(${fondo}) !important;
+    }
+    html, html body, .header { background-color: rgb(${fondo}) !important; }
+    .sc-button-play:not(.playControls *) svg path { fill: rgb(${sobre}); }
+    .soundTitle__playButton .sc-button-play, .playableTile__playButton .sc-button-play { background-color: rgb(${acento}) !important; border-radius: 50%; }
+    #sl-panel { --fondo: rgb(${tarjeta}) !important; --acento: rgb(${acento}) !important; }` : "";
+}
+pintar();
 
 /* Peticiones: las hace la extensión, que solo admite YouTube y SponsorBlock */
 const pendientes = new Map();
@@ -41,7 +65,7 @@ document.addEventListener("sl-app-responde", ({ detail }) => {
 if (EN_LA_PRINCIPAL) {
   // La hoja va siempre la última, para que mande sobre la del script
   const hoja = GM_addStyle(ASPECTO);
-  document.addEventListener("DOMContentLoaded", () => document.head.append(hoja));
+  document.addEventListener("DOMContentLoaded", () => document.head.append(hoja, pintura));
 
   // YouTube no permite sonar con la app fuera de la pantalla: se apaga esa parte del script y SoundCloud sigue
   // con la próxima canción normal. Al volver, se enciende si la tenías encendida.
@@ -54,6 +78,7 @@ if (EN_LA_PRINCIPAL) {
       cambiarFuera("ajustes", { ...guardados, youtube: false });
       if (sonaba) seguirConNormal();
     } else if (detail === "frente") cambiarFuera("ajustes", { youtube: true, ...guardados });
+    else if (detail.startsWith("colores:")) { localStorage.setItem(PINTURA, detail.slice(8)); pintar(); }
     else if (detail.startsWith("saltar:")) saltarA(+detail.slice(7));
     else if (detail === "opciones") ordenes.get("Abrir opciones")?.();
   });

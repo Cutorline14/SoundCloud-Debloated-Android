@@ -13,9 +13,6 @@
     <string name="guion_nuevo">Script %1$s descargado: se estrena en cuanto no suene nada</string>
     <string name="guion_fallo">El script %1$s no ha arrancado: se vuelve al anterior</string>
     <string name="instalando">instalándose…</string>
-    <string name="titulo_opciones">Opciones · app %1$s</string>
-    <string name="opciones_guion">SoundCloud Debloated %1$s</string>
-    <string name="opciones_ublock">uBlock Origin %1$s</string>
     <string name="aleatorio">Aleatorio</string>
     <string name="repetir">Repetir</string>
     <string name="cola">A continuación</string>
@@ -24,4 +21,24 @@
     <string name="sonando_en">Sonando desde %1$s</string>
     <string name="canal">Lo que suena</string>
     <string name="seguir">Seguir escuchando</string>
+    <string name="color">Color</string>
+    <string name="color_normal">SoundCloud</string>
+    <string name="color_mono">Mono</string>
+    <string name="color_rojo">Rojo</string>
+    <string name="color_purpura">Púrpura</string>
+    <string name="color_rosa">Rosa</string>
+    <string name="color_azul">Azul</string>
+    <string name="color_turquesa">Turquesa</string>
+    <string name="color_verde">Verde</string>
+    <string name="color_amarillo">Amarillo</string>
+    <string name="color_movil">Del móvil</string>
+    <string name="color_propio">A tu gusto</string>
+    <string name="tono">Tono</string>
+    <string name="viveza">Viveza</string>
+    <string name="extensiones">Extensiones</string>
+    <string name="que_guion">Qué se quita y qué se queda</string>
+    <string name="que_ublock">Bloqueador de anuncios, de la tienda de Mozilla</string>
+    <string name="versiones">Versión</string>
+    <string name="que_actualizar">Toca para buscar novedades. El script y uBlock también se actualizan solos</string>
+    <string name="buscando">Buscando novedades…</string>
 </resources>

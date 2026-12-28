@@ -13,9 +13,6 @@
     <string name="guion_nuevo">Script %1$s downloaded: it will be used as soon as nothing is playing</string>
     <string name="guion_fallo">Script %1$s did not start: going back to the previous one</string>
     <string name="instalando">installing…</string>
-    <string name="titulo_opciones">Options · app %1$s</string>
-    <string name="opciones_guion">SoundCloud Debloated %1$s</string>
-    <string name="opciones_ublock">uBlock Origin %1$s</string>
     <string name="aleatorio">Shuffle</string>
     <string name="repetir">Repeat</string>
     <string name="cola">Next up</string>
@@ -24,4 +21,24 @@
     <string name="sonando_en">Playing from %1$s</string>
     <string name="canal">Now playing</string>
     <string name="seguir">Continue listening</string>
+    <string name="color">Color</string>
+    <string name="color_normal">SoundCloud</string>
+    <string name="color_mono">Mono</string>
+    <string name="color_rojo">Red</string>
+    <string name="color_purpura">Purple</string>
+    <string name="color_rosa">Pink</string>
+    <string name="color_azul">Blue</string>
+    <string name="color_turquesa">Teal</string>
+    <string name="color_verde">Green</string>
+    <string name="color_amarillo">Yellow</string>
+    <string name="color_movil">Wallpaper</string>
+    <string name="color_propio">Custom</string>
+    <string name="tono">Hue</string>
+    <string name="viveza">Intensity</string>
+    <string name="extensiones">Extensions</string>
+    <string name="que_guion">What is hidden and what stays</string>
+    <string name="que_ublock">Ad blocker, from Mozilla</string>
+    <string name="versiones">Version</string>
+    <string name="que_actualizar">Tap to look for updates. They are also installed on their own</string>
+    <string name="buscando">Looking for updates…</string>
 </resources>

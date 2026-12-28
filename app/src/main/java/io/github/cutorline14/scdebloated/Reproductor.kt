@@ -26,13 +26,13 @@ import org.json.JSONObject
 @SuppressLint("ViewConstructor")
 class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
     private val portada = Cuadrada(pantalla)
-    private val origen = texto(13f, R.color.suave)
-    private val titulo = texto(24f, R.color.texto).apply { paint.isFakeBoldText = true }
-    private val artista = texto(16f, R.color.suave)
-    private val pasado = texto(13f, R.color.suave)
-    private val total = texto(13f, R.color.suave)
+    private val origen = texto(13f, Paleta.suave)
+    private val titulo = texto(24f, Paleta.texto).apply { paint.isFakeBoldText = true }
+    private val artista = texto(16f, Paleta.suave)
+    private val pasado = texto(13f, Paleta.suave)
+    private val total = texto(13f, Paleta.suave)
     private val barra = SeekBar(pantalla)
-    private val play = boton(R.drawable.i_play, R.string.reproducir, R.color.fondo) { Motor.orden("play") }
+    private val play = boton(R.drawable.i_play, R.string.reproducir, Paleta.sobreAcento) { Motor.orden("play") }
     private val aleatorio = boton(R.drawable.i_aleatorio, R.string.aleatorio) { Motor.orden("aleatorio") }
     private val repetir = boton(R.drawable.i_repetir, R.string.repetir) { Motor.orden("repetir") }
     private val gusta = boton(R.drawable.i_likes, R.string.me_gusta) { Motor.orden("gusta") }
@@ -53,7 +53,7 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
             addView(boton(R.drawable.i_pagina, R.string.pagina) { cerrar(); Motor.orden("cancion") }, LayoutParams(dp(48), dp(48)))
         }
         portada.scaleType = ImageView.ScaleType.CENTER_CROP
-        portada.setBackgroundColor(pantalla.getColor(R.color.tarjeta))
+        portada.setBackgroundColor(Paleta.tarjeta)
         portada.clipToOutline = true
         portada.outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, dp(28).toFloat())
@@ -62,8 +62,8 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
             addView(portada, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.CENTER))
         }
 
-        barra.progressTintList = color(R.color.acento)
-        barra.thumbTintList = color(R.color.acento)
+        barra.progressTintList = color(Paleta.acento)
+        barra.thumbTintList = color(Paleta.acento)
         barra.setPadding(dp(6), dp(10), dp(6), dp(10))
         barra.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(bar: SeekBar, valor: Int, tuyo: Boolean) { if (tuyo) pasado.text = reloj(valor) }
@@ -78,13 +78,13 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
             addView(total)
         }
 
-        play.background = redondo(R.color.acento, 28)
+        play.background = redondo(Paleta.acento, 28)
         val mandos = fila(76,
-            boton(R.drawable.i_anterior, R.string.anterior) { Motor.orden("anterior") }.apply { background = redondo(R.color.velo, 28) },
+            boton(R.drawable.i_anterior, R.string.anterior) { Motor.orden("anterior") }.apply { background = redondo(Paleta.VELO, 28) },
             play,
-            boton(R.drawable.i_siguiente, R.string.siguiente) { Motor.orden("siguiente") }.apply { background = redondo(R.color.velo, 28) })
+            boton(R.drawable.i_siguiente, R.string.siguiente) { Motor.orden("siguiente") }.apply { background = redondo(Paleta.VELO, 28) })
         val extras = fila(60, aleatorio, repetir, gusta, boton(R.drawable.i_listas, R.string.cola) { cerrar(); Motor.orden("cola") })
-            .apply { background = redondo(R.color.velo, 28) }
+            .apply { background = redondo(Paleta.VELO, 28) }
 
         addView(arriba)
         addView(hueco, LayoutParams(MATCH_PARENT, 0, 1f).apply { setMargins(dp(4), dp(12), dp(4), dp(20)) })
@@ -142,8 +142,8 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
             hsv[1] = (hsv[1] * 1.3f).coerceAtMost(.7f)
             hsv[2] = .32f
             Color.HSVToColor(hsv)
-        } ?: pantalla.getColor(R.color.tarjeta)
-        background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(tono, pantalla.getColor(R.color.fondo)))
+        } ?: Paleta.tarjeta
+        background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(tono, Paleta.fondo))
     }
 
     @SuppressLint("ClickableViewAccessibility") // para quien no puede deslizar está el botón de minimizar
@@ -173,29 +173,26 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
         for ((i, b) in botones.withIndex()) addView(b, LayoutParams(0, dp(alto), 1f).apply { if (i > 0) marginStart = dp(10) })
     }
 
-    private fun boton(icono: Int, nombre: Int, color: Int = R.color.texto, alPulsar: () -> Unit) = ImageButton(pantalla).apply {
+    private fun boton(icono: Int, nombre: Int, color: Int = Paleta.texto, alPulsar: () -> Unit) = ImageButton(pantalla).apply {
         setImageResource(icono)
         contentDescription = pantalla.getString(nombre)
         setBackgroundColor(0)
-        setColorFilter(pantalla.getColor(color))
+        setColorFilter(color)
         setOnClickListener { alPulsar() }
     }
 
-    private fun encender(boton: ImageButton, si: Boolean) = boton.setColorFilter(pantalla.getColor(if (si) R.color.acento else R.color.texto))
+    private fun encender(boton: ImageButton, si: Boolean) = boton.setColorFilter(if (si) Paleta.acento else Paleta.texto)
 
     private fun texto(tamano: Float, color: Int) = TextView(pantalla).apply {
         textSize = tamano
-        setTextColor(pantalla.getColor(color))
+        setTextColor(color)
         maxLines = 1
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    private fun redondo(color: Int, radio: Int) = GradientDrawable().apply {
-        setColor(pantalla.getColor(color))
-        cornerRadius = dp(radio).toFloat()
-    }
+    private fun redondo(color: Int, radio: Int) = Dibujo.pulsable(color, dp(radio))
 
-    private fun color(cual: Int) = ColorStateList.valueOf(pantalla.getColor(cual))
+    private fun color(cual: Int) = ColorStateList.valueOf(cual)
     private fun reloj(segundos: Int) = "%d:%02d".format(segundos / 60, segundos % 60)
     private fun dp(medida: Int) = (medida * resources.displayMetrics.density).toInt()
 }
