@@ -52,7 +52,10 @@
       }
       for (const el of velos) {
         el.style.setProperty("background", "#121212", "important");
-        if (sinCuenta) el.style.setProperty("display", "none", "important");
+        if (sinCuenta) {
+          el.click(); // SoundCloud lo cierra al tocar fuera; si solo se escondiera, no pondría la canción
+          el.style.setProperty("display", "none", "important");
+        }
         else el.style.removeProperty("display");
       }
     }, 300);

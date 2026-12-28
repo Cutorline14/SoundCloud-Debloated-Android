@@ -14,9 +14,11 @@ sleep 26; foto bienvenida; adb shell input tap 270 743; sleep 14; foto entrar; a
 adb shell input tap 270 822; sleep 3; foto inicio
 sleep 4
 abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"; sleep 16; adb shell input tap 215 960; sleep 15; foto resultados; estado "suena a la primera"
-adb shell input tap 150 1005; sleep 3; adb shell input tap 85 1090; sleep 2; adb shell input tap 200 1090; sleep 2; foto grande; estado "aleatorio y repetir pulsados"
+sleep 12; estado "12 s después"
+adb shell input tap 150 1005; sleep 3; foto grande
+adb shell input tap 85 1090; sleep 2; adb shell input tap 200 1090; sleep 2; foto suena; estado "aleatorio y repetir pulsados"
 adb shell input tap 85 1090; sleep 1; adb shell input tap 200 1090; sleep 1; adb shell input tap 200 1090; sleep 1; estado "los dos apagados"
-adb shell input swipe 430 450 80 450 200; sleep 12; foto suena; estado "tras deslizar la portada"
+adb shell input swipe 430 450 80 450 200; sleep 12; estado "tras deslizar la portada"
 adb shell input swipe 270 300 270 900 250; sleep 2; foto playlist   # hacia abajo: se cierra
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL|Widevine|MediaDrm' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0
