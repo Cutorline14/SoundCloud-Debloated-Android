@@ -15,6 +15,7 @@ import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebExtensionController
+import java.io.File
 
 const val WEB = "https://soundcloud.com"
 // Solo en el emulador se escribe en el registro lo que suena, para las pruebas automáticas
@@ -63,6 +64,7 @@ object Motor {
             .preferredColorScheme(GeckoRuntimeSettings.COLOR_SCHEME_DARK)
             .aboutConfigEnabled(false)
             .consoleOutput(false)
+            .configFilePath(sonidoSinPermiso(contexto))
             .build()
         this.contexto = contexto.applicationContext
         runtime = GeckoRuntime.create(this.contexto, ajustes)
@@ -134,6 +136,11 @@ object Motor {
             }
         }
     }
+
+    /** El motor bloquea por defecto el sonido que no viene de un toque: SoundCloud y YouTube tienen que poder pasar de canción solos. */
+    private fun sonidoSinPermiso(contexto: Context) = File(contexto.filesDir, "motor.yaml").apply {
+        writeText("prefs:\n  media.autoplay.default: 0\n  media.autoplay.blocking_policy: 0\n  media.geckoview.autoplay.request: false\n")
+    }.absolutePath
 
     /** Se pide como un ordenador, porque el script está hecho para esa web, pero a la medida de la pantalla. */
     private fun nuevaSesion(): GeckoSession = GeckoSession(

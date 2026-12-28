@@ -1,4 +1,4 @@
-Instala **SC-Debloated-0.3.1.apk** encima de la anterior: no se pierde la sesión.
+Instala **SC-Debloated-0.3.2.apk** encima de la anterior: no se pierde la sesión.
 
 - **Las Go+ ya no se saltan:** SoundCloud solo cargaba el principio de las listas; ahora se cargan enteras, hasta 500 canciones.
 - **YouTube más fiable:** si un vídeo no arranca, insiste, y si no hay manera, avisa y pasa a la siguiente.
