@@ -104,6 +104,7 @@
         entrando: !document.documentElement.hasAttribute("data-sl-sin-cuenta") && !!uno(CUADRO),
         perfil: uno(".header__userNavUsernameButton")?.getAttribute("href") || "",
         ruta: location.pathname,
+        listo,
         cancion: rutaDe(ficha && uno(".playbackSoundBadge__titleLink", ficha)),
         autor: rutaDe(ficha && uno(".playbackSoundBadge__lightLink", ficha)),
         idioma: document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || "",
@@ -122,6 +123,37 @@
     }, 500);
 
     document.addEventListener("sl-app-avisa", ({ detail }) => browser.runtime.sendMessage({ tipo: "aviso", texto: detail }));
+
+    /* Primera carga */
+    // SoundCloud baja cada sección la primera vez que se abre. Se abren todas mientras la app enseña su icono, y se
+    // termina en la que tocaba: cuando ves algo, ya está cargado. Si tarda demasiado, no se espera más.
+    let listo = false;
+    const hasta = async (mirar, limite) => {
+      for (const fin = Date.now() + limite; Date.now() < fin && !listo;) {
+        if (mirar()) return true;
+        await new Promise((sigue) => setTimeout(sigue, 60));
+      }
+    };
+    const aLaVista = (selector) => !!uno(selector)?.getClientRects().length;
+    async function precargar() {
+      const destino = location.pathname + location.search;
+      await hasta(() => uno(ENTRAR) || uno(".header__userNavUsernameButton"), 15000);
+      if (uno(ENTRAR) && !uno(".header__userNavUsernameButton")) return void (listo = true); // sin sesión no hay nada que preparar
+      const { pathname } = new URL(destino, location.origin);
+      // Si vienes de un enlace a una canción, se enseña esa cuanto antes
+      if (/^\/$|^\/(discover|search|you)(\/|$)/.test(pathname)) for (const [ruta, senal] of [["/you/likes", "#content .playableTile"], ["/search", ".searchOptions__navigationItem"], ["/you/sets", "#content .playableTile"]]) {
+        if (listo) return;
+        ir(ruta);
+        await hasta(() => location.pathname === ruta && aLaVista(senal), 4000);
+      }
+      if (listo) return;
+      if (location.pathname !== pathname) ir(destino);
+      await hasta(() => location.pathname === pathname && aLaVista("#content .playableTile, #content .sound, #content .trackItem, #content .settingsMain, iframe.webiIframe:not(.sc-hidden), #content iframe"), 4000);
+      await hasta(() => false, 500); // para que termine de pintarse
+      listo = true;
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", precargar);
+    else precargar();
 
     /* Botones de la app */
     // SoundCloud abre los enlaces de su web sin recargar, así la música no se corta
@@ -188,8 +220,10 @@
         return;
       }
       if (youtube && orden === "play") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "tocada" }));
+      if (["ir", "poner"].includes(orden)) { listo = true; ultimo = ""; } // aunque acabes donde estabas, la app se entera
       if (orden === "ir") ir(ruta);
       else if (orden === "poner") poner(ruta);
+      else if (ultima && orden === "saltar") ultima.tiempo = Math.round(parte * ultima.duracion);
       else if (["playlists", "idioma"].includes(orden)) document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: `${orden}:${ruta}` }));
       else if (orden === "colores") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "colores:" + ruta }));
       else if (orden === "saltar") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "saltar:" + parte }));

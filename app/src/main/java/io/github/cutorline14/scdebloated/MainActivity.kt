@@ -11,6 +11,7 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
@@ -67,6 +68,8 @@ class MainActivity : Activity(), Motor.Oyente {
     private val descargas = Executors.newSingleThreadExecutor()
     private var portadaPuesta = ""
     private var ruta = ""
+    private var destino = "" // la sección a la que se está yendo
+    private var destinoHasta = 0L
     private var entrandoHasta = 0L
 
     private class Ventana(val sesion: GeckoSession, val vista: View, val web: GeckoView)
@@ -130,7 +133,7 @@ class MainActivity : Activity(), Motor.Oyente {
         }
     }
 
-    private fun paginaAnterior() = if (!enRaiz() && Motor.puedeVolver) Motor.sesion.goBack() else Motor.ir(INICIO)
+    private fun paginaAnterior() = if (!enRaiz() && Motor.puedeVolver) Motor.sesion.goBack() else irASeccion(INICIO)
 
     private fun rutaDe(intent: Intent?) = intent?.data?.takeIf { it.host == "soundcloud.com" }?.let {
         (it.encodedPath ?: "/") + (it.encodedQuery?.let { datos -> "?$datos" } ?: "")
@@ -138,7 +141,9 @@ class MainActivity : Activity(), Motor.Oyente {
 
     /* ---------- Lo que cuenta el motor ---------- */
     override fun alCambiar(estado: JSONObject) {
+        // Lo que has pedido manda hasta que la web llega: así no se mezclan dos secciones si tocas rápido
         ruta = estado.optString("ruta")
+        if (ruta == destino || SystemClock.elapsedRealtime() > destinoHasta) destino = "" else if (destino.isNotEmpty()) ruta = destino
         revisarSesion(estado)
         // Si cambias el idioma en la propia web, la app te sigue
         val idioma = estado.optString("idioma")
@@ -176,8 +181,9 @@ class MainActivity : Activity(), Motor.Oyente {
         if (entrando && sinCuenta) Motor.orden("sin-cuenta") // la página se ha recargado
         val esperando = System.currentTimeMillis() < entrandoHasta
         val fuera = sesion == "no" && !sinCuenta
-        bienvenida.cargando(sesion.isEmpty() || esperando)
-        bienvenida.visibility = if ((sesion.isEmpty() && !sinCuenta && !sesionVista) || (fuera && !entrando)) View.VISIBLE else View.GONE
+        val preparando = !estado.optBoolean("listo") && !sinCuenta // cargando las secciones por primera vez
+        bienvenida.cargando(sesion.isEmpty() || esperando || (preparando && !fuera))
+        bienvenida.visibility = if ((sesion.isEmpty() && !sinCuenta && !sesionVista) || (preparando && !entrando) || (fuera && !entrando)) View.VISIBLE else View.GONE
         if (sesion.isNotEmpty()) sesionVista = true
         val solo = fuera || bienvenida.visibility == View.VISIBLE
         arriba.alpha = if (solo) 0f else 1f
@@ -274,10 +280,21 @@ class MainActivity : Activity(), Motor.Oyente {
         addView(buscador, LinearLayout.LayoutParams(0, dp(48), 1f))
     }
 
-    private fun abrirBuscador() {
-        if (!ruta.startsWith(BUSCAR)) Motor.ir(BUSCAR)
-        ruta = BUSCAR
+    /** Va a una sección y la app se pinta ya como ella, sin esperar a la web. */
+    private fun irASeccion(cual: String) {
+        if (cual != BUSCAR) {
+            buscador.clearFocus()
+            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(raiz.windowToken, 0)
+        }
+        destino = cual
+        destinoHasta = SystemClock.elapsedRealtime() + 4000
+        ruta = cual
         pintarArriba()
+        Motor.ir(cual)
+    }
+
+    private fun abrirBuscador() {
+        if (!ruta.startsWith(BUSCAR)) irASeccion(BUSCAR)
         buscador.requestFocus()
         buscador.selectAll()
         getSystemService(InputMethodManager::class.java).showSoftInput(buscador, InputMethodManager.SHOW_IMPLICIT)
@@ -407,9 +424,9 @@ class MainActivity : Activity(), Motor.Oyente {
 
     private fun barraSecciones() = LinearLayout(this).apply {
         val anadir = { seccion: Seccion -> addView(seccion, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
-        anadir(Seccion(R.drawable.i_inicio, R.string.inicio) { Motor.ir(INICIO) }.also { secciones[INICIO] = it })
+        anadir(Seccion(R.drawable.i_inicio, R.string.inicio) { irASeccion(INICIO) }.also { secciones[INICIO] = it })
         anadir(Seccion(R.drawable.i_buscar, R.string.buscar) { abrirBuscador() }.also { secciones[BUSCAR] = it })
-        anadir(Seccion(R.drawable.i_biblioteca, R.string.biblioteca) { Motor.ir(BIBLIOTECA) }.also { secciones[BIBLIOTECA] = it })
+        anadir(Seccion(R.drawable.i_biblioteca, R.string.biblioteca) { irASeccion(BIBLIOTECA) }.also { secciones[BIBLIOTECA] = it })
         anadir(Seccion(R.drawable.i_opciones, R.string.opciones) { ajustes.abrir() })
     }
 

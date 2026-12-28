@@ -74,7 +74,8 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Lin
             override fun onStartTrackingTouch(bar: SeekBar) { arrastrando = true }
             override fun onStopTrackingTouch(bar: SeekBar) {
                 arrastrando = false
-                Motor.orden("saltar", parte = bar.progress.toFloat() / bar.max)
+                // Sin saber lo que dura todavía, saltar llevaría al principio
+                if (Motor.estado.optInt("duracion") > 0) Motor.orden("saltar", parte = bar.progress.toFloat() / bar.max)
             }
         })
         val tiempos = LinearLayout(pantalla).apply {
