@@ -119,11 +119,19 @@ object Motor {
 
     /** Los ajustes de uBlock Origin, en una ventana encima. */
     fun abrirUblock() {
-        val pagina = ublock?.metaData?.optionsPageUrl ?: return
-        val ventana = nuevaSesion()
-        oyente?.alAbrirVentana(ventana) ?: return
-        if (!ventana.isOpen) ventana.open(runtime)
-        ventana.loadUri(pagina)
+        // Recién instalado, la dirección de sus ajustes todavía no viene: se vuelve a preguntar
+        runtime.webExtensionController.list().accept { lista ->
+            val datos = lista?.firstOrNull { it.id == ID_UBLOCK }?.metaData
+            val pagina = datos?.optionsPageUrl?.ifEmpty { null } ?: datos?.baseUrl?.ifEmpty { null }?.let { it + "dashboard.html" }
+            Log.i("SCD", "Ajustes de uBlock Origin: $pagina")
+            val pantalla = oyente
+            if (pagina != null && pantalla != null) {
+                val ventana = nuevaSesion()
+                ventana.open(runtime)
+                pantalla.alAbrirVentana(ventana)
+                ventana.loadUri(pagina)
+            }
+        }
     }
 
     /** Se pide como un ordenador, porque el script está hecho para esa web, pero a la medida de la pantalla. */

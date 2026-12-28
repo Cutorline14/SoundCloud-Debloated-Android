@@ -91,7 +91,7 @@ class Ajustes(private val pantalla: Activity) : LinearLayout(pantalla) {
                     if (opcion.id == Paleta.elegida) setStroke(dp(4), Paleta.texto)
                 }
             }, LayoutParams(dp(52), dp(52)))
-            addView(texto(pantalla.getString(opcion.nombre), 12f, if (opcion.id == Paleta.elegida) Paleta.texto else Paleta.suave).apply { setPadding(0, dp(6), 0, 0) })
+            addView(texto(pantalla.getString(opcion.nombre), 12f, if (opcion.id == Paleta.elegida) Paleta.texto else Paleta.suave).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, 0) }, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             contentDescription = pantalla.getString(opcion.nombre)
             setOnClickListener { cambiar(opcion.id) }
         }, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply { width = 0 })

@@ -6,4 +6,5 @@ Instala **SC-Debloated-0.2.0.apk** encima de la anterior: no se pierde la sesió
 - **Actualizaciones automáticas** de uBlock Origin y del script, al abrir la app y cada seis horas.
 - **Android Auto:** controles y Me gusta. Hay que permitir las apps de orígenes desconocidos en sus ajustes de desarrollador.
 - La opción de ocultar el reproductor flotante de YouTube vuelve a funcionar.
-- Icono nuevo.
+- **Colores:** normal, monocromático, rojo, púrpura, rosa, azul, turquesa, verde, amarillo, los del móvil (Android 12 o posterior) o el que elijas. También tiñen la web.
+- Ajustes y diseño nuevos, e icono nuevo.
