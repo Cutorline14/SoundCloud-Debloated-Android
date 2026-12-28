@@ -76,6 +76,11 @@
 :root .profileTabs { display: flex !important; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
 :root .dropbar { display: none !important; }
 
+/* Ventanas (inicio de sesión, compartir, añadir a playlist): caben en la pantalla */
+:root .modal__modal { left: 12px !important; right: 12px !important; width: auto !important; max-width: none !important; min-width: 0 !important; margin: 60px 0 24px !important; transform: none !important; box-sizing: border-box; }
+:root .modal__modal :is(iframe, .modal__content) { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
+:root .modal__closeButton { top: 14px !important; right: 14px !important; }
+
 /* Panel de opciones: letras y casillas para el dedo */
 :root #sl-panel { width: calc(100vw - 32px); max-width: 420px; }
 :root #sl-panel label { padding: 11px 16px; }

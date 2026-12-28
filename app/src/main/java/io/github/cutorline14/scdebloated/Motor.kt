@@ -73,6 +73,9 @@ object Motor {
         navigationDelegate = navegacion
         contentDelegate = contenido
         permissionDelegate = permisos
+        if (EN_EMULADOR) progressDelegate = object : GeckoSession.ProgressDelegate {
+            override fun onPageStart(session: GeckoSession, url: String) { Log.i("SCD", "Carga $url") }
+        }
     }
 
     private fun abrirPagina() {

@@ -89,7 +89,8 @@ class MainActivity : Activity(), Motor.Oyente {
 
     /* ---------- Lo que cuenta el motor ---------- */
     override fun alCambiar(estado: JSONObject) {
-        val nombre = estado.optString("titulo")
+        // Recién instalada, la primera Go+ puede sonar antes de que SoundCloud tenga ficha que enseñar
+        val nombre = estado.optString("titulo").ifEmpty { if (estado.optBoolean("youtube")) "YouTube" else "" }
         fichaSonando.visibility = if (nombre.isEmpty()) View.GONE else View.VISIBLE
         titulo.text = nombre
         artista.text = estado.optString("artista")
