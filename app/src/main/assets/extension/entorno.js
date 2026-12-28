@@ -116,7 +116,8 @@ function vigilarYoutube() {
   if (!conYoutube() || !navigator.onLine || pausadaAlSalir) return void (vigilada.nombre = "");
   const nombre = document.querySelector(".sl-yt .playbackSoundBadge__titleLink")?.title || "?";
   if (nombre !== vigilada.nombre) Object.assign(vigilada, { nombre, desde: Date.now(), tuya: false });
-  const reloj = document.querySelector(".playControls__timeline.sl-yt .playbackTimeline__timePassed")?.textContent || "";
+  // El texto se escribe dos veces y el de los lectores de pantalla se queda con el de la canción anterior: vale el que se ve
+  const reloj = document.querySelector(".playControls__timeline.sl-yt .playbackTimeline__timePassed")?.lastElementChild?.textContent || "";
   if (/[1-9]/.test(reloj)) return void (saltadas = 0); // ya avanza
   const lleva = Date.now() - vigilada.desde, fallo = !!document.querySelector("#sl-youtube.sl-fallo");
   if (vigilada.tuya || (saltadas >= 4 && lleva > 3000)) return; // si fallan muchas seguidas, el problema es otro
