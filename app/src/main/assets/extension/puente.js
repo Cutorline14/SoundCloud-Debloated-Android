@@ -39,6 +39,24 @@
 
     const CUADRO = ".webAuthContainerWrapper:not(.hidden)"; // la página de entrar, encima de la web
 
+    // Con el cuadro viene un velo gris que tapa toda la web. Al entrar se deja liso; si sigues sin cuenta, se quita.
+    let velo = null;
+    setInterval(() => {
+      const cuadro = uno(CUADRO), sinCuenta = document.documentElement.hasAttribute("data-sl-sin-cuenta");
+      if (!cuadro) return void (velo = null);
+      if (!velo?.isConnected) {
+        velo = [...document.body.children, ...cuadro.parentElement.children, cuadro.parentElement].find((el) => {
+          if (el === cuadro || el === document.body || el.matches("#app, .playControls, [id^=sl-], script, style")) return false;
+          const { position, backgroundColor } = getComputedStyle(el), { width, height } = el.getBoundingClientRect();
+          return position === "fixed" && width >= innerWidth && height >= innerHeight && backgroundColor !== "rgba(0, 0, 0, 0)";
+        });
+        browser.runtime.sendMessage({ tipo: "registro", texto: "Velo: " + (velo ? velo.cloneNode(false).outerHTML : "no hay") });
+      }
+      velo?.style.setProperty("background-color", "#121212", "important");
+      if (sinCuenta) velo?.style.setProperty("display", "none", "important");
+      else velo?.style.removeProperty("display");
+    }, 300);
+
     function estado() {
       const ficha = pieza(".playControls__soundBadge"), linea = pieza(".playControls__timeline");
       const portada = ficha && uno(".playbackSoundBadge__avatar span", ficha)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];

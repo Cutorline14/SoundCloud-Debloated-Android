@@ -33,11 +33,6 @@ async function preparar() {
 
 // Se mira al abrir la app y cada seis horas mientras siga abierta
 async function empezar() {
-  // La página de entrar pinta un fondo gris para ir encima de la web: aquí va sola, así que se oscurece. Solo es color.
-  await browser.contentScripts.register({
-    matches: ["https://secure.soundcloud.com/web-auth*"], allFrames: true, runAt: "document_start",
-    css: [{ code: "html, body, body :is(div, main, section, dialog, form) { background-color: #121212 !important; }" }]
-  });
   await preparar();
   buscarNuevo();
   setInterval(buscarNuevo, 6 * 3600000);

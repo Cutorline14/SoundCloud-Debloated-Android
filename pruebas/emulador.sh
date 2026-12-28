@@ -10,7 +10,7 @@ adb logcat -G 8M
 adb shell settings put global hide_error_dialogs 1; adb shell wm size 540x1200; adb shell wm density 210 # el emulador va muy justo y se queja
 timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
 adb shell am start -W -n $P/.MainActivity >/dev/null
-sleep 26; foto bienvenida; adb shell input tap 270 743; sleep 14; foto entrar; adb shell input tap 501 149; sleep 3; foto cargando
+sleep 26; foto bienvenida; adb shell input tap 270 743; sleep 14; foto entrar; adb shell input tap 501 248; sleep 1; adb shell input tap 501 149; sleep 3; foto cargando
 adb shell input tap 270 822; sleep 3; foto inicio
 sleep 4
 adb shell input tap 80 852; sleep 12; foto suena; estado "lista de la portada"
