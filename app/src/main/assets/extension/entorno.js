@@ -67,21 +67,93 @@ if (EN_LA_PRINCIPAL) {
   const hoja = GM_addStyle(ASPECTO);
   document.addEventListener("DOMContentLoaded", () => document.head.append(hoja, pintura));
 
-  // YouTube no permite sonar con la app fuera de la pantalla: se apaga esa parte del script y SoundCloud sigue
-  // con la próxima canción normal. Al volver, se enciende si la tenías encendida.
   document.addEventListener("sl-app-orden", ({ detail }) => {
-    const guardados = GM_getValue("ajustes", {});
-    if (detail === "fondo") {
-      const sonaba = !!document.querySelector(".playControls.sl-con-yt .playControls__play.sl-yt.playing");
-      if (document.querySelector(".playControls.sl-con-yt")) document.querySelector("#sl-youtube iframe")?.contentWindow
-        .postMessage(JSON.stringify({ event: "command", func: "pauseVideo", args: [] }), "https://www.youtube.com");
-      cambiarFuera("ajustes", { ...guardados, youtube: false });
-      if (sonaba) seguirConNormal();
-    } else if (detail === "frente") cambiarFuera("ajustes", { youtube: true, ...guardados });
+    if (detail === "fondo") alSalir();
+    else if (detail === "frente") alVolver();
+    else if (detail === "normal") pasarANormal();
+    else if (detail === "tocada") vigilada.tuya = true;
+    else if (detail === "pip" || detail === "sin-pip") document.documentElement.toggleAttribute("data-sl-pip", detail === "pip");
     else if (detail.startsWith("colores:")) { localStorage.setItem(PINTURA, detail.slice(8)); pintar(); }
     else if (detail.startsWith("saltar:")) saltarA(+detail.slice(7));
     else if (detail === "opciones") ordenes.get("Abrir opciones")?.();
   });
+  setInterval(vigilarYoutube, 1000);
+  setInterval(cargarListas, 2000);
+}
+
+/* ---------- YouTube fuera de la pantalla ---------- */
+// YouTube no permite sonar con la pantalla apagada: la canción se queda en pausa y sigue al volver.
+// Si suena una normal, las Go+ que vengan detrás se saltan mientras tanto.
+const conYoutube = () => !!document.querySelector(".playControls.sl-con-yt");
+const playYoutube = () => document.querySelector(".playControls__play.sl-yt");
+let pausadaAlSalir = false;
+
+function alSalir() {
+  if (!conYoutube()) return cambiarFuera("ajustes", { ...GM_getValue("ajustes", {}), youtube: false });
+  pausadaAlSalir = !!playYoutube()?.classList.contains("playing");
+  if (pausadaAlSalir) playYoutube().click();
+}
+
+function alVolver() {
+  cambiarFuera("ajustes", { youtube: true, ...GM_getValue("ajustes", {}) });
+  if (pausadaAlSalir && conYoutube() && !playYoutube().classList.contains("playing")) playYoutube().click();
+  pausadaAlSalir = false;
+}
+
+// Con la pantalla apagada pides que siga la música: se pasa a la próxima canción normal
+function pasarANormal() {
+  pausadaAlSalir = false;
+  cambiarFuera("ajustes", { ...GM_getValue("ajustes", {}), youtube: false });
+  seguirConNormal();
+}
+
+/* ---------- Canciones de YouTube que no arrancan ---------- */
+const avisarApp = (tipo) => document.dispatchEvent(new CustomEvent("sl-app-avisa", { detail: tipo }));
+const vigilada = { nombre: "", desde: 0, tuya: false }; // tuya: has tocado pausa, así que no se insiste
+let saltadas = 0;
+
+function vigilarYoutube() {
+  if (!conYoutube() || !navigator.onLine || pausadaAlSalir) return void (vigilada.nombre = "");
+  const nombre = document.querySelector(".sl-yt .playbackSoundBadge__titleLink")?.title || "?";
+  if (nombre !== vigilada.nombre) Object.assign(vigilada, { nombre, desde: Date.now(), tuya: false });
+  const reloj = document.querySelector(".playControls__timeline.sl-yt .playbackTimeline__timePassed")?.textContent || "";
+  if (/[1-9]/.test(reloj)) return void (saltadas = 0); // ya avanza
+  const lleva = Date.now() - vigilada.desde, fallo = !!document.querySelector("#sl-youtube.sl-fallo");
+  if (vigilada.tuya || (saltadas >= 4 && lleva > 3000)) return; // si fallan muchas seguidas, el problema es otro
+  // Primero se insiste; si no hay manera, se avisa y se pasa a la siguiente para no quedarse en silencio
+  if (fallo ? lleva > 2500 : lleva > 25000) {
+    saltadas++;
+    vigilada.desde = Date.now();
+    avisarApp("sin-video");
+    document.querySelector(".playControls__next.sl-yt")?.click();
+  } else if (!fallo && lleva > 4000 && Math.floor(lleva / 1000) % 4 === 0) {
+    document.querySelector("#sl-youtube iframe")?.contentWindow
+      .postMessage(JSON.stringify({ event: "command", func: "playVideo", args: [], id: "sl", channel: "widget" }), "https://www.youtube.com");
+  }
+}
+
+/* ---------- Listas enteras ---------- */
+// SoundCloud solo carga el principio de cada lista (15 canciones de una playlist de 310) y el resto al bajar.
+// Las Go+ que no están cargadas no existen para el script y se las salta. Para que las cargue, se le hace creer
+// que la última fila ya está a la vista: la pantalla no se mueve.
+const TOPE = 500; // lo mismo que guarda el script
+const cargas = new WeakMap(); // lista → { cuantas, quietas }
+
+function cargarListas() {
+  if (document.hidden) return;
+  for (const lista of document.querySelectorAll("#content :is(.trackList, .badgeList).lazyLoadingList")) {
+    const ultima = lista.querySelector("ul")?.lastElementChild, cuantas = lista.querySelectorAll(".trackItem, .playableTile").length;
+    if (!ultima || !lista.getClientRects().length || cuantas >= TOPE) continue;
+    const carga = cargas.get(lista) || { cuantas: 0, quietas: 0 };
+    carga.quietas = cuantas > carga.cuantas ? 0 : carga.quietas + 1;
+    carga.cuantas = cuantas;
+    cargas.set(lista, carga);
+    if (carga.quietas > 3) continue; // ya está entera
+    const partes = [ultima, ...lista.querySelectorAll("li:last-child")];
+    for (const parte of partes) parte.getBoundingClientRect = () => new DOMRect(0, 200, innerWidth, 60);
+    window.dispatchEvent(new Event("scroll"));
+    setTimeout(() => { for (const parte of partes) delete parte.getBoundingClientRect; }, 400);
+  }
 }
 
 // Lleva la canción a un punto, de 0 a 1. En YouTube lo hace el script; en SoundCloud se pulsa en su propia barra.

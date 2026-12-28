@@ -79,6 +79,7 @@ async function pedir({ url, timeout = 15000, navegador }) {
 
 browser.runtime.onMessage.addListener((mensaje) => {
   if (mensaje.tipo === "pedir") return pedir(mensaje).catch((error) => { avisar("registro", { texto: String(error) }); return { error: String(error) }; });
+  if (mensaje.tipo === "aviso") avisar("aviso", { texto: mensaje.texto });
   if (mensaje.tipo === "registro") avisar("registro", { texto: mensaje.texto });
   if (mensaje.tipo === "guion-fallo") descartar(mensaje.version);
 });
@@ -91,7 +92,7 @@ browser.runtime.onConnect.addListener((puerto) => {
 });
 app.onMessage.addListener((mensaje) => {
   if (mensaje.orden === "estrenar") preparar();
-  else if (mensaje.orden === "buscar-guion") buscarNuevo();
+  else if (mensaje.orden === "buscar-guion") buscarNuevo().then(() => avisar("guion-revisado", { version: enUso }));
   else pagina?.postMessage(mensaje);
 });
 

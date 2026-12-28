@@ -7,15 +7,10 @@
 :root .l-main { margin: 0 !important; padding: 0 16px 24px !important; float: none !important; border: 0 !important; }
 :root .l-sidebar-right { display: none !important; }
 
-/* Cabecera: solo el buscador y tu icono. Inicio, Likes y Playlists están en la barra de la app */
-:root .header__inner { display: flex !important; align-items: center; gap: 8px; padding: 0 12px !important; }
-:root .header__left,
-:root .header__right > :not(.header__userNav, .header__login, :has(.header__userNavUsernameButton, .loginButton, .header__loginMenu)),
-:root .header__userNav > :not(:has(.header__userNavUsernameButton), .header__userNavUsernameButton),
-:root .header .signupButton { display: none !important; }
-:root .header__right { display: flex !important; float: none !important; flex: none; width: auto !important; }
-:root .header__middle { flex: 1; min-width: 0; margin: 0 !important; width: auto !important; }
-:root :is(.header__search, .headerSearch) { margin: 0 !important; padding-left: 0 !important; width: 100% !important; box-sizing: border-box; }
+/* La cabecera de la web sobra: el título, volver y el buscador están en la barra de la app */
+:root .header { display: none !important; }
+:root :is(.l-content, #content) { margin-top: 0 !important; padding-top: 0 !important; }
+:root .l-listen-hero, :root .l-user-hero { margin-top: 0 !important; }
 
 /* La barra de SoundCloud sigue ahí porque la app la usa, pero fuera de la vista: se ve la de la app */
 :root .playControls:not(.m-queueVisible) { transform: translateY(100%) !important; }
@@ -34,7 +29,6 @@
 :root:root #sl-youtube { bottom: 8px; left: auto !important; right: 8px; }
 
 /* Biblioteca, de dos en dos */
-:root :is(.collectionNav, .collection__nav) { padding-left: 16px !important; }
 :root :is(.collectionSection__subHeading, .collectionSection__text) { display: none !important; }
 :root .badgeList__item { width: 50% !important; margin: 0 0 20px !important; padding: 0 6px !important; box-sizing: border-box; }
 :root .badgeList__item :is(.playableTile, .playableTile__artwork) { width: 100% !important; margin-bottom: 0 !important; }
@@ -43,10 +37,16 @@
 /* Sin ratón, el play de las portadas está siempre a la vista, más pequeño y en la esquina */
 :root .playableTile__playButton { opacity: 1 !important; visibility: visible !important; left: auto !important; top: auto !important; right: 6px !important; bottom: 6px !important; margin: 0 !important; transform: scale(.65); transform-origin: 100% 100%; }
 
+/* Las secciones de la biblioteca, como pestañas redondeadas */
+:root .collectionNav { display: flex; gap: 8px; height: auto !important; margin: 0 !important; padding: 8px 16px !important; border: 0 !important; }
+:root .collectionSection__top { padding: 0 6px !important; }
+:root .collectionNav .g-tabs-item { margin: 0 !important; }
+:root .collectionNav .g-tabs-link { padding: 8px 16px !important; border: 0 !important; border-radius: 20px; background: var(--highlight-color); font-size: 14px !important; line-height: 20px !important; }
+:root .collectionNav .g-tabs-link.active { background: var(--special-color) !important; color: var(--button-special-font-color, #fff) !important; }
+
 /* Buscar */
 :root :is(.l-fixed-top, .l-fixed-left) { position: static !important; width: 100% !important; box-sizing: border-box; }
-:root .searchTitle { width: 100% !important; box-sizing: border-box; padding: 8px 0 !important; }
-:root .searchTitle__text { font-size: 18px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root .searchTitle { display: none !important; }
 :root :is(.searchOptions, .searchOptions__scrollable) { position: static !important; height: auto !important; width: 100% !important; overflow: visible !important; }
 :root .searchOptions__navigation { display: flex !important; overflow-x: auto; margin: 0 !important; scrollbar-width: none; }
 :root .searchOptions__navigationItem { flex: none; width: auto !important; padding: 8px 12px !important; white-space: nowrap; }
@@ -93,13 +93,31 @@
 :root #sl-panel { width: calc(100vw - 32px); max-width: 420px; }
 :root #sl-panel label { padding: 11px 16px; }
 
+/* Iniciar sesión: a pantalla completa y sin la página detrás */
+:root .webAuthContainerWrapper:not(.hidden) { inset: 0 !important; padding: 0 !important; background: var(--surface-color, #121212) !important; }
+:root .webAuthContainerWrapper:not(.hidden) iframe { width: 100% !important; height: 100% !important; margin: 0 !important; }
+:root:has(.webAuthContainerWrapper:not(.hidden)) #app { visibility: hidden; }
+/* Lo que anima a abrir una cuenta en cada canción sobra */
+:root :is(.signupTeaser, .listenEngagement__teaser, .l-listen-hero-upsell) { display: none !important; }
+
+/* YouTube en la ventanita de Android */
+:root[data-sl-pip] #sl-youtube { display: block !important; position: fixed !important; inset: 0 !important; width: auto !important; border-radius: 0; z-index: 99999; }
+:root[data-sl-pip] #sl-youtube .sl-cabecera, :root[data-sl-pip] #sl-youtube .sl-hueco::after { display: none !important; }
+:root[data-sl-pip] #sl-youtube :is(.sl-hueco, iframe) { width: 100vw !important; height: 100vh !important; border-radius: 0; }
+
 /* Formas suaves, a juego con la app */
 :root :is(.playableTile__artwork, .sound__artwork, .fullHero__artwork) :is(.image, .sc-artwork), :root .playableTile__artwork { border-radius: 16px !important; overflow: hidden; }
 :root :is(.trackItem__image, .soundBadge__artwork) :is(.image, .sc-artwork) { border-radius: 10px !important; }
-:root .headerSearch__input { height: 38px !important; padding-left: 18px !important; border-radius: 19px !important; }
-:root .header, :root .header__inner { height: 54px !important; }
-:root #content { padding-top: 8px; }
 :root .soundActions .sc-button { border-radius: 18px !important; }
 :root .sound.searchItem__trackItem, :root .userStream__list .sound { margin-bottom: 10px; padding: 12px !important; border-radius: 22px; background: var(--highlight-color); }
 :root .trackList__item { border: 0 !important; border-radius: 14px; }
 :root .playableTile__mainHeading { font-weight: 700; }
+
+/* Filas de canciones como en una app: título arriba y artista debajo, sin número */
+:root .trackList__item { padding: 4px 0 !important; }
+:root .trackItem { height: 56px !important; }
+:root .trackItem__image, :root .trackItem__image :is(.image, .sc-artwork) { width: 44px !important; height: 44px !important; }
+:root :is(.trackItem__numberWrapper, .trackItem__separator) { display: none !important; }
+:root .trackItem__content { display: flex !important; flex-direction: column-reverse; align-items: flex-start; justify-content: center; gap: 2px; line-height: 18px !important; overflow: hidden; white-space: nowrap; }
+:root .trackItem__additional { flex: none; }
+:root .fullHero__playerArea { display: none !important; }

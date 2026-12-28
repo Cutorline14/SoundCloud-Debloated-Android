@@ -1,17 +1,28 @@
 package io.github.cutorline14.scdebloated
 
 import android.app.Activity
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Outline
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.text.InputType
 import android.text.TextUtils
+import android.util.Rational
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.ViewOutlineProvider
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
@@ -27,12 +38,22 @@ import org.mozilla.geckoview.GeckoView
 import java.net.URL
 import java.util.concurrent.Executors
 
-/** La única pantalla: SoundCloud arriba y, debajo, la tarjeta con lo que suena y las secciones. */
+private const val INICIO = "/discover"
+private const val BUSCAR = "/search"
+private const val BIBLIOTECA = "/you/likes"
+
+/** La única pantalla: título o buscador arriba, SoundCloud en medio, lo que suena y las secciones abajo. */
 class MainActivity : Activity(), Motor.Oyente {
     private lateinit var raiz: FrameLayout
     private lateinit var web: GeckoView
+    private lateinit var arriba: View
+    private lateinit var abajo: View
     private lateinit var reproductor: Reproductor
     private lateinit var ajustes: Ajustes
+    private lateinit var bienvenida: Bienvenida
+    private lateinit var volver: ImageButton
+    private lateinit var seccionActual: TextView
+    private lateinit var buscador: EditText
     private lateinit var fichaSonando: View
     private lateinit var portada: ImageView
     private lateinit var titulo: TextView
@@ -40,10 +61,16 @@ class MainActivity : Activity(), Motor.Oyente {
     private lateinit var botonPlay: ImageButton
     private lateinit var botonGusta: ImageButton
     private lateinit var progreso: ProgressBar
+    private lateinit var portadaVentanita: ImageView
     private val secciones = mutableMapOf<String, Seccion>()
     private val ventanas = ArrayDeque<Ventana>()
     private val descargas = Executors.newSingleThreadExecutor()
     private var portadaPuesta = ""
+    private var ruta = ""
+    private var sinCuenta = false
+    private var entrandoHasta = 0L
+    private var enVentanita = false
+    private var ventanitaLista: Boolean? = null
 
     private class Ventana(val sesion: GeckoSession, val vista: View, val web: GeckoView)
 
@@ -79,12 +106,13 @@ class MainActivity : Activity(), Motor.Oyente {
     @Suppress("DEPRECATION", "GestureBackNavigation")
     override fun onBackPressed() {
         when {
+            ventanas.isNotEmpty() -> alCerrarVentana(ventanas.last().sesion)
             ajustes.visibility == View.VISIBLE -> ajustes.cerrar()
             reproductor.visibility == View.VISIBLE -> reproductor.cerrar()
             Motor.estado.optBoolean("cola") -> Motor.orden("cerrar-cola")
-            ventanas.isNotEmpty() -> alCerrarVentana(ventanas.last().sesion)
             Motor.estado.optBoolean("panel") -> Motor.orden("cerrar-panel")
-            Motor.puedeVolver -> Motor.sesion.goBack()
+            enRaiz() && ruta != INICIO && bienvenida.visibility != View.VISIBLE -> Motor.ir(INICIO)
+            !enRaiz() && Motor.puedeVolver -> Motor.sesion.goBack()
             else -> moveTaskToBack(true) // sin cerrar, para que la música siga
         }
     }
@@ -93,8 +121,31 @@ class MainActivity : Activity(), Motor.Oyente {
         (it.encodedPath ?: "/") + (it.encodedQuery?.let { datos -> "?$datos" } ?: "")
     }
 
+    /* ---------- Ventanita: YouTube sigue a la vista al salir de la app ---------- */
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        if (Build.VERSION.SDK_INT < 31 && suenaYoutube()) runCatching { enterPictureInPictureMode(comoVentanita()) }
+    }
+
+    private fun suenaYoutube() = Motor.suena && Motor.estado.optBoolean("youtube")
+
+    private fun comoVentanita() = PictureInPictureParams.Builder().setAspectRatio(Rational(1, 1)).apply {
+        if (Build.VERSION.SDK_INT >= 31) setAutoEnterEnabled(suenaYoutube())
+    }.build()
+
+    override fun onPictureInPictureModeChanged(dentro: Boolean, config: Configuration) {
+        super.onPictureInPictureModeChanged(dentro, config)
+        enVentanita = dentro
+        Motor.orden(if (dentro) "pip" else "sin-pip")
+        if (dentro) { reproductor.visibility = View.GONE; ajustes.visibility = View.GONE }
+        alCambiar(Motor.estado)
+    }
+
     /* ---------- Lo que cuenta el motor ---------- */
     override fun alCambiar(estado: JSONObject) {
+        ruta = estado.optString("ruta")
+        revisarSesion(estado)
+
         // Recién instalada, la primera Go+ puede sonar antes de que SoundCloud tenga ficha que enseñar
         val nombre = estado.optString("titulo").ifEmpty { if (estado.optBoolean("youtube")) "YouTube" else "" }
         fichaSonando.visibility = if (nombre.isEmpty()) View.GONE else View.VISIBLE
@@ -110,24 +161,110 @@ class MainActivity : Activity(), Motor.Oyente {
         progreso.progress = estado.optInt("tiempo")
         ponerPortada(estado.optString("portada"))
         reproductor.alCambiar(estado)
-        val ruta = estado.optString("ruta")
-        for ((destino, seccion) in secciones) seccion.elegir(ruta == destino)
+        pintarArriba()
+
+        for (parte in listOf(arriba, abajo)) parte.visibility = if (enVentanita) View.GONE else View.VISIBLE
+        portadaVentanita.visibility = if (enVentanita && !estado.optBoolean("youtube")) View.VISIBLE else View.GONE
+        if (Build.VERSION.SDK_INT >= 31 && ventanitaLista != suenaYoutube()) {
+            ventanitaLista = suenaYoutube()
+            runCatching { setPictureInPictureParams(comoVentanita()) }
+        }
+    }
+
+    /** Sin sesión solo se ve la bienvenida o la página de entrar, nunca la web a medias. */
+    private fun revisarSesion(estado: JSONObject) {
+        val sesion = estado.optString("sesion")
+        val entrando = estado.optBoolean("entrando")
+        if (entrando) entrandoHasta = 0
+        val esperando = System.currentTimeMillis() < entrandoHasta
+        val fuera = sesion == "no" && !sinCuenta
+        bienvenida.cargando(sesion.isEmpty() || esperando)
+        bienvenida.visibility = if ((sesion.isEmpty() && !sinCuenta && !sesionVista) || (fuera && !entrando)) View.VISIBLE else View.GONE
+        if (sesion.isNotEmpty()) sesionVista = true
+        val solo = fuera || bienvenida.visibility == View.VISIBLE
+        arriba.alpha = if (solo) 0f else 1f
+        abajo.alpha = if (solo) 0f else 1f
     }
 
     private fun ponerPortada(direccion: String) {
         if (direccion == portadaPuesta) return
         portadaPuesta = direccion
-        portada.setImageDrawable(null)
-        reproductor.ponerPortada(null)
-        if (!direccion.startsWith("https://")) return
+        if (!direccion.startsWith("https://")) { alTenerPortada(null); return }
         descargas.execute {
             val imagen: Bitmap? = runCatching { URL(direccion).openStream().use(BitmapFactory::decodeStream) }.getOrNull()
-            runOnUiThread { if (portadaPuesta == direccion && imagen != null) { portada.setImageBitmap(imagen); reproductor.ponerPortada(imagen) } }
+            runOnUiThread { if (portadaPuesta == direccion) alTenerPortada(imagen) }
         }
+    }
+
+    private fun alTenerPortada(imagen: Bitmap?) {
+        portada.setImageBitmap(imagen)
+        portadaVentanita.setImageBitmap(imagen)
+        reproductor.ponerPortada(imagen)
     }
 
     override fun alAvisar(texto: Int, version: String) =
         Toast.makeText(this, getString(texto, version), Toast.LENGTH_LONG).show()
+
+    /* ---------- Barra de arriba ---------- */
+    private fun enRaiz() = ruta.isEmpty() || ruta == "/" || ruta == INICIO || ruta.startsWith("/you/") || ruta.startsWith(BUSCAR)
+
+    private fun pintarArriba() {
+        val buscando = ruta.startsWith(BUSCAR)
+        volver.visibility = if (enRaiz()) View.GONE else View.VISIBLE
+        buscador.visibility = if (buscando) View.VISIBLE else View.GONE
+        seccionActual.visibility = if (buscando) View.GONE else View.VISIBLE
+        seccionActual.text = when {
+            ruta.startsWith("/you/") -> getString(R.string.biblioteca)
+            enRaiz() -> getString(R.string.inicio)
+            else -> ""
+        }
+        for ((destino, seccion) in secciones) seccion.elegir(when (destino) {
+            INICIO -> ruta == INICIO || ruta == "/"
+            BUSCAR -> buscando
+            else -> ruta.startsWith("/you/")
+        })
+    }
+
+    private fun barraDeArriba() = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(dp(8), dp(4), dp(16), dp(4))
+        volver = boton(R.drawable.i_volver, R.string.volver) { Motor.sesion.goBack() }
+        seccionActual = texto(26f, Paleta.texto).apply { typeface = Typeface.DEFAULT_BOLD; setPadding(dp(8), 0, 0, 0) }
+        buscador = EditText(context).apply {
+            hint = getString(R.string.buscar_que)
+            textSize = 16f
+            setTextColor(Paleta.texto)
+            setHintTextColor(Paleta.suave)
+            inputType = InputType.TYPE_CLASS_TEXT
+            imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            background = Dibujo.redondo(Paleta.tarjeta, dp(24))
+            setPadding(dp(18), 0, dp(18), 0)
+            val lupa = getDrawable(R.drawable.i_buscar)!!.mutate().apply { setTint(Paleta.suave) }
+            setCompoundDrawablesRelativeWithIntrinsicBounds(lupa, null, null, null)
+            compoundDrawablePadding = dp(12)
+            setOnEditorActionListener { _, _, _ ->
+                val que = text.toString().trim()
+                if (que.isNotEmpty()) {
+                    Motor.ir("$BUSCAR/sounds?q=${Uri.encode(que)}")
+                    getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
+                    clearFocus()
+                }
+                true
+            }
+        }
+        addView(volver, LinearLayout.LayoutParams(dp(48), dp(48)))
+        addView(seccionActual, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        addView(buscador, LinearLayout.LayoutParams(0, dp(48), 1f))
+    }
+
+    private fun abrirBuscador() {
+        if (!ruta.startsWith(BUSCAR)) Motor.ir(BUSCAR)
+        ruta = BUSCAR
+        pintarArriba()
+        buscador.requestFocus()
+        buscador.selectAll()
+        getSystemService(InputMethodManager::class.java).showSoftInput(buscador, InputMethodManager.SHOW_IMPLICIT)
+    }
 
     /* ---------- Ventanas encima: inicio de sesión y otras webs ---------- */
     override fun alAbrirVentana(ventana: GeckoSession) {
@@ -172,21 +309,31 @@ class MainActivity : Activity(), Motor.Oyente {
 
     /* ---------- Dibujo de la pantalla ---------- */
     private fun montarPantalla() {
-        reproductor = Reproductor(this)
-        ajustes = Ajustes(this)
         @Suppress("DEPRECATION") // en los Android nuevos las barras ya son transparentes
         window.run { statusBarColor = Paleta.fondo; navigationBarColor = Paleta.fondo }
+        reproductor = Reproductor(this)
+        ajustes = Ajustes(this)
+        bienvenida = Bienvenida(this,
+            alEntrar = { entrandoHasta = System.currentTimeMillis() + 10_000; Motor.orden("entrar"); alCambiar(Motor.estado) },
+            alSeguirSinCuenta = { sinCuenta = true; alCambiar(Motor.estado) })
         web = GeckoView(this).apply { coverUntilFirstPaint(Paleta.fondo) }
+        arriba = barraDeArriba()
+        abajo = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fichaSonando = sonando()
+            addView(fichaSonando, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(10), dp(6), dp(10), dp(4)) })
+            addView(barraSecciones(), LinearLayout.LayoutParams(MATCH_PARENT, dp(64)))
+        }
+        portadaVentanita = ImageView(this).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setBackgroundColor(Paleta.fondo); visibility = View.GONE }
         val columna = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
+            addView(arriba, LinearLayout.LayoutParams(MATCH_PARENT, dp(60)))
             addView(web, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(tarjeta(), LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(12), dp(6), dp(12), dp(8)) })
+            addView(abajo)
         }
         raiz = FrameLayout(this).apply {
             setBackgroundColor(Paleta.fondo)
-            addView(columna, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            addView(reproductor, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-            addView(ajustes, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            for (capa in listOf(columna, reproductor, ajustes, bienvenida, portadaVentanita)) addView(capa, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
         ViewCompat.setOnApplyWindowInsetsListener(raiz) { vista, bordes ->
             val libre = bordes.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
@@ -196,94 +343,84 @@ class MainActivity : Activity(), Motor.Oyente {
         setContentView(raiz)
     }
 
-    private fun tarjeta() = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = Dibujo.redondo(Paleta.tarjeta, dp(30))
-        setPadding(dp(10), dp(8), dp(10), dp(8))
-        fichaSonando = sonando()
-        addView(fichaSonando)
-        addView(barraSecciones(), LinearLayout.LayoutParams(MATCH_PARENT, dp(48)))
-    }
-
+    /** Lo que suena, en pequeño. Se toca para abrirlo en grande y se desliza para cambiar de canción. */
     private fun sonando() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
+        background = Dibujo.pulsable(Paleta.tarjeta, dp(18))
+        clipToOutline = true
         portada = ImageView(context).apply {
             scaleType = ImageView.ScaleType.CENTER_CROP
             setBackgroundColor(Paleta.fondo)
             clipToOutline = true
             outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, dp(14).toFloat())
+                override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, dp(10).toFloat())
             }
         }
-        titulo = texto(16f, Paleta.texto).apply { typeface = android.graphics.Typeface.DEFAULT_BOLD }
+        titulo = texto(15f, Paleta.texto).apply { typeface = Typeface.DEFAULT_BOLD }
         artista = texto(13f, Paleta.suave)
         val letras = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(10), 0, dp(4), 0)
+            setPadding(dp(12), 0, dp(4), 0)
             addView(titulo)
             addView(artista)
         }
-        botonPlay = boton(R.drawable.i_play, R.string.reproducir) { Motor.orden("play") }.apply {
-            background = redondo(Paleta.acento, 18)
-            setColorFilter(Paleta.sobreAcento)
+        val ficha = LinearLayout(context).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            addView(portada, LinearLayout.LayoutParams(dp(44), dp(44)))
+            addView(letras, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         }
         botonGusta = boton(R.drawable.i_likes, R.string.me_gusta) { Motor.orden("gusta") }
+        botonPlay = boton(R.drawable.i_play, R.string.reproducir) { Motor.orden("play") }
         val fila = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setOnClickListener { reproductor.abrir() }
-            addView(portada, LinearLayout.LayoutParams(dp(50), dp(50)))
-            addView(letras, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-            addView(boton(R.drawable.i_anterior, R.string.anterior) { Motor.orden("anterior") }, LinearLayout.LayoutParams(dp(42), dp(48)))
-            addView(botonPlay, LinearLayout.LayoutParams(dp(50), dp(48)))
-            addView(boton(R.drawable.i_siguiente, R.string.siguiente) { Motor.orden("siguiente") }, LinearLayout.LayoutParams(dp(42), dp(48)))
-            addView(botonGusta, LinearLayout.LayoutParams(dp(42), dp(48)))
+            setPadding(dp(8), dp(8), dp(6), dp(6))
+            addView(ficha, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+            addView(botonGusta, LinearLayout.LayoutParams(dp(46), dp(46)))
+            addView(botonPlay, LinearLayout.LayoutParams(dp(46), dp(46)))
         }
-        progreso = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply { progressTintList = android.content.res.ColorStateList.valueOf(Paleta.acento) }
+        progreso = ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+            progressTintList = ColorStateList.valueOf(Paleta.acento)
+            progressDrawable = progressDrawable.mutate()
+        }
         addView(fila)
-        addView(progreso, LinearLayout.LayoutParams(MATCH_PARENT, dp(10)).apply { setMargins(dp(6), dp(4), dp(6), dp(2)) })
+        addView(progreso, LinearLayout.LayoutParams(MATCH_PARENT, dp(3)).apply { setMargins(dp(14), 0, dp(14), dp(2)) })
+        Deslizar(this, ficha, alTocar = { reproductor.abrir() })
     }
 
     private fun barraSecciones() = LinearLayout(this).apply {
-        gravity = Gravity.CENTER
-        val anadir = { seccion: Seccion -> addView(seccion, LinearLayout.LayoutParams(WRAP_CONTENT, dp(44)).apply { setMargins(dp(2), dp(2), dp(2), dp(2)) }) }
-        for ((destino, icono, nombre) in listOf(
-            Triple("/discover", R.drawable.i_inicio, R.string.inicio),
-            Triple("/you/likes", R.drawable.i_likes, R.string.likes),
-            Triple("/you/sets", R.drawable.i_listas, R.string.playlists)
-        )) anadir(Seccion(icono, nombre) { Motor.ir(destino) }.also { secciones[destino] = it })
+        val anadir = { seccion: Seccion -> addView(seccion, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f)) }
+        anadir(Seccion(R.drawable.i_inicio, R.string.inicio) { Motor.ir(INICIO) }.also { secciones[INICIO] = it })
+        anadir(Seccion(R.drawable.i_buscar, R.string.buscar) { abrirBuscador() }.also { secciones[BUSCAR] = it })
+        anadir(Seccion(R.drawable.i_biblioteca, R.string.biblioteca) { Motor.ir(BIBLIOTECA) }.also { secciones[BIBLIOTECA] = it })
         anadir(Seccion(R.drawable.i_opciones, R.string.opciones) { ajustes.abrir() })
     }
 
-    /** Un icono de la barra de abajo. La sección en la que estás lleva además su nombre. */
+    /** Un botón de la barra de abajo, con su nombre. La sección en la que estás va resaltada. */
     private inner class Seccion(icono: Int, nombre: Int, alPulsar: () -> Unit) : LinearLayout(this@MainActivity) {
-        private val dibujo = ImageView(context).apply { setImageResource(icono) }
-        private val letras = texto(14f, Paleta.sobreAcento).apply {
-            setText(nombre)
-            typeface = android.graphics.Typeface.DEFAULT_BOLD
-            setPadding(dp(8), 0, 0, 0)
-        }
+        private val dibujo = ImageView(context).apply { setImageResource(icono); scaleType = ImageView.ScaleType.CENTER }
+        private val letras = texto(12f, Paleta.suave).apply { setText(nombre); gravity = Gravity.CENTER }
 
         init {
+            orientation = VERTICAL
             gravity = Gravity.CENTER
-            setPadding(dp(22), 0, dp(22), 0)
             contentDescription = getString(nombre)
-            addView(dibujo, LayoutParams(dp(24), dp(24)))
-            addView(letras)
+            addView(dibujo, LayoutParams(dp(58), dp(30)))
+            addView(letras, LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = dp(3) })
             setOnClickListener { alPulsar() }
             elegir(false)
         }
 
         fun elegir(si: Boolean) {
-            background = redondo(if (si) Paleta.acento else 0, 22)
+            dibujo.background = Dibujo.redondo(if (si) Paleta.acento else 0, dp(15))
             dibujo.setColorFilter(if (si) Paleta.sobreAcento else Paleta.suave)
-            letras.visibility = if (si) View.VISIBLE else View.GONE
+            letras.setTextColor(if (si) Paleta.texto else Paleta.suave)
         }
     }
 
     private fun boton(icono: Int, nombre: Int, alPulsar: () -> Unit) = ImageButton(this).apply {
         setImageResource(icono)
         contentDescription = getString(nombre)
-        setBackgroundColor(0)
+        background = Dibujo.pulsable(0, dp(24))
         setColorFilter(Paleta.texto)
         setOnClickListener { alPulsar() }
     }
@@ -295,7 +432,9 @@ class MainActivity : Activity(), Motor.Oyente {
         ellipsize = TextUtils.TruncateAt.END
     }
 
-    private fun redondo(color: Int, radio: Int) = Dibujo.pulsable(color, dp(radio))
-
     private fun dp(medida: Int) = (medida * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        var sesionVista = false // ya se sabe si hay sesión: al rehacer la pantalla no vuelve la bienvenida
+    }
 }

@@ -39,6 +39,24 @@
     <string name="que_guion">Qué se quita y qué se queda</string>
     <string name="que_ublock">Bloqueador de anuncios, de la tienda de Mozilla</string>
     <string name="versiones">Versión</string>
-    <string name="que_actualizar">Toca para buscar novedades. El script y uBlock también se actualizan solos</string>
+    <string name="que_actualizar">uBlock Origin y el script también se actualizan solos</string>
     <string name="buscando">Buscando novedades…</string>
+    <string name="volver">Volver</string>
+    <string name="buscar">Buscar</string>
+    <string name="buscar_que">Canciones, artistas, playlists…</string>
+    <string name="biblioteca">Biblioteca</string>
+    <string name="entrar_titulo">Tu música, sin ruido</string>
+    <string name="entrar_detalle">Entra con tu cuenta para ver tus Me gusta y tus playlists</string>
+    <string name="entrar">Iniciar sesión</string>
+    <string name="sin_cuenta">Seguir sin cuenta</string>
+    <string name="sin_video">No he podido poner esta canción con YouTube: paso a la siguiente</string>
+    <string name="cuenta">Cuenta</string>
+    <string name="perfil">Tu perfil</string>
+    <string name="que_perfil">Tus canciones y playlists, como las ven los demás</string>
+    <string name="ajustes_cuenta">Ajustes de SoundCloud</string>
+    <string name="que_cuenta">Correo, avisos y privacidad</string>
+    <string name="actualizar">Actualizar todo</string>
+    <string name="al_dia">Todo está al día</string>
+    <string name="bajando">Descargando la versión %1$s…</string>
+    <string name="no_instalada">No se ha podido instalar</string>
 </resources>

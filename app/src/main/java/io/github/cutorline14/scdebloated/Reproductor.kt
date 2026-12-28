@@ -9,7 +9,6 @@ import android.graphics.Outline
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -44,7 +43,12 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
         isClickable = true
         setPadding(dp(20), dp(8), dp(20), dp(16))
         teñir(null)
-        cerrarDeslizando(this)
+        // A los lados cambia de canción; hacia abajo se cierra
+        Deslizar(this, portada, alBajar = { cuanto, soltado ->
+            if (!soltado) translationY = cuanto
+            else if (cuanto > dp(120)) cerrar()
+            else animate().translationY(0f).setDuration(150).start()
+        })
 
         val arriba = LinearLayout(pantalla).apply {
             gravity = Gravity.CENTER_VERTICAL
@@ -83,8 +87,8 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
             boton(R.drawable.i_anterior, R.string.anterior) { Motor.orden("anterior") }.apply { background = redondo(Paleta.VELO, 28) },
             play,
             boton(R.drawable.i_siguiente, R.string.siguiente) { Motor.orden("siguiente") }.apply { background = redondo(Paleta.VELO, 28) })
-        val extras = fila(60, aleatorio, repetir, gusta, boton(R.drawable.i_listas, R.string.cola) { cerrar(); Motor.orden("cola") })
-            .apply { background = redondo(Paleta.VELO, 28) }
+        val extras = fila(48, aleatorio, repetir, gusta, boton(R.drawable.i_listas, R.string.cola) { cerrar(); Motor.orden("cola") })
+            .apply { background = redondo(Paleta.VELO, 28); setPadding(dp(6), dp(6), dp(6), dp(6)) }
 
         addView(arriba)
         addView(hueco, LayoutParams(MATCH_PARENT, 0, 1f).apply { setMargins(dp(4), dp(12), dp(4), dp(20)) })
@@ -124,7 +128,8 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
         encender(aleatorio, estado.optBoolean("aleatorio"))
         repetir.setImageResource(if (estado.optString("repetir") == "una") R.drawable.i_repetir_una else R.drawable.i_repetir)
         encender(repetir, estado.optString("repetir").isNotEmpty())
-        encender(gusta, estado.optString("gusta") == "si")
+        gusta.background = Dibujo.pulsable(0, dp(22))
+        gusta.setColorFilter(if (estado.optString("gusta") == "si") Paleta.acento else Paleta.texto)
         gusta.isEnabled = estado.optString("gusta").isNotEmpty()
         gusta.alpha = if (gusta.isEnabled) 1f else .3f // las de YouTube no se marcan desde aquí
     }
@@ -144,20 +149,6 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
             Color.HSVToColor(hsv)
         } ?: Paleta.tarjeta
         background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(tono, Paleta.fondo))
-    }
-
-    @SuppressLint("ClickableViewAccessibility") // para quien no puede deslizar está el botón de minimizar
-    private fun cerrarDeslizando(vista: View) {
-        var desde = 0f
-        vista.setOnTouchListener { _, toque ->
-            when (toque.action) {
-                MotionEvent.ACTION_DOWN -> desde = toque.rawY
-                MotionEvent.ACTION_MOVE -> translationY = (toque.rawY - desde).coerceAtLeast(0f)
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL ->
-                    if (toque.rawY - desde > dp(120)) cerrar() else animate().translationY(0f).setDuration(150).start()
-            }
-            true
-        }
     }
 
     /* ---------- Piezas ---------- */
@@ -181,7 +172,11 @@ class Reproductor(private val pantalla: Activity) : LinearLayout(pantalla) {
         setOnClickListener { alPulsar() }
     }
 
-    private fun encender(boton: ImageButton, si: Boolean) = boton.setColorFilter(if (si) Paleta.acento else Paleta.texto)
+    /** Encendido se ve de lejos: el botón entero toma el color de acento. */
+    private fun encender(boton: ImageButton, si: Boolean) {
+        boton.background = Dibujo.pulsable(if (si) Paleta.acento else 0, dp(22))
+        boton.setColorFilter(if (si) Paleta.sobreAcento else Paleta.texto)
+    }
 
     private fun texto(tamano: Float, color: Int) = TextView(pantalla).apply {
         textSize = tamano

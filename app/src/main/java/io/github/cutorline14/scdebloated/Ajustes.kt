@@ -51,7 +51,7 @@ class Ajustes(private val pantalla: Activity) : LinearLayout(pantalla) {
 
     private fun rellenar() {
         contenido.removeAllViews()
-        val app = pantalla.packageManager.getPackageInfo(pantalla.packageName, 0).versionName
+        val app = Actualizador.instalada(pantalla)
 
         titulo(R.string.color)
         contenido.addView(tarjeta().apply {
@@ -65,13 +65,40 @@ class Ajustes(private val pantalla: Activity) : LinearLayout(pantalla) {
             addView(entrada("uBlock Origin", Motor.ublock?.metaData?.version ?: pantalla.getString(R.string.instalando), R.string.que_ublock) { cerrar(); Motor.abrirUblock() })
         })
 
+        val perfil = Motor.estado.optString("perfil")
+        if (perfil.isNotEmpty()) {
+            titulo(R.string.cuenta)
+            contenido.addView(tarjeta().apply {
+                addView(entrada(pantalla.getString(R.string.perfil), "", R.string.que_perfil) { cerrar(); Motor.ir(perfil) })
+                addView(entrada(pantalla.getString(R.string.ajustes_cuenta), "", R.string.que_cuenta) { cerrar(); Motor.ir("/settings") })
+            })
+        }
+
         titulo(R.string.versiones)
         contenido.addView(tarjeta().apply {
-            addView(entrada(pantalla.getString(R.string.app), app ?: "", R.string.que_actualizar) {
-                Motor.buscarActualizaciones()
-                Toast.makeText(pantalla, R.string.buscando, Toast.LENGTH_SHORT).show()
-            })
+            addView(entrada(pantalla.getString(R.string.app), app, R.string.que_actualizar) { actualizar() })
+            addView(texto(pantalla.getString(R.string.actualizar), 16f, Paleta.sobreAcento, true).apply {
+                gravity = Gravity.CENTER
+                background = Dibujo.pulsable(Paleta.acento, dp(24))
+                setOnClickListener { actualizar() }
+            }, LayoutParams(MATCH_PARENT, dp(48)).apply { setMargins(dp(8), dp(4), dp(8), dp(8)) })
         })
+    }
+
+    /** Revisa las tres cosas: uBlock Origin y el script se ponen solos; la app la instala Android si aceptas. */
+    private fun actualizar() {
+        val decir = { que: Int -> Toast.makeText(pantalla, que, Toast.LENGTH_LONG).show() }
+        decir(R.string.buscando)
+        Motor.buscarActualizaciones {
+            Actualizador.buscar(pantalla) { nueva ->
+                if (visibility == VISIBLE) rellenar()
+                if (nueva == null) decir(R.string.al_dia)
+                else {
+                    Toast.makeText(pantalla, pantalla.getString(R.string.bajando, nueva.version), Toast.LENGTH_LONG).show()
+                    Actualizador.instalar(pantalla, nueva) { decir(R.string.no_instalada) }
+                }
+            }
+        }
     }
 
     /* ---------- Colores ---------- */

@@ -39,6 +39,24 @@
     <string name="que_guion">What is hidden and what stays</string>
     <string name="que_ublock">Ad blocker, from Mozilla</string>
     <string name="versiones">Version</string>
-    <string name="que_actualizar">Tap to look for updates. They are also installed on their own</string>
+    <string name="que_actualizar">uBlock Origin and the script also update on their own</string>
     <string name="buscando">Looking for updates…</string>
+    <string name="volver">Back</string>
+    <string name="buscar">Search</string>
+    <string name="buscar_que">Songs, artists, playlists…</string>
+    <string name="biblioteca">Library</string>
+    <string name="entrar_titulo">Your music, without the noise</string>
+    <string name="entrar_detalle">Sign in to see your likes and playlists</string>
+    <string name="entrar">Sign in</string>
+    <string name="sin_cuenta">Continue without an account</string>
+    <string name="sin_video">This song could not be played with YouTube: skipping to the next one</string>
+    <string name="cuenta">Account</string>
+    <string name="perfil">Your profile</string>
+    <string name="que_perfil">Your songs and playlists, as others see them</string>
+    <string name="ajustes_cuenta">SoundCloud settings</string>
+    <string name="que_cuenta">Email, notifications and privacy</string>
+    <string name="actualizar">Update everything</string>
+    <string name="al_dia">Everything is up to date</string>
+    <string name="bajando">Downloading version %1$s…</string>
+    <string name="no_instalada">It could not be installed</string>
 </resources>

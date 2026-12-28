@@ -1,10 +1,10 @@
-Instala **SC-Debloated-0.2.0.apk** encima de la anterior: no se pierde la sesión.
+Instala **SC-Debloated-0.3.0.apk** encima de la anterior: no se pierde la sesión.
 
-- **Notificación con controles:** canción, artista y portada, también en la pantalla de bloqueo, con los auriculares y con la app fuera de la pantalla.
-- **Pantalla de canción:** toca la tarjeta de abajo para verla en grande, con barra de tiempo, aleatorio, repetir y A continuación.
-- **uBlock Origin:** el oficial de Mozilla. Se instala solo la primera vez.
-- **Actualizaciones automáticas** de uBlock Origin y del script, al abrir la app y cada seis horas.
-- **Android Auto:** controles y Me gusta. Hay que permitir las apps de orígenes desconocidos en sus ajustes de desarrollador.
-- La opción de ocultar el reproductor flotante de YouTube vuelve a funcionar.
-- **Colores:** normal, monocromático, rojo, púrpura, rosa, azul, turquesa, verde, amarillo, los del móvil (Android 12 o posterior) o el que elijas. También tiñen la web.
-- Ajustes y diseño nuevos, e icono nuevo.
+- **Las Go+ ya no se saltan:** SoundCloud solo cargaba el principio de las listas; ahora se cargan enteras, hasta 500 canciones.
+- **YouTube más fiable:** si un vídeo no arranca, insiste, y si no hay manera, avisa y pasa a la siguiente.
+- **Al salir de la app con una de YouTube** sigue en una ventanita. Si apagas la pantalla, se queda en pausa y continúa al volver, en vez de cambiar de canción.
+- **Diseño de app de Android:** barra propia con volver y buscador, secciones con nombre y listas más limpias.
+- **La primera vez** solo se ve la bienvenida y el inicio de sesión.
+- **Desliza a los lados** la canción para cambiarla.
+- Aleatorio y repetir se ven encendidos.
+- Botón **Actualizar todo** en Opciones.

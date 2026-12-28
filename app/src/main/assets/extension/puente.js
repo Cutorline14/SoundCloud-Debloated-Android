@@ -35,6 +35,8 @@
     };
     const textoDe = (el) => el?.title || el?.lastElementChild?.textContent.trim() || el?.textContent.trim() || "";
 
+    const ENTRAR = ".header .loginButton, .header__loginMenu, .header .signupButton";
+
     function estado() {
       const ficha = pieza(".playControls__soundBadge"), linea = pieza(".playControls__timeline");
       const portada = ficha && uno(".playbackSoundBadge__avatar span", ficha)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
@@ -51,6 +53,9 @@
         gusta: gusta ? (gusta.classList.contains("sc-button-selected") ? "si" : "no") : "",
         tiempo: linea ? segundos(uno(".playbackTimeline__timePassed", linea)) : 0,
         duracion: linea ? segundos(uno(".playbackTimeline__duration", linea)) : 0,
+        sesion: uno(".header__userNavUsernameButton") ? "si" : uno(ENTRAR) ? "no" : "",
+        entrando: !!uno(".webAuthContainerWrapper:not(.hidden)"),
+        perfil: uno(".header__userNavUsernameButton")?.getAttribute("href") || "",
         ruta: location.pathname,
         panel: !!uno("#sl-panel[open]")
       };
@@ -61,6 +66,8 @@
       if (texto !== ultimo) app.postMessage(ahora);
       ultimo = texto;
     }, 500);
+
+    document.addEventListener("sl-app-avisa", ({ detail }) => browser.runtime.sendMessage({ tipo: "aviso", texto: detail }));
 
     /* Botones de la app */
     // SoundCloud abre los enlaces de su web sin recargar, así la música no se corta
@@ -81,7 +88,25 @@
     }
     const pulsar = {
       play: () => pieza(".playControls__play")?.click(),
-      siguiente: () => pieza(".playControls__next")?.click(),
+      siguiente() {
+        const antes = estado();
+        pieza(".playControls__next")?.click();
+        // Alguna vez SoundCloud no hace caso al primer toque: si sigue la misma, se repite una vez
+        setTimeout(() => {
+          const ahora = estado();
+          if (!antes.youtube && !ahora.youtube && ahora.titulo === antes.titulo && ahora.tiempo > antes.tiempo) pieza(".playControls__next")?.click();
+        }, 2000);
+      },
+      // Al deslizar se quiere la de antes, no empezar esta de nuevo
+      "anterior-ya"() {
+        document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "saltar:0" }));
+        setTimeout(() => pieza(".playControls__prev")?.click(), 200);
+      },
+      entrar() {
+        const boton = uno(".header .loginButton") || uno(".header__loginMenu a, .header__loginMenu button");
+        if (boton) boton.click();
+        else ir("/signin");
+      },
       anterior: () => pieza(".playControls__prev")?.click(),
       gusta: () => uno(".playbackSoundBadge__like", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
       cancion: () => uno(".playbackSoundBadge__titleLink", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
@@ -91,7 +116,12 @@
       "cerrar-cola": () => uno(".playControls.m-queueVisible .queue__hide")?.click(),
       "cerrar-panel": () => uno("#sl-panel")?.close()
     };
+    let fondo = false; // la app está fuera de la pantalla
     app.onMessage.addListener(({ orden, ruta, parte }) => {
+      if (orden === "fondo" || orden === "frente") fondo = orden === "fondo";
+      const youtube = !!uno(".playControls.sl-con-yt");
+      if (youtube && fondo && ["play", "siguiente"].includes(orden)) orden = "normal";
+      if (youtube && orden === "play") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "tocada" }));
       if (orden === "ir") ir(ruta);
       else if (orden === "poner") poner(ruta);
       else if (orden === "colores") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "colores:" + ruta }));

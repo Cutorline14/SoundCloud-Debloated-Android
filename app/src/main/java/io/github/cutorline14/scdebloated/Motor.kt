@@ -112,7 +112,8 @@ object Motor {
     }
 
     /** Cuando lo pides tú. Lo nuevo entra solo. */
-    fun buscarActualizaciones() { cuidarUblock(); orden("buscar-guion") }
+    fun buscarActualizaciones(alAcabar: () -> Unit) { alRevisar = alAcabar; cuidarUblock(); orden("buscar-guion") }
+    private var alRevisar: (() -> Unit)? = null
 
     /** Pasa a la web los colores elegidos. */
     fun pintarWeb() = orden("colores", Paleta.paraLaWeb())
@@ -219,6 +220,8 @@ object Motor {
                 estrenarGuion()
             }
             "registro" -> if (EN_EMULADOR) Log.i("SCD", mensaje.optString("texto"))
+            "aviso" -> if (mensaje.optString("texto") == "sin-video") oyente?.alAvisar(R.string.sin_video, "")
+            "guion-revisado" -> { alRevisar?.invoke(); alRevisar = null }
             "guion-nuevo" -> { guionPendiente = true; oyente?.alAvisar(R.string.guion_nuevo, version); estrenarGuion() }
             "guion-fallo" -> {
                 Log.e("SCD", "El script $version no ha arrancado")
