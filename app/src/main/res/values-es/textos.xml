@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reproducir">Reproducir</string>
+    <string name="pausar">Pausar</string>
+    <string name="siguiente">Siguiente</string>
+    <string name="anterior">Anterior</string>
+    <string name="me_gusta">Me gusta</string>
+    <string name="inicio">Inicio</string>
+    <string name="likes">Me gusta</string>
+    <string name="playlists">Playlists</string>
+    <string name="opciones">Opciones</string>
+    <string name="cerrar">Cerrar</string>
+    <string name="guion_nuevo">Script %1$s descargado: se estrena la próxima vez que abras la app</string>
+    <string name="guion_fallo">El script %1$s no ha arrancado. Cierra la app y vuelve a abrirla</string>
+</resources>

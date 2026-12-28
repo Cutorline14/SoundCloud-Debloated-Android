@@ -1,0 +1,79 @@
+"use strict";
+// Parte de la extensión que siempre está en marcha: carga el script, hace sus peticiones y habla con la app.
+
+const DIRECCION = "https://raw.githubusercontent.com/Cutorline14/SoundCloud-Debloated/main/soundcloud-debloated.user.js";
+const CABECERA = /^\/\/ ==UserScript==[\s\S]*?^\/\/ @name\s+SoundCloud Debloated\s*$[\s\S]*?^\/\/ ==\/UserScript==/m;
+// El script solo puede pedir cosas a estas dos direcciones
+const PERMITIDAS = ["https://www.youtube.com", "https://sponsor.ajay.app"];
+
+const app = browser.runtime.connectNative("browser");
+const avisar = (tipo, datos) => app.postMessage({ tipo, ...datos });
+let pagina = null; // la página principal de SoundCloud
+
+/* ---------- El script ---------- */
+const versionDe = (texto) => texto?.match(/^\/\/ @version\s+([\d.]+)/m)?.[1] || "0";
+const masNueva = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
+const leer = async (archivo) => (await fetch(browser.runtime.getURL(archivo))).text();
+
+async function empezar() {
+  const [propio, entorno, aspecto, { descargado, descartada }] = await Promise.all(
+    [leer("guion.user.js"), leer("entorno.js"), leer("movil.css"), browser.storage.local.get(["descargado", "descartada"])]);
+  // El descargado solo se usa si es más nuevo que el que trae la app
+  const usar = masNueva(versionDe(descargado), versionDe(propio)) ? descargado : propio;
+  const codigo = `(() => {\nconst ASPECTO = ${JSON.stringify(aspecto)}, VERSION = ${JSON.stringify(versionDe(usar))};\n${entorno}\n${usar}\n})();`;
+  await browser.contentScripts.register({
+    matches: ["https://soundcloud.com/*"], allFrames: true, runAt: "document_start",
+    js: [{ code: `globalThis.codigoDelGuion = ${JSON.stringify(codigo)};` }, { file: "/puente.js" }]
+  });
+  avisar("listo", { version: versionDe(usar) });
+  buscarNuevo(versionDe(usar), descartada);
+}
+
+// La versión nueva se guarda y se estrena la próxima vez que se abra la app
+async function buscarNuevo(actual, descartada) {
+  try {
+    const respuesta = await fetch(DIRECCION, { cache: "no-cache", credentials: "omit" });
+    const texto = await respuesta.text(), version = versionDe(texto);
+    if (!respuesta.ok || respuesta.url !== DIRECCION || !CABECERA.test(texto) || !texto.trimEnd().endsWith("})();")) return;
+    if (!masNueva(version, actual) || version === descartada) return;
+    await browser.storage.local.set({ descargado: texto });
+    avisar("guion-nuevo", { version });
+  } catch { /* sin conexión: se sigue con el que hay */ }
+}
+
+// Un script descargado que no arranca se tira y se vuelve al de la app
+async function descartar(version) {
+  const { descargado } = await browser.storage.local.get("descargado");
+  if (versionDe(descargado) !== version) return avisar("guion-fallo", { version, recargar: false });
+  await browser.storage.local.remove("descargado");
+  await browser.storage.local.set({ descartada: version });
+  avisar("guion-fallo", { version, recargar: true });
+}
+
+/* ---------- Peticiones del script ---------- */
+async function pedir({ url, timeout = 15000 }) {
+  if (!PERMITIDAS.includes(new URL(url).origin)) throw new Error("Dirección no permitida");
+  const traer = () => fetch(url, { signal: AbortSignal.timeout(timeout) });
+  let respuesta = await traer();
+  // En Europa YouTube pregunta antes por las cookies: se contesta «Rechazar todo» y se repite
+  if (new URL(respuesta.url).hostname === "consent.youtube.com") {
+    await browser.cookies.set({ url: "https://www.youtube.com/", domain: ".youtube.com", name: "SOCS", value: "CAI", secure: true, expirationDate: Date.now() / 1000 + 180 * 86400 });
+    respuesta = await traer();
+  }
+  return { status: respuesta.status, responseText: await respuesta.text() };
+}
+
+browser.runtime.onMessage.addListener((mensaje) => {
+  if (mensaje.tipo === "pedir") return pedir(mensaje).catch((error) => ({ error: String(error) }));
+  if (mensaje.tipo === "guion-fallo") descartar(mensaje.version);
+});
+
+/* ---------- Entre la página y la app ---------- */
+browser.runtime.onConnect.addListener((puerto) => {
+  pagina = puerto;
+  puerto.onMessage.addListener((estado) => avisar("estado", { estado }));
+  puerto.onDisconnect.addListener(() => { if (pagina === puerto) pagina = null; });
+});
+app.onMessage.addListener((orden) => pagina?.postMessage(orden));
+
+empezar().catch((error) => avisar("error", { error: String(error) }));

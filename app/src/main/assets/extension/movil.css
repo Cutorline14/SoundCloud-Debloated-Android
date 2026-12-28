@@ -1,0 +1,79 @@
+/* La web de ordenador, recolocada para la pantalla del móvil. Solo se usa en la app. */
+
+/* Todo a lo ancho y en una sola columna */
+:root, :root body { overflow-x: hidden !important; }
+:root :is(.l-container, #content, .l-fluid-fixed, .l-main, .l-content, .header__inner) { width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; }
+:root #content > .l-container { padding: 0 !important; }
+:root .l-main { margin: 0 !important; padding: 0 16px 24px !important; float: none !important; border: 0 !important; }
+:root .l-sidebar-right { display: none !important; }
+
+/* Cabecera: solo el buscador y tu icono. Inicio, Likes y Playlists están en la barra de la app */
+:root .header__inner { display: flex !important; align-items: center; gap: 8px; padding: 0 12px !important; }
+:root .header:has(.header__userNavUsernameButton) .header__left,
+:root .header:has(.header__userNavUsernameButton) .header__right > :not(.header__userNav),
+:root .header__userNav > :not(:has(.header__userNavUsernameButton), .header__userNavUsernameButton) { display: none !important; }
+:root .header__middle { flex: 1; min-width: 0; margin: 0 !important; width: auto !important; }
+:root :is(.header__search, .headerSearch) { margin: 0 !important; padding-left: 0 !important; width: 100% !important; box-sizing: border-box; }
+
+/* La barra de SoundCloud sigue ahí porque la app la usa, pero fuera de la vista: se ve la de la app */
+:root .playControls { transform: translateY(100%) !important; }
+
+/* Reproductor de YouTube: siempre a la vista, sin nada encima y con sus botones al alcance */
+:root:root:root:root #sl-youtube { display: block !important; bottom: 8px; left: auto !important; right: 8px; }
+:root #sl-youtube .sl-tapa { display: none !important; }
+:root #sl-youtube.sl-limpio iframe { pointer-events: auto; }
+:root:root #sl-youtube.sl-limpio:not(:hover, :focus-within) { background: #303030; }
+:root:root #sl-youtube.sl-limpio:not(:hover, :focus-within) .sl-cabecera { opacity: 1; }
+
+/* Biblioteca, de dos en dos */
+:root :is(.collectionNav, .collection__nav) { padding-left: 16px !important; }
+:root :is(.collectionSection__subHeading, .collectionSection__text) { display: none !important; }
+:root .badgeList__item { width: 50% !important; margin: 0 0 20px !important; padding: 0 6px !important; box-sizing: border-box; }
+:root .badgeList__item :is(.playableTile, .playableTile__artwork) { width: 100% !important; margin-bottom: 0 !important; }
+:root .badgeList__item .playableTile__artwork { height: auto !important; aspect-ratio: 1; padding: 0 !important; }
+:root .badgeList__item .playableTile__artwork :is(.playableTile__artworkLink, .playableTile__image, .image, .sc-artwork) { display: block; width: 100% !important; height: 100% !important; }
+/* Sin ratón, el play de las portadas está siempre a la vista, más pequeño y en la esquina */
+:root .playableTile__playButton { opacity: 1 !important; visibility: visible !important; left: auto !important; top: auto !important; right: 6px !important; bottom: 6px !important; margin: 0 !important; transform: scale(.65); transform-origin: 100% 100%; }
+
+/* Buscar */
+:root :is(.l-fixed-top, .l-fixed-left) { position: static !important; width: 100% !important; box-sizing: border-box; }
+:root .searchTitle { width: 100% !important; box-sizing: border-box; padding: 8px 0 !important; }
+:root .searchTitle__text { font-size: 18px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root :is(.searchOptions, .searchOptions__scrollable) { position: static !important; height: auto !important; width: 100% !important; overflow: visible !important; }
+:root .searchOptions__navigation { display: flex !important; overflow-x: auto; margin: 0 !important; scrollbar-width: none; }
+:root .searchOptions__navigationItem { flex: none; width: auto !important; padding: 8px 12px !important; white-space: nowrap; }
+:root .searchOptions__container > :not(.searchOptions__navigation) { display: none !important; }
+
+/* Tarjetas de canciones */
+:root .sound__artwork, :root .sound__artwork :is(.image, .sc-artwork) { width: 88px !important; height: 88px !important; }
+:root .sound__content { min-width: 0; }
+:root :is(.sound__header, .sound__waveform) { padding-left: 4px !important; padding-right: 0 !important; }
+:root .soundTitle__usernameTitleContainer { min-width: 0; overflow: hidden; }
+:root .soundTitle__additionalContainer :is(.soundTitle__uploadTime, .soundTitle__tagContainer) { display: none !important; }
+:root :is(.commentForm, .sound__footerRight) { display: none !important; }
+
+/* Playlist */
+:root .fullHero { margin: 0 !important; height: auto !important; }
+:root .fullHero__foreground { display: flex !important; flex-wrap: wrap; gap: 12px; position: relative !important; width: 100% !important; height: auto !important; padding: 16px !important; box-sizing: border-box; }
+:root .fullHero__foreground > * { position: static !important; }
+:root .fullHero__artwork { order: -1; display: flex; justify-content: center; width: 100% !important; height: auto !important; margin: 0 !important; }
+:root .fullHero__artwork :is(.listenArtworkWrapper, .listenArtworkWrapper__artwork, .editImage, .editImage__select, .editImage__Overlay, .image, .sc-artwork) { width: 220px !important; height: 220px !important; }
+:root .fullHero__title { flex: 1 1 100%; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+:root :is(.fullHero__info, .fullHero__tracksSummary, .autoTagger, .imageChooser) { display: none !important; }
+:root .fullHero__playerArea { width: 100% !important; margin: 0 !important; }
+:root .l-listen-wrapper { width: 100% !important; margin: 0 !important; padding: 0 12px !important; box-sizing: border-box; }
+:root :is(.l-about-main, .l-about-rows, .l-about-row, .l-about-top, .l-about-right) { width: 100% !important; margin: 0 !important; padding: 0 !important; float: none !important; border: 0 !important; box-sizing: border-box; }
+:root .l-about-row { display: block !important; }
+:root .l-about-left { display: none !important; }
+
+/* Perfiles */
+:root .profileHeaderInfo__avatar, :root .profileHeaderInfo__avatar .image { width: 110px !important; height: 110px !important; }
+:root .profileHeader, :root .profileHeaderBackground__visual { height: 170px !important; }
+:root .userInfoBar { display: block !important; height: auto !important; }
+:root .userInfoBar :is(.userInfoBar__tabs, .userInfoBar__buttons) { float: none !important; position: static !important; width: 100% !important; }
+:root .profileTabs { display: flex !important; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+:root .dropbar { display: none !important; }
+
+/* Panel de opciones: letras y casillas para el dedo */
+:root #sl-panel { width: calc(100vw - 32px); max-width: 420px; }
+:root #sl-panel label { padding: 11px 16px; }
