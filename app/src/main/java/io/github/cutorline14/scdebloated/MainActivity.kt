@@ -77,6 +77,7 @@ class MainActivity : Activity(), Motor.Oyente {
     override fun onBackPressed() {
         when {
             ventanas.isNotEmpty() -> alCerrarVentana(ventanas.last().sesion)
+            Motor.estado.optBoolean("panel") -> Motor.orden("cerrar-panel")
             Motor.puedeVolver -> Motor.sesion.goBack()
             else -> moveTaskToBack(true) // sin cerrar, para que la música siga
         }

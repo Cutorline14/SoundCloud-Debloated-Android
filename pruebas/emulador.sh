@@ -12,8 +12,8 @@ estado(){ echo "ESTADO $1: $(adb logcat -d -s SCD:I | grep Estado | tail -1 | cu
 adb logcat -G 8M
 adb install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
 adb shell am start -W -n $P/.MainActivity
-sleep 45; foto inicio; estado inicio
-pulsar "Options"; sleep 3; foto opciones; adb shell input keyevent 111; sleep 1
+sleep 40; estado inicio
+pulsar "Options"; sleep 3; estado "panel abierto"; adb shell input keyevent BACK; sleep 2; estado "panel cerrado con atrás"
 abrir "https://soundcloud.com/boywithuke/toxic"
 sleep 15; adb shell input tap 129 978   # el play grande de la web
 sleep 12; foto suena; estado suena; sleep 5; estado "suena 5 s después"
@@ -21,7 +21,10 @@ pulsar "Pause"; sleep 3; estado pausa; pulsar "Play"; sleep 4; estado "otra vez"
 adb shell input keyevent HOME; sleep 15; estado "15 s fuera de la app"
 adb shell am start -n $P/.MainActivity >/dev/null; sleep 3
 abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"
-sleep 6; foto buscar6; sleep 20; foto buscar26; estado buscar
-adb shell input tap 900 145; sleep 12; foto entrar
+sleep 20; adb shell input tap 396 1266   # la segunda: Go+ con YouTube
+sleep 15; foto go; estado go; sleep 6; estado "go 6 s después"
+adb shell input keyevent HOME; sleep 6; estado "go fuera de la app"; sleep 8; estado "14 s fuera"
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 4; foto vuelta; estado vuelta
+adb shell input tap 885 190; sleep 15; foto entrar
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL|MediaDrm' | grep -v Estado | tail -40
 exit 0

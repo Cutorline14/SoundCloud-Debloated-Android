@@ -43,7 +43,8 @@
         gusta: gusta ? (gusta.classList.contains("sc-button-selected") ? "si" : "no") : "",
         tiempo: linea ? segundos(uno(".playbackTimeline__timePassed", linea)) : 0,
         duracion: linea ? segundos(uno(".playbackTimeline__duration", linea)) : 0,
-        ruta: location.pathname
+        ruta: location.pathname,
+        panel: !!uno("#sl-panel[open]")
       };
     }
     let ultimo = "";
@@ -68,7 +69,8 @@
       siguiente: () => pieza(".playControls__next")?.click(),
       anterior: () => pieza(".playControls__prev")?.click(),
       gusta: () => uno(".playbackSoundBadge__like", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
-      cancion: () => uno(".playbackSoundBadge__titleLink", pieza(".playControls__soundBadge") || document.createElement("i"))?.click()
+      cancion: () => uno(".playbackSoundBadge__titleLink", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
+      "cerrar-panel": () => uno("#sl-panel")?.close()
     };
     app.onMessage.addListener(({ orden, ruta }) => {
       if (orden === "ir") ir(ruta);
