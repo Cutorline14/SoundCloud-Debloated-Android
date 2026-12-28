@@ -13,7 +13,7 @@ adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 26; foto bienvenida; adb shell input tap 270 743; sleep 14; foto entrar; adb shell input tap 501 248; sleep 1; adb shell input tap 501 149; sleep 3; foto cargando
 adb shell input tap 270 822; sleep 3; foto inicio
 sleep 4
-abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"; sleep 16; adb shell input tap 215 630; sleep 6; estado "Go+"; sleep 40; foto resultados; estado "Go+ sin vídeo: pasa de canción"
+abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"; sleep 16; adb shell input tap 215 960; sleep 50; foto resultados; estado "suena"
 adb shell input tap 150 1005; sleep 3; adb shell input tap 85 1090; sleep 2; adb shell input tap 200 1090; sleep 2; foto grande; estado "aleatorio y repetir pulsados"
 adb shell input tap 85 1090; sleep 1; adb shell input tap 200 1090; sleep 1; adb shell input tap 200 1090; sleep 1; estado "los dos apagados"
 adb shell input swipe 430 450 80 450 200; sleep 12; foto suena; estado "tras deslizar la portada"
