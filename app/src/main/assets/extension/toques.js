@@ -39,6 +39,8 @@ if (EN_LA_PRINCIPAL) {
     const deLista = target.closest(".addToPlaylistItem");
     if (deLista && !target.closest("button")) { parar(e); return buscar(".addToPlaylistButton", deLista)?.click(); }
     const caja = target.closest(CAJA), cancion = caja && cancionDe(caja);
+    // En las playlists, tocar el nombre del autor también abre la playlist
+    if (caja && !cancion && target.closest(AUTOR) && buscar(TITULO, caja)) { parar(e); return buscar(TITULO, caja).click(); }
     if (!cancion) return;
     if (target.closest(".sc-button-more")) { parar(e); return abrirMenu(caja, cancion); }
     if (target.closest("button, input, textarea, .sc-button-play, .waveform")) return;
