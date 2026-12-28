@@ -16,11 +16,10 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; foto bienvenida; toca 270 822 6; foto inicio
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto buscar
-toca 200 304 10; estado "tras tocar el título"; foto suena
-abrir "https://soundcloud.com/search/sets?q=grandes%20exitos%20rock"; sleep 9; toca 200 425 10; foto playlist
-adb shell input swipe 270 900 270 400 400; sleep 3; foto filas; toca 200 600 10; estado "tras tocar en la playlist"; foto fila
-atras 5; estado "atrás desde la playlist"
-abrir "https://soundcloud.com/nino-bravo-official/un-beso-y-una-flor-1"; sleep 9; foto cancion
-toca 472 1080 2; toca 150 665 16; foto idioma; estado "tras cambiar de idioma"; atras 3; foto trasidioma; atras 5; estado "atrás"; atras 5; estado "atrás otra vez"; atras 3; delante "al final"
+toca 200 420 2; estado "Go+ recién tocada, sin ficha"; foto primera
+toca 200 304 12; estado "normal"; toca 200 1005 3; toca 270 853 4; estado "tras adelantar a la mitad"; foto mitad; atras 2
+toca 337 1080 0; toca 202 1080 0; toca 67 1080 4; estado "biblioteca, buscar e inicio seguidos"; foto rapido
+toca 202 1080 0.1; sleep 0.5; foto buscar1; sleep 3; foto buscar2
+toca 67 1080 4; foto fin; estado "fin"
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0
