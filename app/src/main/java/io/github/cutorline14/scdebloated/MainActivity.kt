@@ -47,6 +47,7 @@ private const val BIBLIOTECA = "/you/likes"
 class MainActivity : Activity(), Motor.Oyente {
     private lateinit var raiz: FrameLayout
     private lateinit var web: GeckoView
+    private lateinit var espera: View // tapa la web mientras se cambia de sección
     private lateinit var arriba: View
     private lateinit var abajo: View
     private lateinit var reproductor: Reproductor
@@ -143,7 +144,8 @@ class MainActivity : Activity(), Motor.Oyente {
     override fun alCambiar(estado: JSONObject) {
         // Lo que has pedido manda hasta que la web llega: así no se mezclan dos secciones si tocas rápido
         ruta = estado.optString("ruta")
-        if (ruta == destino || SystemClock.elapsedRealtime() > destinoHasta) destino = "" else if (destino.isNotEmpty()) ruta = destino
+        if ((ruta == destino && estado.optBoolean("pintada")) || SystemClock.elapsedRealtime() > destinoHasta) destino = "" else if (destino.isNotEmpty()) ruta = destino
+        espera.visibility = if (destino.isEmpty()) View.GONE else View.VISIBLE
         revisarSesion(estado)
         // Si cambias el idioma en la propia web, la app te sigue
         val idioma = estado.optString("idioma")
@@ -288,6 +290,8 @@ class MainActivity : Activity(), Motor.Oyente {
         }
         destino = cual
         destinoHasta = SystemClock.elapsedRealtime() + 4000
+        espera.visibility = View.VISIBLE
+        raiz.postDelayed({ if (destino.isNotEmpty()) alCambiar(Motor.estado) }, 4100) // por si la web no contesta
         ruta = cual
         pintarArriba()
         Motor.ir(cual)
@@ -363,7 +367,15 @@ class MainActivity : Activity(), Motor.Oyente {
         val columna = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             addView(arriba, LinearLayout.LayoutParams(MATCH_PARENT, dp(60)))
-            addView(web, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
+            addView(FrameLayout(context).apply {
+                espera = FrameLayout(context).apply {
+                    setBackgroundColor(Paleta.fondo)
+                    visibility = View.GONE
+                    addView(ProgressBar(context).apply { indeterminateTintList = ColorStateList.valueOf(Paleta.acento) }, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER))
+                }
+                addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                addView(espera, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(abajo)
         }
         raiz = FrameLayout(this).apply {

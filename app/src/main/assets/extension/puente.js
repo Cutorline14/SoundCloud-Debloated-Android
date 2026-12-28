@@ -105,6 +105,7 @@
         perfil: uno(".header__userNavUsernameButton")?.getAttribute("href") || "",
         ruta: location.pathname,
         listo,
+        pintada: pintada(),
         cancion: rutaDe(ficha && uno(".playbackSoundBadge__titleLink", ficha)),
         autor: rutaDe(ficha && uno(".playbackSoundBadge__lightLink", ficha)),
         idioma: document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || "",
@@ -136,6 +137,15 @@
       }
     };
     const aLaVista = (selector) => !!uno(selector)?.getClientRects().length;
+    // Si la sección que está abierta ya tiene algo que enseñar
+    function pintada() {
+      const { pathname } = location;
+      if (pathname.startsWith("/search")) return aLaVista(".searchOptions__navigationItem");
+      if (pathname.startsWith("/you/")) return aLaVista("#content :is(.playableTile, .soundList__item, .collectionSection__top)");
+      if (!/^\/(discover)?$/.test(pathname)) return true;
+      const marco = uno(".homeSduiEmbed iframe"); // Inicio va en un marco
+      return marco ? marco.contentDocument?.images.length > 3 : aLaVista("#content :is(.mixedSelectionModule, .selectionModule)");
+    }
     async function precargar() {
       const destino = location.pathname + location.search;
       await hasta(() => uno(ENTRAR) || uno(".header__userNavUsernameButton"), 15000);
@@ -149,11 +159,7 @@
       }
       if (listo) return;
       if (location.pathname !== pathname) ir(destino);
-      // Inicio va en un marco, que se da por listo cuando ya tiene portadas
-      if (/^\/(discover)?$/.test(pathname)) await hasta(() => {
-        const marco = uno(".homeSduiEmbed iframe");
-        return marco ? marco.contentDocument?.images.length > 3 : aLaVista("#content :is(.mixedSelectionModule, .selectionModule)");
-      }, 5000);
+      if (/^\/(discover)?$/.test(pathname)) await hasta(() => location.pathname === pathname && pintada(), 5000);
       else await hasta(() => location.pathname === pathname && aLaVista("#content .playableTile, #content .sound, #content .trackItem, #content .settingsMain, iframe.webiIframe:not(.sc-hidden), #content iframe"), 4000);
       await hasta(() => false, 500); // para que termine de pintarse
       listo = true;

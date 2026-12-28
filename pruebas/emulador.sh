@@ -18,8 +18,8 @@ sleep 30; foto bienvenida; toca 270 822 6; foto inicio
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto buscar
 toca 200 420 2; estado "Go+ recién tocada, sin ficha"; foto primera
 toca 200 304 12; estado "normal"; toca 200 1005 3; toca 270 853 4; estado "tras adelantar a la mitad"; foto mitad; atras 2
-toca 337 1080 0; toca 202 1080 0; toca 67 1080 4; estado "biblioteca, buscar e inicio seguidos"; foto rapido
-toca 202 1080 0.1; sleep 0.5; foto buscar1; sleep 3; foto buscar2
-toca 67 1080 4; foto fin; estado "fin"
+sleep 1; toca 202 1080 0; toca 337 1080 0; sleep 0.6; foto rapido1; sleep 5; foto rapido2; estado "buscar y biblioteca seguidos"
+toca 67 1080 5; foto inicio2; estado "inicio"
+toca 202 1080 0; sleep 0.4; foto buscar1; sleep 3; foto buscar2; estado "buscar"
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0
