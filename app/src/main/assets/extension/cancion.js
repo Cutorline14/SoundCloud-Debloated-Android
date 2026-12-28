@@ -14,7 +14,7 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
   function arreglar() {
     const principal = [...document.querySelectorAll("main")].find(seVe);
     if (!principal || !document.documentElement.dataset.sl?.includes("youtube")) return;
-    for (const el of principal.querySelectorAll('div[aria-label*="Go+" i]')) el.setAttribute("data-sl-insignia", "");
+    for (const el of principal.querySelectorAll('div[aria-label*="Go+" i]:not(:has(h1))')) el.setAttribute("data-sl-insignia", "");
     for (const enlace of principal.querySelectorAll("a, button")) {
       if (!enlace.matches("[data-sl-play-app]") && !esGo(enlace)) continue;
       if (!enlace.querySelector("svg")) { enlace.parentElement.setAttribute("data-sl-fuera", ""); continue; } // «Listen with Go+»

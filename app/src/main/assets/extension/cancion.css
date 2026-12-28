@@ -4,9 +4,9 @@ main, main > div { min-width: 0 !important; max-width: 100% !important; }
 main section:has(h1) { width: 100% !important; margin: 0 !important; padding: 16px !important; box-sizing: border-box !important; background: none !important; }
 main section:has(h1) > div { width: 100% !important; max-width: 100% !important; min-width: 0 !important; }
 /* La portada, grande y redondeada, y el título centrado */
-main section:has(h1) div:has(> div > img), main section:has(h1) div:has(> img) { width: min(260px, 64vw) !important; height: min(260px, 64vw) !important; border-radius: 24px !important; overflow: hidden; }
-main section:has(h1) div:has(> div > div[data-sl-insignia]), main section:has(h1) div:has(> img) > div { width: 100% !important; height: 100% !important; }
-main section:has(h1) div > img { width: 100% !important; height: 100% !important; object-fit: cover; }
+main section:has(h1) div:has(> div > img):not(form *, :has(form)), main section:has(h1) div:has(> img):not(form *) { width: min(260px, 64vw) !important; height: min(260px, 64vw) !important; border-radius: 24px !important; overflow: hidden; }
+main section:has(h1) div:has(> img):not(form *) > div { width: 100% !important; height: 100% !important; }
+main section:has(h1) div:not(form *) > img { width: 100% !important; height: 100% !important; object-fit: cover; }
 main section:has(h1) :is(div[aria-label]:has(> h1), h1) { max-width: 100% !important; text-align: center; overflow-wrap: anywhere; }
 /* Los botones caben siempre: si faltan centímetros, pasan a otra fila */
 main section:has(h1) div:has(> button + button) { flex-wrap: wrap !important; justify-content: center; }
