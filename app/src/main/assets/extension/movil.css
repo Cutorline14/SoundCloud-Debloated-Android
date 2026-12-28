@@ -18,14 +18,20 @@
 :root :is(.header__search, .headerSearch) { margin: 0 !important; padding-left: 0 !important; width: 100% !important; box-sizing: border-box; }
 
 /* La barra de SoundCloud sigue ahí porque la app la usa, pero fuera de la vista: se ve la de la app */
-:root .playControls { transform: translateY(100%) !important; }
+:root .playControls:not(.m-queueVisible) { transform: translateY(100%) !important; }
 
-/* Reproductor de YouTube: siempre a la vista, sin nada encima y con sus botones al alcance */
-:root:root:root:root #sl-youtube { display: block !important; bottom: 8px; left: auto !important; right: 8px; }
-:root #sl-youtube .sl-tapa { display: none !important; }
-:root #sl-youtube.sl-limpio iframe { pointer-events: auto; }
-:root:root #sl-youtube.sl-limpio:not(:hover, :focus-within) { background: #303030; }
-:root:root #sl-youtube.sl-limpio:not(:hover, :focus-within) .sl-cabecera { opacity: 1; }
+/* Next up, a pantalla completa. La lista se desliza con el dedo */
+:root .playControls.m-queueVisible .playControls__inner { transform: none !important; }
+:root .playControls.m-queueVisible :is(.playControls__bg, .playControls__elements) { opacity: 0 !important; pointer-events: none; }
+:root:root:root .playControls.m-queueVisible .playControls__queue { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-height: none !important; transform: none !important; }
+:root .playControls.m-queueVisible .queue { width: 100% !important; height: 100% !important; max-height: none !important; border: 0 !important; border-radius: 0 !important; box-sizing: border-box; }
+:root .playControls.m-queueVisible :is(.queue__panel, .queue__scrollable) { width: 100% !important; box-sizing: border-box; }
+:root .queue__scrollable { height: calc(100% - 60px) !important; }
+:root .queue__scrollableInner { width: 100% !important; height: 100% !important; }
+:root #sl-cola .sl-fila { touch-action: pan-y; }
+
+/* Reproductor flotante de YouTube, si lo dejas a la vista: encima de la barra de la app */
+:root:root #sl-youtube { bottom: 8px; left: auto !important; right: 8px; }
 
 /* Biblioteca, de dos en dos */
 :root :is(.collectionNav, .collection__nav) { padding-left: 16px !important; }

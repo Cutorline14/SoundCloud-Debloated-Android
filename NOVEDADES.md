@@ -1,7 +1,9 @@
-Primera versión, de prueba. Instala **SC-Debloated-0.1.0.apk**; la de «móviles antiguos» es solo para procesadores de 32 bits.
+Instala **SC-Debloated-0.2.0.apk** encima de la anterior: no se pierde la sesión.
 
-- Abre SoundCloud con el script SoundCloud Debloated dentro y la web adaptada al móvil.
-- Tarjeta de lo que suena, con sus botones, y accesos a Inicio, Me gusta, Playlists y Opciones.
-- El script se pone al día solo.
-- Todavía sin controles en la notificación ni en la pantalla de bloqueo.
-- Las Go+ buscan su vídeo en YouTube, pero está por comprobar en un móvil de verdad que suenen. Fuera de la app se saltan.
+- **Notificación con controles:** canción, artista y portada, también en la pantalla de bloqueo, con los auriculares y con la app fuera de la pantalla.
+- **Pantalla de canción:** toca la tarjeta de abajo para verla en grande, con barra de tiempo, aleatorio, repetir y A continuación.
+- **uBlock Origin:** el oficial de Mozilla. Se instala solo la primera vez.
+- **Actualizaciones automáticas** de uBlock Origin y del script, al abrir la app y cada seis horas.
+- **Android Auto:** controles y Me gusta. Hay que permitir las apps de orígenes desconocidos en sus ajustes de desarrollador.
+- La opción de ocultar el reproductor flotante de YouTube vuelve a funcionar.
+- Icono nuevo.

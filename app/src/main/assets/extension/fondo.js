@@ -9,29 +9,40 @@ const PERMITIDAS = ["https://www.youtube.com", "https://sponsor.ajay.app"];
 const app = browser.runtime.connectNative("browser");
 const avisar = (tipo, datos) => app.postMessage({ tipo, ...datos });
 let pagina = null; // la página principal de SoundCloud
+let registrado = null, enUso = "0"; // el script que se mete ahora en la página
 
 /* ---------- El script ---------- */
 const versionDe = (texto) => texto?.match(/^\/\/ @version\s+([\d.]+)/m)?.[1] || "0";
 const masNueva = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
 const leer = async (archivo) => (await fetch(browser.runtime.getURL(archivo))).text();
 
-async function empezar() {
-  const [propio, entorno, aspecto, { descargado, descartada }] = await Promise.all(
-    [leer("guion.user.js"), leer("entorno.js"), leer("movil.css"), browser.storage.local.get(["descargado", "descartada"])]);
+async function preparar() {
+  const [propio, entorno, aspecto, { descargado }] = await Promise.all(
+    [leer("guion.user.js"), leer("entorno.js"), leer("movil.css"), browser.storage.local.get("descargado")]);
   // El descargado solo se usa si es más nuevo que el que trae la app
   const usar = masNueva(versionDe(descargado), versionDe(propio)) ? descargado : propio;
   const codigo = `(() => {\nconst ASPECTO = ${JSON.stringify(aspecto)}, VERSION = ${JSON.stringify(versionDe(usar))};\n${entorno}\n${usar}\n})();`;
-  await browser.contentScripts.register({
+  await registrado?.unregister();
+  registrado = await browser.contentScripts.register({
     matches: ["https://soundcloud.com/*"], allFrames: true, runAt: "document_start",
     js: [{ code: `globalThis.codigoDelGuion = ${JSON.stringify(codigo)};` }, { file: "/puente.js" }]
   });
-  avisar("listo", { version: versionDe(usar) });
-  buscarNuevo(versionDe(usar), descartada);
+  enUso = versionDe(usar);
+  avisar("listo", { version: enUso });
 }
 
-// La versión nueva se guarda y se estrena la próxima vez que se abra la app
-async function buscarNuevo(actual, descartada) {
+// Se mira al abrir la app y cada seis horas mientras siga abierta
+async function empezar() {
+  await preparar();
+  buscarNuevo();
+  setInterval(buscarNuevo, 6 * 3600000);
+}
+
+// La versión nueva se guarda. La app dice cuándo estrenarla: con la música parada y sin nadie mirando
+async function buscarNuevo() {
   try {
+    const { descargado, descartada } = await browser.storage.local.get(["descargado", "descartada"]);
+    const actual = masNueva(versionDe(descargado), enUso) ? versionDe(descargado) : enUso;
     const respuesta = await fetch(DIRECCION, { cache: "no-cache", credentials: "omit" });
     const texto = await respuesta.text(), version = versionDe(texto);
     if (!respuesta.ok || respuesta.url !== DIRECCION || !CABECERA.test(texto) || !texto.trimEnd().endsWith("})();")) return;
@@ -78,6 +89,10 @@ browser.runtime.onConnect.addListener((puerto) => {
   puerto.onMessage.addListener((estado) => avisar("estado", { estado }));
   puerto.onDisconnect.addListener(() => { if (pagina === puerto) pagina = null; });
 });
-app.onMessage.addListener((orden) => pagina?.postMessage(orden));
+app.onMessage.addListener((mensaje) => {
+  if (mensaje.orden === "estrenar") preparar();
+  else if (mensaje.orden === "buscar-guion") buscarNuevo();
+  else pagina?.postMessage(mensaje);
+});
 
 empezar().catch((error) => avisar("error", { error: String(error) }));

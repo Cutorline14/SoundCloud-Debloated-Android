@@ -9,14 +9,16 @@ estado(){ echo "ESTADO $1: $(adb logcat -d -s SCD:I | grep Estado | tail -1 | cu
 adb logcat -G 8M
 adb shell settings put global hide_error_dialogs 1; adb shell wm size 540x1200; adb shell wm density 210 # el emulador va muy justo y se queja
 timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
-PLAY="adb shell input tap 370 1002"; OPCIONES="adb shell input tap 451 1086"   # los botones de la app
-abrir "https://soundcloud.com/search/sounds?q=eminem%20mockingbird"
-sleep 18; adb shell input tap 198 602; sleep 9; foto sonando; estado "go 9 s"; sleep 10; foto go; estado "go 19 s"; sleep 6; estado "go 25 s"
-adb shell input keyevent HOME; sleep 7; estado "go fuera de la app"
-adb shell am start -n $P/.MainActivity >/dev/null; sleep 4; foto vuelta; estado vuelta
 abrir "https://soundcloud.com/boywithuke/toxic"
-sleep 12; adb shell input tap 500 170; sleep 2; adb shell input tap 64 460; sleep 10; foto suena; estado suena; sleep 5; estado "suena 5 s después"
-$PLAY; sleep 3; estado "pulsado el botón de la app"
-$OPCIONES; sleep 3; estado "panel abierto"; adb shell input keyevent BACK; sleep 1; estado "panel cerrado con atrás"
+sleep 32; adb shell input tap 500 170; sleep 3   # cierra «Create an account», que sale solo sin sesión
+adb shell input tap 64 460; sleep 8; estado suena; foto suena
+adb shell dumpsys notification --noredact | grep -A25 "pkg=$P" | grep -E 'android.title|android.text=|category|flags=' | head -6
+adb shell dumpsys media_session | grep -A14 "SCDebloated" | grep -E 'state=|description=|active=' | head -5
+adb shell input tap 150 1002; sleep 3; foto grande; adb shell input tap 330 760; sleep 1; estado "tras tocar la barra de tiempo"
+adb shell input keyevent HOME; sleep 20; estado "20 s fuera"; adb shell cmd statusbar expand-notifications; sleep 3; foto notificacion; adb shell cmd statusbar collapse
+adb shell input keyevent KEYCODE_MEDIA_PAUSE; sleep 3; estado "pausa de auriculares"; adb shell input keyevent KEYCODE_MEDIA_PLAY; sleep 4; estado "play de auriculares"
+adb shell input keyevent KEYCODE_POWER; sleep 25; estado "25 s con la pantalla apagada"; adb shell input keyevent KEYCODE_WAKEUP; adb shell input keyevent 82; sleep 1
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 3; adb shell input keyevent BACK; sleep 2
+adb shell input tap 451 1086; sleep 3; foto opciones; adb shell input tap 200 640; sleep 8; foto ublock
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL|Widevine|MediaDrm' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0

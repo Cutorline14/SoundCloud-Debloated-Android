@@ -1,6 +1,7 @@
 package io.github.cutorline14.scdebloated
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -32,6 +33,7 @@ import java.util.concurrent.Executors
 class MainActivity : Activity(), Motor.Oyente {
     private lateinit var raiz: FrameLayout
     private lateinit var web: GeckoView
+    private lateinit var reproductor: Reproductor
     private lateinit var fichaSonando: View
     private lateinit var portada: ImageView
     private lateinit var titulo: TextView
@@ -61,9 +63,9 @@ class MainActivity : Activity(), Motor.Oyente {
         rutaDe(intent)?.let(Motor::ir)
     }
 
-    override fun onStart() { super.onStart(); Motor.orden("frente") }
+    override fun onStart() { super.onStart(); Motor.alVolver() }
 
-    override fun onStop() { super.onStop(); Motor.orden("fondo"); Motor.seguirDespierto() }
+    override fun onStop() { super.onStop(); Motor.alSalir() }
 
     override fun onDestroy() {
         if (Motor.oyente === this) Motor.oyente = null
@@ -76,6 +78,8 @@ class MainActivity : Activity(), Motor.Oyente {
     @Suppress("DEPRECATION", "GestureBackNavigation")
     override fun onBackPressed() {
         when {
+            reproductor.visibility == View.VISIBLE -> reproductor.cerrar()
+            Motor.estado.optBoolean("cola") -> Motor.orden("cerrar-cola")
             ventanas.isNotEmpty() -> alCerrarVentana(ventanas.last().sesion)
             Motor.estado.optBoolean("panel") -> Motor.orden("cerrar-panel")
             Motor.puedeVolver -> Motor.sesion.goBack()
@@ -103,6 +107,7 @@ class MainActivity : Activity(), Motor.Oyente {
         progreso.max = estado.optInt("duracion").coerceAtLeast(1)
         progreso.progress = estado.optInt("tiempo")
         ponerPortada(estado.optString("portada"))
+        reproductor.alCambiar(estado)
         val ruta = estado.optString("ruta")
         for ((destino, boton) in secciones) pintarSeccion(boton, ruta == destino)
     }
@@ -111,15 +116,29 @@ class MainActivity : Activity(), Motor.Oyente {
         if (direccion == portadaPuesta) return
         portadaPuesta = direccion
         portada.setImageDrawable(null)
+        reproductor.ponerPortada(null)
         if (!direccion.startsWith("https://")) return
         descargas.execute {
             val imagen: Bitmap? = runCatching { URL(direccion).openStream().use(BitmapFactory::decodeStream) }.getOrNull()
-            runOnUiThread { if (portadaPuesta == direccion && imagen != null) portada.setImageBitmap(imagen) }
+            runOnUiThread { if (portadaPuesta == direccion && imagen != null) { portada.setImageBitmap(imagen); reproductor.ponerPortada(imagen) } }
         }
     }
 
     override fun alAvisar(texto: Int, version: String) =
         Toast.makeText(this, getString(texto, version), Toast.LENGTH_LONG).show()
+
+    /** Las opciones del script, las de uBlock Origin y las versiones de cada cosa. */
+    private fun abrirOpciones() {
+        val app = packageManager.getPackageInfo(packageName, 0).versionName
+        val bloqueador = Motor.ublock?.metaData?.version ?: getString(R.string.instalando)
+        AlertDialog.Builder(this)
+            .setTitle(getString(R.string.titulo_opciones, app))
+            .setItems(arrayOf(getString(R.string.opciones_guion, Motor.versionGuion), getString(R.string.opciones_ublock, bloqueador))) { _, cual ->
+                if (cual == 0) Motor.orden("opciones") else Motor.abrirUblock()
+            }
+            .setNegativeButton(R.string.cerrar, null)
+            .show()
+    }
 
     /* ---------- Ventanas encima: inicio de sesión y otras webs ---------- */
     override fun alAbrirVentana(ventana: GeckoSession) {
@@ -164,6 +183,7 @@ class MainActivity : Activity(), Motor.Oyente {
 
     /* ---------- Dibujo de la pantalla ---------- */
     private fun montarPantalla() {
+        reproductor = Reproductor(this)
         web = GeckoView(this).apply { coverUntilFirstPaint(getColor(R.color.fondo)) }
         val columna = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -173,6 +193,7 @@ class MainActivity : Activity(), Motor.Oyente {
         raiz = FrameLayout(this).apply {
             setBackgroundColor(getColor(R.color.fondo))
             addView(columna, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(reproductor, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         }
         ViewCompat.setOnApplyWindowInsetsListener(raiz) { vista, bordes ->
             val libre = bordes.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
@@ -216,7 +237,7 @@ class MainActivity : Activity(), Motor.Oyente {
         botonGusta = boton(R.drawable.i_likes, R.string.me_gusta) { Motor.orden("gusta") }
         val fila = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
-            setOnClickListener { Motor.orden("cancion") }
+            setOnClickListener { reproductor.abrir() }
             addView(portada, LinearLayout.LayoutParams(dp(46), dp(46)))
             addView(letras, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             addView(boton(R.drawable.i_anterior, R.string.anterior) { Motor.orden("anterior") }, LinearLayout.LayoutParams(dp(42), dp(48)))
@@ -236,7 +257,7 @@ class MainActivity : Activity(), Motor.Oyente {
             Triple("/you/likes", R.drawable.i_likes, R.string.likes),
             Triple("/you/sets", R.drawable.i_listas, R.string.playlists)
         )) addView(boton(icono, nombre) { Motor.ir(destino) }.also { secciones[destino] = it }, ancho())
-        addView(boton(R.drawable.i_opciones, R.string.opciones) { Motor.orden("opciones") }, ancho())
+        addView(boton(R.drawable.i_opciones, R.string.opciones) { abrirOpciones() }, ancho())
     }
 
     private fun pintarSeccion(boton: ImageButton, elegida: Boolean) {

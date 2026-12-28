@@ -42,7 +42,10 @@
       return {
         titulo: ficha ? textoDe(uno(".playbackSoundBadge__titleLink", ficha)) : "",
         artista: ficha ? textoDe(uno(".playbackSoundBadge__lightLink", ficha)) : "",
-        portada: portada?.replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t200x200.$1") || "",
+        portada: portada?.replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1") || "",
+        aleatorio: !!uno(".shuffleControl.m-shuffling"),
+        repetir: uno(".repeatControl.m-one") ? "una" : uno(".repeatControl.m-all") ? "todas" : "",
+        cola: !!uno(".playControls.m-queueVisible"),
         suena: !!pieza(".playControls__play")?.classList.contains("playing"),
         youtube: !!uno(".playControls.sl-con-yt"),
         gusta: gusta ? (gusta.classList.contains("sc-button-selected") ? "si" : "no") : "",
@@ -69,16 +72,29 @@
       enlace.remove();
       scrollTo(0, 0);
     }
+    // Abre una lista y pone su primera canción, en cuanto SoundCloud la ha cargado
+    function poner(ruta, veces = 40) {
+      if (veces === 40) ir(ruta);
+      const boton = location.pathname === ruta && uno("#content :is(.playableTile, .trackItem, .soundTitle) .sc-button-play:not(.sc-button-disabled)");
+      if (boton) boton.click();
+      else if (veces) setTimeout(poner, 500, ruta, veces - 1);
+    }
     const pulsar = {
       play: () => pieza(".playControls__play")?.click(),
       siguiente: () => pieza(".playControls__next")?.click(),
       anterior: () => pieza(".playControls__prev")?.click(),
       gusta: () => uno(".playbackSoundBadge__like", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
       cancion: () => uno(".playbackSoundBadge__titleLink", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
+      aleatorio: () => uno(".shuffleControl")?.click(),
+      repetir: () => uno(".repeatControl")?.click(),
+      cola: () => uno(".playbackSoundBadge__showQueue", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
+      "cerrar-cola": () => uno(".playControls.m-queueVisible .queue__hide")?.click(),
       "cerrar-panel": () => uno("#sl-panel")?.close()
     };
-    app.onMessage.addListener(({ orden, ruta }) => {
+    app.onMessage.addListener(({ orden, ruta, parte }) => {
       if (orden === "ir") ir(ruta);
+      else if (orden === "poner") poner(ruta);
+      else if (orden === "saltar") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "saltar:" + parte }));
       else if (pulsar[orden]) pulsar[orden]();
       else document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: orden }));
     });

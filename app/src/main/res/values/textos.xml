@@ -10,6 +10,18 @@
     <string name="playlists">Playlists</string>
     <string name="opciones">Options</string>
     <string name="cerrar">Close</string>
-    <string name="guion_nuevo">Script %1$s downloaded: it will be used next time you open the app</string>
-    <string name="guion_fallo">Script %1$s did not start. Close and reopen the app</string>
+    <string name="guion_nuevo">Script %1$s downloaded: it will be used as soon as nothing is playing</string>
+    <string name="guion_fallo">Script %1$s did not start: going back to the previous one</string>
+    <string name="instalando">installing…</string>
+    <string name="titulo_opciones">Options · app %1$s</string>
+    <string name="opciones_guion">SoundCloud Debloated %1$s</string>
+    <string name="opciones_ublock">uBlock Origin %1$s</string>
+    <string name="aleatorio">Shuffle</string>
+    <string name="repetir">Repeat</string>
+    <string name="cola">Next up</string>
+    <string name="pagina">Song page</string>
+    <string name="bajar">Minimize</string>
+    <string name="sonando_en">Playing from %1$s</string>
+    <string name="canal">Now playing</string>
+    <string name="seguir">Continue listening</string>
 </resources>

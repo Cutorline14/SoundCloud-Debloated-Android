@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
         android:allowBackup="false"
@@ -25,5 +28,24 @@
                 <data android:scheme="https" android:host="soundcloud.com" />
             </intent-filter>
         </activity>
+
+        <receiver android:name=".Botones" android:exported="false" />
+
+        <!-- La notificación con controles, los auriculares y Android Auto -->
+        <service
+            android:name=".Servicio"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback"
+            android:label="@string/app">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/coche" />
+        <meta-data
+            android:name="com.google.android.gms.car.notification.SmallIcon"
+            android:resource="@drawable/i_nota" />
     </application>
 </manifest>

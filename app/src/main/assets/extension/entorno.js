@@ -3,15 +3,12 @@ document.documentElement.dataset.slVersion = VERSION; // para saber cuál ha fal
 const unsafeWindow = window, GM_info = { injectInto: "page", script: { version: VERSION } };
 const EN_LA_PRINCIPAL = window.top === window.self;
 const GUARDADO = "sl-app-";
-// En la app el reproductor de YouTube va siempre a la vista
-const FIJOS = { "ocultar-youtube": false };
 
 const oyentes = new Map(), ordenes = new Map();
 const leerValor = (texto, siNo) => { try { return JSON.parse(texto) ?? siNo; } catch { return siNo; } };
-const conFijos = (clave, valor) => clave === "ajustes" ? { ...valor, ...FIJOS } : valor;
-const cambiarFuera = (clave, valor) => { for (const f of oyentes.get(clave) || []) f(clave, undefined, conFijos(clave, valor), true); };
+const cambiarFuera = (clave, valor) => { for (const f of oyentes.get(clave) || []) f(clave, undefined, valor, true); };
 
-const GM_getValue = (clave, siNo) => conFijos(clave, leerValor(localStorage.getItem(GUARDADO + clave), siNo));
+const GM_getValue = (clave, siNo) => leerValor(localStorage.getItem(GUARDADO + clave), siNo);
 const GM_setValue = (clave, valor) => localStorage.setItem(GUARDADO + clave, JSON.stringify(valor));
 const GM_addValueChangeListener = (clave, f) => oyentes.set(clave, [...(oyentes.get(clave) || []), f]);
 const GM_registerMenuCommand = (nombre, f) => ordenes.set(nombre, f);
@@ -57,8 +54,24 @@ if (EN_LA_PRINCIPAL) {
       cambiarFuera("ajustes", { ...guardados, youtube: false });
       if (sonaba) seguirConNormal();
     } else if (detail === "frente") cambiarFuera("ajustes", { youtube: true, ...guardados });
+    else if (detail.startsWith("saltar:")) saltarA(+detail.slice(7));
     else if (detail === "opciones") ordenes.get("Abrir opciones")?.();
   });
+}
+
+// Lleva la canción a un punto, de 0 a 1. En YouTube lo hace el script; en SoundCloud se pulsa en su propia barra.
+function saltarA(parte) {
+  const barra = document.querySelector(".playControls");
+  if (barra?.classList.contains("sl-con-yt")) {
+    const url = barra.querySelector(".sl-yt .playbackSoundBadge__titleLink")?.getAttribute("href");
+    return void (url && window.postMessage(JSON.stringify({ sl: "saltar", pista: { url }, parte }), location.origin));
+  }
+  const linea = barra?.querySelector(".playbackTimeline__progressWrapper");
+  if (!linea) return;
+  const { left, top, width, height } = linea.getBoundingClientRect();
+  const donde = { bubbles: true, cancelable: true, view: window, button: 0, clientX: left + width * parte, clientY: top + height / 2 };
+  linea.dispatchEvent(new MouseEvent("mousedown", { ...donde, buttons: 1 }));
+  document.dispatchEvent(new MouseEvent("mouseup", donde));
 }
 
 // Cuando el script ha quitado YouTube, SoundCloud tiene en pausa la siguiente normal: se le da al play.

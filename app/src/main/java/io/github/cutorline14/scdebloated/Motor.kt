@@ -14,12 +14,17 @@ import org.mozilla.geckoview.GeckoSession.PermissionDelegate
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.WebExtension
+import org.mozilla.geckoview.WebExtensionController
 
 const val WEB = "https://soundcloud.com"
 // Solo en el emulador se escribe en el registro lo que suena, para las pruebas automáticas
 private val EN_EMULADOR = "x86_64" in android.os.Build.SUPPORTED_ABIS
 private const val EXTENSION = "resource://android/assets/extension/"
 private const val ID_EXTENSION = "app@scdebloated.cutorline14"
+// uBlock Origin, el oficial, de la tienda de extensiones de Mozilla
+private const val UBLOCK = "https://addons.mozilla.org/firefox/downloads/latest/ublock-origin/latest.xpi"
+private const val ID_UBLOCK = "uBlock0@raymondhill.net"
+private const val CADA_SEIS_HORAS = 6 * 3600_000L
 
 /** El navegador que lleva SoundCloud dentro. Hay uno solo y sigue vivo aunque se cierre la pantalla. */
 object Motor {
@@ -35,6 +40,13 @@ object Motor {
     private var puerto: WebExtension.Port? = null
     private var pendiente = "$WEB/discover"
     private var listo = false
+    private var guionPendiente = false
+    private var enFondo = false
+    private lateinit var contexto: Context
+    var versionGuion = ""
+        private set
+    var ublock: WebExtension? = null
+        private set
     private val reloj = Handler(Looper.getMainLooper())
 
     var oyente: Oyente? = null
@@ -52,7 +64,8 @@ object Motor {
             .aboutConfigEnabled(false)
             .consoleOutput(false)
             .build()
-        runtime = GeckoRuntime.create(contexto.applicationContext, ajustes)
+        this.contexto = contexto.applicationContext
+        runtime = GeckoRuntime.create(this.contexto, ajustes)
         sesion = nuevaSesion()
         sesion.open(runtime)
         // La página se abre cuando el script ya está preparado: tiene que llegar antes que ella
@@ -60,6 +73,48 @@ object Motor {
             { extension -> extension?.setMessageDelegate(mensajes, "browser") },
             { error -> Log.e("SCD", "La extensión no ha cargado", error); abrirPagina() }
         )
+        runtime.webExtensionController.setPromptDelegate(permisosDeExtensiones)
+        cuidarUblock()
+    }
+
+    /* ---------- uBlock Origin ---------- */
+    // Solo se admite uBlock Origin: cualquier otra extensión se rechaza
+    private val permisosDeExtensiones = object : WebExtensionController.PromptDelegate {
+        override fun onInstallPromptRequest(
+            extension: WebExtension, permissions: Array<String>, origins: Array<String>, dataCollectionPermissions: Array<String>
+        ): GeckoResult<WebExtension.PermissionPromptResponse> =
+            GeckoResult.fromValue(WebExtension.PermissionPromptResponse(extension.id == ID_UBLOCK, false, false))
+
+        override fun onUpdatePrompt(
+            extension: WebExtension, newPermissions: Array<String>, newOrigins: Array<String>, newDataCollectionPermissions: Array<String>
+        ): GeckoResult<AllowOrDeny> = if (extension.id == ID_UBLOCK) GeckoResult.allow() else GeckoResult.deny()
+    }
+
+    /** La primera vez lo instala; después mira si hay versión nueva, al abrir la app y cada seis horas. */
+    private fun cuidarUblock() {
+        val extensiones = runtime.webExtensionController
+        val apuntar = { extension: WebExtension? ->
+            if (extension != null) {
+                ublock = extension
+                Log.i("SCD", "uBlock Origin ${extension.metaData.version} encendido=${extension.metaData.enabled}")
+            }
+        }
+        val fallo = { error: Throwable? -> Log.e("SCD", "uBlock Origin: $error"); Unit }
+        extensiones.list().accept({ lista ->
+            val puesto = lista?.firstOrNull { it.id == ID_UBLOCK }
+            if (puesto == null) extensiones.install(UBLOCK, WebExtensionController.INSTALLATION_METHOD_MANAGER).accept({ apuntar(it) }, { fallo(it) })
+            else { apuntar(puesto); extensiones.update(puesto).accept({ apuntar(it) }, { fallo(it) }) }
+        }, { fallo(it) })
+        reloj.postDelayed(::cuidarUblock, CADA_SEIS_HORAS)
+    }
+
+    /** Los ajustes de uBlock Origin, en una ventana encima. */
+    fun abrirUblock() {
+        val pagina = ublock?.metaData?.optionsPageUrl ?: return
+        val ventana = nuevaSesion()
+        oyente?.alAbrirVentana(ventana) ?: return
+        if (!ventana.isOpen) ventana.open(runtime)
+        ventana.loadUri(pagina)
     }
 
     /** Se pide como un ordenador, porque el script está hecho para esa web, pero a la medida de la pantalla. */
@@ -92,13 +147,35 @@ object Motor {
         }
     }
 
-    fun orden(nombre: String, ruta: String? = null) {
-        puerto?.postMessage(JSONObject().put("orden", nombre).put("ruta", ruta))
+    fun orden(nombre: String, ruta: String? = null, parte: Float = 0f) {
+        puerto?.postMessage(JSONObject().put("orden", nombre).put("ruta", ruta).put("parte", parte.toDouble()))
     }
 
-    /** Al salir de la pantalla el motor se dormiría y no podría pasar de canción. */
-    fun seguirDespierto() {
+    val suena get() = estado.optBoolean("suena")
+    fun reproducir() { if (!suena) orden("play") }
+    fun pausar() { if (suena) orden("play") }
+
+    /** Pone la primera canción de una lista. Si la app acaba de arrancar, cuando haya cargado. */
+    fun poner(ruta: String) {
+        if (puerto != null && estado.length() > 0) orden("poner", ruta) else reloj.postDelayed({ poner(ruta) }, 1000)
+    }
+
+    fun alSalir() {
+        enFondo = true
+        orden("fondo")
+        // Al salir de la pantalla el motor se dormiría y no podría pasar de canción
         reloj.postDelayed({ sesion.setActive(true) }, 300)
+        estrenarGuion()
+    }
+
+    fun alVolver() { enFondo = false; orden("frente") }
+
+    /** El script nuevo entra solo, recargando la página, cuando no suena nada y no la estás mirando. */
+    private fun estrenarGuion() {
+        if (!guionPendiente || !enFondo || suena) return
+        guionPendiente = false
+        pendiente = WEB + estado.optString("ruta", "/discover")
+        orden("estrenar")
     }
 
     /* ---------- Mensajes de la extensión ---------- */
@@ -115,17 +192,20 @@ object Motor {
     private fun recibir(mensaje: JSONObject) {
         val version = mensaje.optString("version")
         when (mensaje.optString("tipo")) {
-            "listo" -> { Log.i("SCD", "Script $version preparado"); abrirPagina() }
+            "listo" -> { versionGuion = version; Log.i("SCD", "Script $version preparado"); abrirPagina() }
             "estado" -> {
                 estado = mensaje.getJSONObject("estado")
                 if (EN_EMULADOR) Log.i("SCD", "Estado $estado")
                 oyente?.alCambiar(estado)
+                Servicio.alCambiar(contexto, estado)
+                estrenarGuion()
             }
             "registro" -> if (EN_EMULADOR) Log.i("SCD", mensaje.optString("texto"))
-            "guion-nuevo" -> oyente?.alAvisar(R.string.guion_nuevo, version)
+            "guion-nuevo" -> { guionPendiente = true; oyente?.alAvisar(R.string.guion_nuevo, version); estrenarGuion() }
             "guion-fallo" -> {
                 Log.e("SCD", "El script $version no ha arrancado")
                 oyente?.alAvisar(R.string.guion_fallo, version)
+                if (mensaje.optBoolean("recargar")) orden("estrenar") // vuelve a la copia de la app
             }
             "error" -> { Log.e("SCD", mensaje.optString("error")); if (!listo) abrirPagina() }
         }
@@ -138,7 +218,7 @@ object Motor {
         }
 
         override fun onLoadRequest(session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest): GeckoResult<AllowOrDeny> =
-            if (request.uri.startsWith("http") || request.uri.startsWith("about:") || request.uri.startsWith("blob:")) GeckoResult.allow() else GeckoResult.deny()
+            if (request.uri.startsWith("http") || request.uri.startsWith("about:") || request.uri.startsWith("blob:") || request.uri.startsWith("moz-extension:")) GeckoResult.allow() else GeckoResult.deny()
 
         // El inicio de sesión con Google y los enlaces a otras webs se abren en una ventana encima
         override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession> {

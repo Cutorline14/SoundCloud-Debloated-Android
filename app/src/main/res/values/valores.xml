@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="velo">#26FFFFFF</color>
+    <color name="icono">#262626</color>
     <string name="app">SC Debloated</string>
     <color name="fondo">#121212</color>
     <color name="tarjeta">#2B1C16</color>
