@@ -18,14 +18,16 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   await c.addInitScript({ content: `if (location.host === "soundcloud.com" && top === self) { window.mandar = null; window.dicho = {}; const browser = { runtime: { connect: () => ({ postMessage: (e) => { window.dicho = e; }, onMessage: { addListener: (f) => { window.mandar = f; } } }), sendMessage: async (m) => m.tipo === "pedir" ? pedirFuera(m) : void (/aviso/.test(m.tipo) && console.log("AVISA ext " + JSON.stringify(m).slice(0, 200))) } }; globalThis.codigoDelGuion = ""; ${leer("puente.js")} }` });
   const dicho = () => p.evaluate(() => { const { titulo, tiempo, duracion, suena, youtube, portada } = window.dicho; return [titulo, youtube ? "YT" : "SC", tiempo + "/" + duracion, suena, !!portada, document.querySelector("#sl-youtube")?.className || ""].join(" | "); });
   const mandar = (o) => p.evaluate((o) => window.mandar(o), o);
-  await abrir("/search/sounds?q=nino%20bravo", 9);
-  await paso("toca normal", async () => { await p.locator(".sound .soundTitle__title").nth(3).tap({ timeout: 4000 }); await esp(2); await p.evaluate(() => document.querySelector(".modal__closeButton")?.click()); await esp(4); return dicho(); });
-  const medidas = () => p.evaluate(() => [".playControls", ".playControls__elements", ".playControls__timeline", ".playbackTimeline", ".playbackTimeline__progressWrapper", ".playbackTimeline__progressBackground"].map((s) => { const e = document.querySelector(s), b = e?.getBoundingClientRect(); return s + " " + (b ? [b.left, b.top, b.width, b.height].map(Math.round) : "no"); }));
-  await paso("medidas", medidas);
-  await mandar({ orden: "saltar", parte: 0.5 }); await esp(2); await paso("saltar 0.5 tal cual", dicho);
-  await p.evaluate(() => { const e = document.createElement("style"); e.textContent = ".playControls:not(.m-queueVisible) .playControls__elements { width: 1100px !important; } .playControls__timeline { min-width: 400px !important; }"; document.head.append(e); });
-  await paso("medidas ancha", medidas);
-  await mandar({ orden: "saltar", parte: 0.5 }); await esp(2); await paso("saltar 0.5 ancha", dicho);
-  await mandar({ orden: "saltar", parte: 0.8 }); await esp(2); await paso("saltar 0.8 ancha", dicho);
+  for (const q of ["nino%20bravo", "estopa", "melendi"]) {
+    await c.clearCookies();
+    await p.goto("https://soundcloud.com/search/sounds?q=" + q, { waitUntil: "domcontentloaded" }); await esp(9);
+    await paso("toca normal " + q, async () => {
+      await p.evaluate(() => { document.documentElement.setAttribute("data-sl-sin-cuenta", ""); document.querySelector("#onetrust-accept-btn-handler")?.click(); }); await esp(1);
+      const t0 = Date.now(), r = [];
+      await p.locator('.sound:not([data-sl-go]):not(:has([data-sl-go])) .soundTitle__title').first().tap({ timeout: 6000 });
+      for (let i = 0; i < 40; i++) { await esp(0.5); const [a, s] = await p.evaluate(() => [!!document.querySelector(".auth-modal"), window.dicho.suena && window.dicho.titulo + " " + window.dicho.tiempo]); const x = a + "/" + s; if (r.at(-1)?.[1] !== x) r.push([Date.now() - t0, x]); if (/ [3-9]$/.test(s || "")) break; }
+      return r;
+    });
+  }
   await b.close();
 })();

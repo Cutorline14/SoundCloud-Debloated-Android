@@ -105,6 +105,7 @@
         perfil: uno(".header__userNavUsernameButton")?.getAttribute("href") || "",
         ruta: location.pathname,
         listo,
+        pintada: pintada(),
         cancion: rutaDe(ficha && uno(".playbackSoundBadge__titleLink", ficha)),
         autor: rutaDe(ficha && uno(".playbackSoundBadge__lightLink", ficha)),
         idioma: document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || "",
@@ -136,6 +137,15 @@
       }
     };
     const aLaVista = (selector) => !!uno(selector)?.getClientRects().length;
+    // Si la sección que está abierta ya tiene algo que enseñar
+    function pintada() {
+      const { pathname } = location;
+      if (pathname.startsWith("/search")) return aLaVista(".searchOptions__navigationItem");
+      if (pathname.startsWith("/you/")) return aLaVista("#content :is(.playableTile, .soundList__item, .collectionSection__top)");
+      if (!/^\/(discover)?$/.test(pathname)) return true;
+      const marco = uno(".homeSduiEmbed iframe"); // Inicio va en un marco
+      return marco ? marco.contentDocument?.images.length > 3 : aLaVista("#content :is(.mixedSelectionModule, .selectionModule)");
+    }
     async function precargar() {
       const destino = location.pathname + location.search;
       await hasta(() => uno(ENTRAR) || uno(".header__userNavUsernameButton"), 15000);
@@ -149,11 +159,7 @@
       }
       if (listo) return;
       if (location.pathname !== pathname) ir(destino);
-      // Inicio va en un marco, que se da por listo cuando ya tiene portadas
-      if (/^\/(discover)?$/.test(pathname)) await hasta(() => {
-        const marco = uno(".homeSduiEmbed iframe");
-        return marco ? marco.contentDocument?.images.length > 3 : aLaVista("#content :is(.mixedSelectionModule, .selectionModule)");
-      }, 5000);
+      if (/^\/(discover)?$/.test(pathname)) await hasta(() => location.pathname === pathname && pintada(), 5000);
       else await hasta(() => location.pathname === pathname && aLaVista("#content .playableTile, #content .sound, #content .trackItem, #content .settingsMain, iframe.webiIframe:not(.sc-hidden), #content iframe"), 4000);
       await hasta(() => false, 500); // para que termine de pintarse
       listo = true;
@@ -211,6 +217,7 @@
       "cerrar-panel": () => uno("#sl-panel")?.close()
     };
     const sonando = () => !!pieza(".playControls__play")?.classList.contains("playing");
+    let seguirAlVolver = false; // has dado al play a una de YouTube con la app fuera
     let fondo = false; // la app está fuera de la pantalla
     app.onMessage.addListener(({ orden, ruta, parte }) => {
       if (orden === "fondo" || orden === "frente") fondo = orden === "fondo";
@@ -218,7 +225,14 @@
       if (orden === "pausar") return void (sonando() && pulsar.play());
       if (orden === "seguir") return void (!sonando() && !ultima && !(fondo && uno(".playControls.sl-con-yt")) && pulsar.play());
       const youtube = !!ultima || !!uno(".playControls.sl-con-yt");
-      if (youtube && fondo && ["play", "siguiente"].includes(orden)) orden = "normal";
+      // YouTube solo suena con la app a la vista. El play no cambia de canción: la deja lista para seguir al volver
+      if (youtube && fondo && orden === "play") return void (seguirAlVolver = true);
+      if (youtube && fondo && orden === "siguiente") orden = "normal"; // si pides otra, la próxima que sí puede sonar
+      if (orden === "normal") seguirAlVolver = false;
+      if (orden === "frente" && seguirAlVolver) {
+        seguirAlVolver = false;
+        setTimeout(() => { if (ultima) retomar(); else if (!sonando()) pulsar.play(); }, 600); // si no ha seguido ya sola
+      }
       if (ultima && orden === "normal") ultima = null;
       if (ultima && ["play", "siguiente"].includes(orden)) {
         retomar();
