@@ -67,7 +67,6 @@ class MainActivity : Activity(), Motor.Oyente {
     private val descargas = Executors.newSingleThreadExecutor()
     private var portadaPuesta = ""
     private var ruta = ""
-    private var sinCuenta = false
     private var entrandoHasta = 0L
 
     private class Ventana(val sesion: GeckoSession, val vista: View, val web: GeckoView)
@@ -454,6 +453,7 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun dp(medida: Int) = (medida * resources.displayMetrics.density).toInt()
 
     private companion object {
+        var sinCuenta = false // has elegido seguir sin cuenta
         var sesionVista = false // ya se sabe si hay sesión: al rehacer la pantalla no vuelve la bienvenida
     }
 }
