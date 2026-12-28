@@ -36,7 +36,7 @@ async function empezar() {
   // La página de entrar pinta un fondo gris para ir encima de la web: aquí va sola, así que se oscurece. Solo es color.
   await browser.contentScripts.register({
     matches: ["https://secure.soundcloud.com/web-auth*"], allFrames: true, runAt: "document_start",
-    css: [{ code: "html, body, body > div, body > div > div { background-color: #121212 !important; }" }]
+    css: [{ code: "html, body, div:has(h1, h2, h3):has(input) { background: #121212 !important; }" }]
   });
   await preparar();
   buscarNuevo();

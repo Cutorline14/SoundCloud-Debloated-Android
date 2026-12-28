@@ -12,12 +12,14 @@ timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 26; foto bienvenida; adb shell input tap 270 743; sleep 14; foto entrar; adb shell input tap 501 248; sleep 3; foto cargando
 adb shell input tap 270 822; sleep 3; foto inicio
-abrir "https://soundcloud.com/boywithuke/sets/serotonin-dreams"; sleep 14; foto playlist
-adb shell input tap 300 760; sleep 9; estado "canción de la playlist"; foto suena
-adb shell input swipe 300 1030 60 1030 200; sleep 5; estado "tras deslizar la tarjeta"
-adb shell input tap 200 1030; sleep 3; adb shell input tap 90 1120; sleep 2; foto grande; estado "aleatorio pulsado"
-adb shell input swipe 430 450 80 450 200; sleep 5; estado "tras deslizar la portada"; adb shell input keyevent BACK; sleep 1
-adb shell input tap 200 1150; sleep 5; foto buscador; adb shell input text eminem%smockingbird; adb shell input keyevent 66; sleep 12; foto resultados
-adb shell input keyevent HOME; sleep 6; estado "fuera de la app"
+sleep 20; adb shell input tap 501 248; sleep 2   # por si sale solo el cuadro de entrar
+adb shell input tap 80 852; sleep 12; foto suena; estado "lista de la portada"
+adb shell input swipe 260 1005 40 1005 200; sleep 6; estado "tras deslizar la tarjeta"
+adb shell input tap 150 1005; sleep 3; adb shell input tap 85 1090; sleep 2; foto grande; estado "aleatorio pulsado"
+adb shell input swipe 430 450 80 450 200; sleep 6; estado "tras deslizar la portada"; adb shell input keyevent BACK; sleep 1
+abrir "https://soundcloud.com/trending-music-us/sets/hip-hop-rap"; sleep 14; foto playlist
+adb shell input tap 189 1096; sleep 4; foto buscador; adb shell input text eminem%smockingbird; adb shell input keyevent 66; sleep 12; foto resultados
+adb shell input tap 80 560; sleep 10; estado "Go+"; sleep 20; estado "Go+ sin vídeo: pasa de canción"
+adb shell input keyevent HOME; sleep 8; estado "fuera de la app"
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL|Widevine|MediaDrm' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0
