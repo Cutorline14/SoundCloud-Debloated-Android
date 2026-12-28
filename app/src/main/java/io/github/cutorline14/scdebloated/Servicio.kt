@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.drawable.Icon
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -28,7 +27,6 @@ import android.os.SystemClock
 import android.service.media.MediaBrowserService
 import android.util.Log
 import org.json.JSONObject
-import java.net.URL
 import java.util.concurrent.Executors
 import kotlin.math.abs
 
@@ -167,9 +165,9 @@ class Servicio : MediaBrowserService() {
         if (nueva == direccion) return
         direccion = nueva
         imagen = null
-        if (!nueva.startsWith("https://")) return
+        if (!Portadas.sirve(nueva)) return
         descargas.execute {
-            val bajada = runCatching { URL(nueva).openStream().use(BitmapFactory::decodeStream) }.getOrNull()
+            val bajada = Portadas.cargar(this, nueva)
             reloj.post { if (direccion == nueva && vivo === this) { imagen = bajada; pintar(Motor.estado) } }
         }
     }

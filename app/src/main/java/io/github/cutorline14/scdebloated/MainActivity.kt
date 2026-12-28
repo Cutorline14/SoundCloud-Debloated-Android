@@ -5,13 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Outline
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
+import android.provider.DocumentsContract
 import android.text.InputType
 import android.text.TextUtils
 import android.view.Gravity
@@ -45,6 +45,8 @@ import java.util.concurrent.Executors
 private const val INICIO = "/discover"
 private const val BUSCAR = "/search"
 private const val BIBLIOTECA = "/you/likes"
+private const val LOCAL = "local"
+private const val PEDIR_CARPETA = 1
 
 /** La única pantalla: título o buscador arriba, SoundCloud en medio, lo que suena y las secciones abajo. */
 class MainActivity : Activity(), Motor.Oyente {
@@ -57,6 +59,9 @@ class MainActivity : Activity(), Motor.Oyente {
     private lateinit var ajustes: Ajustes
     private lateinit var bienvenida: Bienvenida
     private lateinit var hoja: Hoja
+    private var local: SeccionLocal? = null // la música del móvil, si está activada
+    private var enLocal = false
+    private var rutaAlEntrar = ""
     private lateinit var volver: ImageButton
     private lateinit var seccionActual: TextView
     private lateinit var buscador: EditText
@@ -82,6 +87,7 @@ class MainActivity : Activity(), Motor.Oyente {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Paleta.cargar(this)
+        Local.preparar(this)
         web = GeckoView(this)
         montarPantalla()
         escucharAtras()
@@ -126,10 +132,12 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun atras() {
         when {
             ventanas.isNotEmpty() -> alCerrarVentana(ventanas.last().sesion)
+            foto != null -> cerrarFoto()
             hoja.visibility == View.VISIBLE -> hoja.cerrar()
             ajustes.visibility == View.VISIBLE -> ajustes.cerrar()
             reproductor.visibility == View.VISIBLE -> reproductor.cerrar()
             bienvenida.visibility == View.VISIBLE -> moveTaskToBack(true)
+            enLocal -> { enLocal = false; pintarArriba() }
             Motor.estado.optBoolean("ventana") -> Motor.orden("cerrar-ventana")
             Motor.estado.optBoolean("cola") -> Motor.orden("cerrar-cola")
             Motor.estado.optBoolean("panel") -> Motor.orden("cerrar-panel")
@@ -175,11 +183,9 @@ class MainActivity : Activity(), Motor.Oyente {
     }
 
     /**
-     * YouTube solo puede sonar con la app a la vista. Mientras suena, la pantalla no se apaga sola; y si la apagas tú,
-     * al encenderla sale la app sin desbloquear y la canción sigue.
+     * YouTube solo puede sonar con la app a la vista: mientras suena, la pantalla no se apaga sola.
      */
     private fun seguirALaVista(youtube: Boolean, suena: Boolean) {
-        setShowWhenLocked(youtube)
         if (youtube && suena) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
@@ -210,9 +216,9 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun ponerPortada(direccion: String) {
         if (direccion == portadaPuesta) return
         portadaPuesta = direccion
-        if (!direccion.startsWith("https://")) { alTenerPortada(null); return }
+        if (!Portadas.sirve(direccion)) { alTenerPortada(null); return }
         descargas.execute {
-            val imagen: Bitmap? = runCatching { URL(direccion).openStream().use(BitmapFactory::decodeStream) }.getOrNull()
+            val imagen = Portadas.cargar(this, direccion)
             runOnUiThread { if (portadaPuesta == direccion) alTenerPortada(imagen) }
         }
     }
@@ -238,6 +244,16 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun enRaiz() = ruta.isEmpty() || ruta == "/" || ruta == INICIO || ruta.startsWith("/you/") || ruta.startsWith(BUSCAR)
 
     private fun pintarArriba() {
+        if (enLocal && ruta != rutaAlEntrar) enLocal = false // te has ido a otra página
+        local?.visibility = if (enLocal) View.VISIBLE else View.GONE
+        if (enLocal) {
+            volver.visibility = View.GONE
+            buscador.visibility = View.GONE
+            seccionActual.visibility = View.VISIBLE
+            seccionActual.setText(R.string.en_el_movil)
+            for ((cual, seccion) in secciones) seccion.elegir(cual == LOCAL)
+            return
+        }
         val buscando = ruta.startsWith(BUSCAR)
         volver.visibility = if (enRaiz()) View.GONE else View.VISIBLE
         buscador.visibility = if (buscando) View.VISIBLE else View.GONE
@@ -297,8 +313,51 @@ class MainActivity : Activity(), Motor.Oyente {
         addView(buscador, LinearLayout.LayoutParams(0, dp(48), 1f))
     }
 
+    private fun abrirLocal() {
+        buscador.clearFocus()
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(raiz.windowToken, 0)
+        enLocal = true
+        destino = ""
+        espera.visibility = View.GONE
+        rutaAlEntrar = ruta
+        pintarArriba()
+        if (Local.carpeta.isEmpty()) pedirCarpeta()
+    }
+
+    /** Android enseña su selector de carpetas, y la app solo puede leer la que elijas. */
+    @Suppress("DEPRECATION")
+    private fun pedirCarpeta() = startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        .putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Music")), PEDIR_CARPETA)
+
+    @Deprecated("Lo nuevo pide otra librería solo para esto")
+    override fun onActivityResult(cual: Int, resultado: Int, datos: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(cual, resultado, datos)
+        val carpeta = datos?.data
+        if (cual == PEDIR_CARPETA && resultado == RESULT_OK && carpeta != null) { Local.elegirCarpeta(carpeta); ajustes.alCambiarCarpeta() }
+    }
+
+    /** Una foto a pantalla completa. Se cierra tocándola o con «atrás». */
+    override fun alPedirFoto(direccion: String) {
+        foto?.let(raiz::removeView)
+        val imagen = ImageView(this).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
+        val marco = FrameLayout(this).apply {
+            setBackgroundColor(0xF2000000.toInt())
+            setOnClickListener { cerrarFoto() }
+            addView(imagen, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            alpha = 0f
+            animate().alpha(1f).setDuration(150).start()
+        }
+        foto = marco
+        raiz.addView(marco, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        descargas.execute { val bajada = Portadas.cargar(this, direccion); runOnUiThread { imagen.setImageBitmap(bajada) } }
+    }
+    private var foto: View? = null
+
+    private fun cerrarFoto() { foto?.let(raiz::removeView); foto = null }
+
     /** Va a una sección y la app se pinta ya como ella, sin esperar a la web. */
     private fun irASeccion(cual: String) {
+        enLocal = false
         if (cual != BUSCAR) {
             buscador.clearFocus()
             getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(raiz.windowToken, 0)
@@ -313,7 +372,7 @@ class MainActivity : Activity(), Motor.Oyente {
     }
 
     private fun abrirBuscador() {
-        if (!ruta.startsWith(BUSCAR)) irASeccion(BUSCAR)
+        if (enLocal || !ruta.startsWith(BUSCAR)) irASeccion(BUSCAR)
         buscador.requestFocus()
         buscador.selectAll()
         getSystemService(InputMethodManager::class.java).showSoftInput(buscador, InputMethodManager.SHOW_IMPLICIT)
@@ -368,8 +427,9 @@ class MainActivity : Activity(), Motor.Oyente {
         @Suppress("DEPRECATION") // en los Android nuevos las barras ya son transparentes
         window.run { statusBarColor = 0; navigationBarColor = 0; isNavigationBarContrastEnforced = false }
         WindowCompat.setDecorFitsSystemWindows(window, false) // la portada del reproductor va también por detrás de ellas
+        foto = null
         reproductor = Reproductor(this, alPedirMenu = { hoja.abrir(cancionActual(), deFila = false) })
-        ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() }, alPintar = ::repintar)
+        ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() }, alPintar = ::repintar, alPedirCarpeta = ::pedirCarpeta)
         hoja = Hoja(this, alIrse = { if (reproductor.visibility == View.VISIBLE) reproductor.cerrar() })
         bienvenida = Bienvenida(this,
             alEntrar = ::entrar,
@@ -394,6 +454,8 @@ class MainActivity : Activity(), Motor.Oyente {
                 }
                 addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 addView(espera, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                local = if (Local.encendida) SeccionLocal(this@MainActivity).also { it.visibility = if (enLocal) View.VISIBLE else View.GONE; addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) } else null
+                Local.alCambiar = { local?.actualizar() }
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
             addView(abajo)
         }
@@ -463,6 +525,7 @@ class MainActivity : Activity(), Motor.Oyente {
         anadir(Seccion(R.drawable.i_inicio, R.string.inicio) { irASeccion(INICIO) }.also { secciones[INICIO] = it })
         anadir(Seccion(R.drawable.i_buscar, R.string.buscar) { abrirBuscador() }.also { secciones[BUSCAR] = it })
         anadir(Seccion(R.drawable.i_biblioteca, R.string.biblioteca) { irASeccion(BIBLIOTECA) }.also { secciones[BIBLIOTECA] = it })
+        if (Local.encendida) anadir(Seccion(R.drawable.i_local, R.string.local) { abrirLocal() }.also { secciones[LOCAL] = it })
         anadir(Seccion(R.drawable.i_opciones, R.string.opciones) { ajustes.abrir() })
     }
 

@@ -37,6 +37,7 @@ object Motor {
         fun alAvisar(texto: Int, version: String)
         fun alPedirMenu(cancion: JSONObject)
         fun alPedirCancion()
+        fun alPedirFoto(direccion: String)
     }
 
     private lateinit var runtime: GeckoRuntime
@@ -70,6 +71,7 @@ object Motor {
             .configFilePath(sonidoSinPermiso(contexto))
             .build()
         this.contexto = contexto.applicationContext
+        Local.preparar(this.contexto)
         runtime = GeckoRuntime.create(this.contexto, ajustes)
         sesion = nuevaSesion()
         sesion.open(runtime)
@@ -178,7 +180,13 @@ object Motor {
         }
     }
 
+    /** Los mandos van a la canción del móvil si es la que está puesta; lo demás, siempre a la web. */
     fun orden(nombre: String, ruta: String? = null, parte: Float = 0f) {
+        if (Local.activa && nombre in MANDOS) Local.mandar(nombre, parte) else aLaWeb(nombre, ruta, parte)
+    }
+    private val MANDOS = setOf("play", "pausar", "seguir", "siguiente", "anterior", "anterior-ya", "saltar", "aleatorio", "repetir")
+
+    private fun aLaWeb(nombre: String, ruta: String? = null, parte: Float = 0f) {
         puerto?.postMessage(JSONObject().put("orden", nombre).put("ruta", ruta).put("parte", parte.toDouble()))
     }
 
@@ -197,6 +205,8 @@ object Motor {
     fun alSalir() {
         enFondo = true
         orden("fondo")
+        // Si lo has elegido, en vez de esperar parada sigue la próxima que sí puede sonar
+        if (estado.optBoolean("youtube") && suena && Paleta.seguirSinYoutube) reloj.postDelayed({ if (enFondo) orden("normal") }, 700)
         // Al salir de la pantalla el motor se dormiría y no podría pasar de canción
         reloj.postDelayed({ sesion.setActive(true) }, 300)
         estrenarGuion()
@@ -234,10 +244,11 @@ object Motor {
             "listo" -> { versionGuion = version; Log.i("SCD", "Script $version preparado"); abrirPagina() }
             "estado" -> {
                 if (estado.length() == 0) reloj.post(::pintarWeb)
-                estado = mensaje.getJSONObject("estado")
-                if (EN_EMULADOR) Log.i("SCD", "Estado $estado")
-                oyente?.alCambiar(estado)
-                Servicio.alCambiar(contexto, estado)
+                val sonaba = deLaWeb.optBoolean("suena")
+                deLaWeb = mensaje.getJSONObject("estado")
+                // Si pones algo en la web, la del móvil se quita
+                if (Local.activa && !sonaba && deLaWeb.optBoolean("suena") && !callando) Local.soltar() else publicar()
+                if (!deLaWeb.optBoolean("suena")) callando = false
                 estrenarGuion()
             }
             "registro" -> if (EN_EMULADOR) Log.i("SCD", mensaje.optString("texto"))
@@ -254,8 +265,20 @@ object Motor {
     }
 
     /** La onda de la canción que suena, si ya se sabe. */
-    fun ondaDe(cancion: String) = onda.second.takeIf { onda.first == cancion }
+    fun ondaDe(cancion: String) = if (Local.activa) Local.onda else onda.second.takeIf { onda.first == cancion }
     private var onda: Pair<String, FloatArray?> = "" to null
+
+    private var deLaWeb = JSONObject()
+    private var callando = false // se acaba de pedir a la web que pare
+
+    /** Junta lo que cuenta la web con la canción del móvil, si la hay, y se lo dice a la pantalla y a la notificación. */
+    fun publicar() {
+        if (Local.activa && deLaWeb.optBoolean("suena") && !callando) { callando = true; aLaWeb("pausar") }
+        estado = if (Local.activa) Local.contarEn(JSONObject(deLaWeb.toString())) else deLaWeb
+        if (EN_EMULADOR) Log.i("SCD", "Estado $estado")
+        oyente?.alCambiar(estado)
+        Servicio.alCambiar(contexto, estado)
+    }
 
     private fun avisar(que: String) {
         if (EN_EMULADOR) Log.i("SCD", "Aviso ${que.take(300)}")
@@ -268,7 +291,8 @@ object Motor {
                 val (ruta, alturas) = que.substring(5).split(" ", limit = 2)
                 onda = ruta to Onda.leer(alturas)
                 oyente?.alCambiar(estado)
-            } else if (que.startsWith("menu:")) oyente?.alPedirMenu(JSONObject(que.substring(5)))
+            } else if (que.startsWith("foto:")) oyente?.alPedirFoto(que.substring(5))
+            else if (que.startsWith("menu:")) oyente?.alPedirMenu(JSONObject(que.substring(5)))
         }
     }
 

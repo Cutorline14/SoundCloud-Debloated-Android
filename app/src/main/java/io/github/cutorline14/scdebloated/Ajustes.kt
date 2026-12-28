@@ -13,12 +13,13 @@ import android.widget.ImageButton
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
 /** Los ajustes de la app: el color, el script, uBlock Origin y las versiones. */
 @SuppressLint("ViewConstructor")
-class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, private val alPintar: () -> Unit) : LinearLayout(pantalla) {
+class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, private val alPintar: () -> Unit, private val alPedirCarpeta: () -> Unit) : LinearLayout(pantalla) {
     private val contenido = LinearLayout(pantalla).apply { orientation = VERTICAL; setPadding(dp(16), 0, dp(16), dp(24)) }
 
     private val rollo = ScrollView(pantalla).apply { addView(contenido); isVerticalScrollBarEnabled = false }
@@ -62,6 +63,25 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
         contenido.addView(tarjeta().apply {
             addView(muestras())
             if (Paleta.elegida == Paleta.PROPIA) addView(mezclador())
+            addView(texto(pantalla.getString(R.string.color_onda), 13f, Paleta.suave).apply { setPadding(dp(8), dp(12), 0, dp(6)) })
+            addView(dosOpciones(R.string.naranja, R.string.del_tema, Paleta.ondaNaranja) { Paleta.ondaNaranja = it; rellenar() })
+        })
+
+        titulo(R.string.local)
+        contenido.addView(tarjeta().apply {
+            addView(interruptor(R.string.en_el_movil, R.string.que_local, Local.encendida) { si ->
+                Local.encendida = si
+                if (si) Local.mirar()
+                alPintar()
+                if (si && Local.carpeta.isEmpty()) alPedirCarpeta()
+            })
+            if (Local.encendida) addView(entrada(pantalla.getString(R.string.carpeta), Local.carpeta, R.string.que_carpeta) { alPedirCarpeta() })
+        })
+
+        titulo(R.string.youtube_fuera)
+        contenido.addView(tarjeta().apply {
+            addView(texto(pantalla.getString(R.string.que_youtube_fuera), 13f, Paleta.suave).apply { setPadding(dp(8), dp(4), dp(8), dp(10)) })
+            addView(dosOpciones(R.string.esperar, R.string.seguir_soundcloud, !Paleta.seguirSinYoutube) { Paleta.seguirSinYoutube = !it; rellenar() })
         })
 
         titulo(R.string.idioma)
@@ -135,6 +155,29 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
             contentDescription = pantalla.getString(opcion.nombre)
             setOnClickListener { cambiar(opcion.id) }
         }, GridLayout.LayoutParams(GridLayout.spec(GridLayout.UNDEFINED), GridLayout.spec(GridLayout.UNDEFINED, 1f)).apply { width = 0 })
+    }
+
+    fun alCambiarCarpeta() { if (visibility == VISIBLE) rellenar() }
+
+    /** Dos botones juntos, de los que siempre hay uno puesto. */
+    private fun dosOpciones(una: Int, otra: Int, primera: Boolean, alElegir: (Boolean) -> Unit) = LinearLayout(pantalla).apply {
+        for ((nombre, esta) in listOf(una to true, otra to false)) {
+            val puesta = esta == primera
+            addView(texto(pantalla.getString(nombre), 15f, if (puesta) Paleta.sobreAcento else Paleta.texto, puesta).apply {
+                gravity = Gravity.CENTER
+                background = Dibujo.pulsable(if (puesta) Paleta.acento else 0, dp(22))
+                setOnClickListener { val y = rollo.scrollY; alElegir(esta); rollo.post { rollo.scrollTo(0, y) } }
+            }, LayoutParams(0, dp(44), 1f))
+        }
+    }
+
+    private fun interruptor(nombre: Int, detalle: Int, puesto: Boolean, alCambiar: (Boolean) -> Unit) = entrada(pantalla.getString(nombre), "", detalle) { alCambiar(!puesto) }.apply {
+        addView(Switch(pantalla).apply {
+            isChecked = puesto
+            isClickable = false // se toca la fila entera
+            thumbTintList = android.content.res.ColorStateList.valueOf(if (puesto) Paleta.acento else Paleta.suave)
+            trackTintList = android.content.res.ColorStateList.valueOf(Paleta.suave)
+        })
     }
 
     /** El idioma de SoundCloud y de la app, a la vez. La web se vuelve a cargar con él. */

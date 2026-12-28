@@ -72,4 +72,20 @@
     <string name="app_sin_mirar">uBlock Origin and the script are up to date. The app can’t check for its own new versions</string>
     <string name="sigue_al_abrir">YouTube: tap to open the app and continue</string>
     <string name="sobre_cancion">%1$s · About this track</string>
+    <string name="local">Local</string>
+    <string name="en_el_movil">Music on this phone</string>
+    <string name="que_local">Adds a Local section below, with the songs in a folder</string>
+    <string name="carpeta">Folder</string>
+    <string name="que_carpeta">Tap to choose another</string>
+    <string name="filtrar">Search this phone…</string>
+    <string name="mirando_carpeta">Looking for songs…</string>
+    <string name="sin_carpeta">Choose your music folder in Options</string>
+    <string name="sin_canciones">No songs here</string>
+    <string name="color_onda">Song bar color</string>
+    <string name="naranja">Orange</string>
+    <string name="del_tema">Theme</string>
+    <string name="youtube_fuera">YouTube with the screen off</string>
+    <string name="que_youtube_fuera">YouTube doesn’t allow that. Choose what to do meanwhile</string>
+    <string name="esperar">Wait</string>
+    <string name="seguir_soundcloud">Go on with SoundCloud</string>
 </resources>

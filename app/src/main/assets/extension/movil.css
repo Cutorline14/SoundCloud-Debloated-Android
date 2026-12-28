@@ -69,18 +69,19 @@
 :root #content .sound { margin: 0 !important; padding: 6px 0 !important; border: 0 !important; background: none !important; }
 :root #content .sound__body { display: flex !important; align-items: center; min-height: 0 !important; padding: 0 !important; }
 :root #content .sound__artwork { flex: none; margin: 0 !important; }
-:root #content .sound__artwork, :root #content .sound__artwork :is(.sound__coverArt, .image, .sc-artwork) { width: 56px !important; height: 56px !important; }
+:root #content .sound__artwork, :root #content .sound__artwork :is(.sound__coverArt, .image, .sc-artwork) { width: 68px !important; height: 68px !important; }
 :root #content .sound__content { display: flex !important; flex: 1; align-items: center; min-width: 0; padding: 0 !important; }
 :root #content .sound__header { flex: 1; min-width: 0; margin: 0 !important; padding: 0 0 0 12px !important; }
 :root #content .sound .soundTitle__titleContainer { display: flex !important; align-items: center; }
 :root #content .sound .soundTitle__playButton { position: absolute !important; opacity: 0 !important; pointer-events: none; }
 :root #content .sound .soundTitle__usernameTitleContainer { display: flex !important; flex-direction: column-reverse; flex: 1; min-width: 0; margin: 0 !important; overflow: hidden; }
+:root #content .sound .soundTitle__title { font-size: 16px !important; line-height: 22px !important; }
 :root #content .sound :is(.soundTitle__title, .soundTitle__secondary) { display: block !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:root #content .sound .soundTitle__secondary { font-size: 13px !important; }
+:root #content .sound .soundTitle__secondary { font-size: 14px !important; line-height: 20px !important; }
 :root #content .sound :is(.soundTitle__additionalContainer, .sound__waveform, .commentForm, .sound__footerRight, .sound__trackList, .soundContext, .purchaseLink__container) { display: none !important; }
 :root #content .sound__footer, :root #content .sound__soundActions { flex: none; width: auto !important; margin: 0 !important; padding: 0 !important; }
 
-:root #content .searchList__item { margin-bottom: 0 !important; }
+:root #content :is(.searchList__item, .soundList__item) { margin: 0 !important; padding: 0 !important; }
 
 /* De los botones de cada canción solo queda «···», siempre a la vista: al tocar no aparece nada encima del título */
 :root :is(.sound__soundActions, .trackItem__actions) .sc-button-group > :not(.sc-button-more) { display: none !important; }
@@ -111,12 +112,25 @@
 :root .l-about-row { display: block !important; }
 :root .l-about-left { display: none !important; }
 
-/* Perfiles */
-:root .profileHeaderInfo__avatar, :root .profileHeaderInfo__avatar .image { width: 110px !important; height: 110px !important; }
-:root .profileHeader, :root .profileHeaderBackground__visual { height: 170px !important; }
-:root .userInfoBar { display: block !important; height: auto !important; }
-:root .userInfoBar :is(.userInfoBar__tabs, .userInfoBar__buttons) { float: none !important; position: static !important; width: 100% !important; }
-:root .profileTabs { display: flex !important; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+/* Perfiles: la foto y el nombre arriba, los botones, y las secciones como pestañas que se deslizan */
+:root .l-user-hero { padding: 0 !important; }
+:root .profileHeader { height: 140px !important; margin: 0 !important; overflow: hidden; }
+:root .profileHeaderBackground, :root .profileHeaderBackground__visual { left: 0 !important; width: 100% !important; height: 140px !important; }
+:root .profileHeader__info { position: absolute !important; inset: 0 !important; display: flex; align-items: center; padding: 0 16px !important; }
+:root .profileHeaderInfo { display: flex !important; align-items: center; gap: 14px; width: 100%; }
+:root .profileHeaderInfo__avatar { flex: none; margin: 0 !important; }
+:root .profileHeaderInfo__avatar, :root .profileHeaderInfo__avatar :is(.image, .sc-artwork) { width: 92px !important; height: 92px !important; }
+:root .profileHeaderInfo__content { flex: 1; min-width: 0; }
+:root .profileHeaderInfo__userName { max-width: 100%; padding: 4px 10px !important; border-radius: 10px; box-sizing: border-box; font-size: 22px !important; line-height: 28px !important; overflow-wrap: anywhere; }
+:root .profileHeaderInfo__additional { margin-top: 6px !important; }
+:root .userInfoBar { display: flex !important; flex-direction: column-reverse; gap: 14px; height: auto !important; padding: 14px 16px 4px !important; border: 0 !important; }
+:root .userInfoBar :is(.userInfoBar__tabs, .userInfoBar__buttons) { float: none !important; position: static !important; width: 100% !important; margin: 0 !important; }
+:root .userInfoBar__buttons .sc-button { height: 36px !important; border-radius: 18px !important; }
+:root .profileTabs { display: flex !important; gap: 6px; height: auto !important; margin: 0 !important; border: 0 !important; overflow-x: auto; scrollbar-width: none; white-space: nowrap; }
+:root .profileTabs .g-tabs-item { flex: none; margin: 0 !important; float: none !important; }
+:root .profileTabs .g-tabs-link { padding: 8px 12px !important; border: 0 !important; border-radius: 20px !important; background: var(--highlight-color); color: var(--primary-color) !important; font-size: 14px !important; line-height: 20px !important; }
+:root .profileTabs .g-tabs-link.active { background: var(--special-color) !important; color: var(--button-special-font-color, #fff) !important; }
+:root .userstream__header { margin: 4px 0 0 !important; padding: 8px 0 !important; }
 :root .dropbar { display: none !important; }
 
 /* Ventanas (inicio de sesión, compartir, añadir a playlist): caben en la pantalla */
@@ -144,11 +158,12 @@
 :root :is(.playableTile__artwork, .sound__artwork, .fullHero__artwork) :is(.image, .sc-artwork), :root .playableTile__artwork { border-radius: 16px !important; overflow: hidden; }
 :root :is(.trackItem__image, .soundBadge__artwork) :is(.image, .sc-artwork) { border-radius: 10px !important; }
 :root .trackList__item { border: 0 !important; border-radius: 14px; }
-/* El menú de las portadas, abajo a la izquierda: enfrente del play */
-:root .badgeList__item .playableTile__actions { display: block !important; position: absolute !important; inset: auto auto 6px 6px !important; width: auto !important; margin: 0 !important; opacity: 1 !important; visibility: visible !important; z-index: 3; }
+/* El menú de las portadas, abajo a la izquierda y en blanco: enfrente del play y con su misma forma */
+:root .badgeList__item .playableTile__actions { display: block !important; position: absolute !important; inset: auto auto 6px 6px !important; width: auto !important; height: auto !important; margin: 0 !important; opacity: 1 !important; visibility: visible !important; z-index: 3; }
 :root .badgeList__item .playableTile__actionWrapper { position: static !important; margin: 0 !important; }
 :root .badgeList__item .playableTile__actionWrapper > :not(.sc-button-more) { display: none !important; }
-:root .badgeList__item .playableTile__actionWrapper .sc-button-more { width: 32px !important; height: 32px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: #0009 !important; }
+:root .badgeList__item .playableTile__actionWrapper .sc-button-more { width: 34px !important; height: 34px !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; background: #fff !important; color: #121212 !important; }
+:root .badgeList__item .playableTile__actionWrapper .sc-button-more svg path { fill: #121212 !important; }
 :root .playableTile__mainHeading { font-weight: 700; }
 
 /* Filas de canciones como en una app: título arriba y artista debajo, sin número */

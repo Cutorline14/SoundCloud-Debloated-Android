@@ -11,11 +11,11 @@ import android.view.View
 import kotlin.math.abs
 import kotlin.math.max
 
-private const val BARRAS = 220
+const val BARRAS = 220
 
 /** La onda de la canción. El punto por el que va está siempre en el centro y la onda corre por debajo; se arrastra para adelantar. */
 @SuppressLint("ViewConstructor")
-class Onda(contexto: Context, private val alMover: (Float) -> Unit) : View(contexto) {
+class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val alArrastrar: (Boolean) -> Unit) : View(contexto) {
     private val densidad = resources.displayMetrics.density
     private val paso = 4 * densidad
     private val pincel = Paint()
@@ -58,11 +58,14 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit) : View(conte
             if (x < -paso || x > width) continue
             val sonada = x + paso <= centro
             val alto = max(muestras[i], .03f)
-            pincel.color = if (sonada) Paleta.acento else 0xFFFFFFFF.toInt()
+            pincel.color = if (sonada) Paleta.onda else 0xFFFFFFFF.toInt()
             lienzo.drawRect(x, eje - alto * (eje - densidad), x + 3 * densidad, eje - densidad, pincel)
             pincel.alpha = 120
             lienzo.drawRect(x, eje, x + 3 * densidad, eje + alto * (height - eje), pincel)
         }
+        // La raya de en medio: por dónde vas
+        pincel.color = 0xFFFFFFFF.toInt()
+        lienzo.drawRect(centro - densidad, 0f, centro + densidad, height.toFloat(), pincel)
         val texto = "${reloj(segundo())}  |  ${reloj(duracion.toFloat())}"
         val ancho = letra.measureText(texto) / 2 + 10 * densidad
         pincel.color = 0xE6000000.toInt()
@@ -77,7 +80,7 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit) : View(conte
     override fun onTouchEvent(toque: MotionEvent): Boolean {
         if (duracion <= 0) return false
         when (toque.actionMasked) {
-            MotionEvent.ACTION_DOWN -> { fijar(segundo()); arrastrando = true; dedo = toque.x }
+            MotionEvent.ACTION_DOWN -> { fijar(segundo()); arrastrando = true; dedo = toque.x; alArrastrar(true) }
             MotionEvent.ACTION_MOVE -> {
                 base = (base - (toque.x - dedo) / (BARRAS * paso) * duracion).coerceIn(0f, duracion - 1f)
                 dedo = toque.x
@@ -85,6 +88,7 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit) : View(conte
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 fijar(base)
                 arrastrando = false
+                alArrastrar(false)
                 pedido = SystemClock.elapsedRealtime()
                 Motor.orden("saltar", parte = base / duracion)
             }

@@ -27,11 +27,17 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     private val titulo = etiqueta(20f, Paleta.texto).apply { paint.isFakeBoldText = true; maxLines = 2 }
     private val artista = etiqueta(15f, Paleta.suave)
     private val pagina = etiqueta(13f, Paleta.suave)
-    private val onda = Onda(pantalla) { portada.mover(it) }
+    private val sombra = View(pantalla).apply { setBackgroundColor(0xFF000000.toInt()); alpha = 0f }
+    private var arrastrando = false
+    private var suena = false
+    private val onda = Onda(pantalla, alMover = { portada.mover(it) }, alArrastrar = { arrastrando = it; oscurecer() })
     private val play = boton(R.drawable.i_play, R.string.reproducir, Paleta.sobreAcento) { Motor.orden("play") }
     private val aleatorio = boton(R.drawable.i_aleatorio, R.string.aleatorio) { Motor.orden("aleatorio") }
     private val repetir = boton(R.drawable.i_repetir, R.string.repetir) { Motor.orden("repetir") }
     private val gusta = boton(R.drawable.i_likes, R.string.me_gusta) { Motor.orden("gusta") }
+    private val menu = boton(R.drawable.i_mas, R.string.mas) { alPedirMenu() }
+    private val anadir = boton(R.drawable.i_anadir, R.string.playlists_de) { cerrar(); Motor.orden("playlists", Motor.estado.optString("cancion")) }
+    private val cola = boton(R.drawable.i_listas, R.string.cola) { cerrar(); Motor.orden("cola") }
     private val contenido = LinearLayout(pantalla).apply { orientation = LinearLayout.VERTICAL }
 
     init {
@@ -50,7 +56,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         }
         val redondos = LinearLayout(pantalla).apply {
             orientation = LinearLayout.VERTICAL
-            for (b in listOf(boton(R.drawable.i_bajar, R.string.bajar) { cerrar() }, boton(R.drawable.i_mas, R.string.mas) { alPedirMenu() }))
+            for (b in listOf(boton(R.drawable.i_bajar, R.string.bajar) { cerrar() }, menu))
                 addView(b.apply { background = Dibujo.pulsable(ETIQUETA, dp(22)) }, LinearLayout.LayoutParams(dp(44), dp(44)).apply { bottomMargin = dp(10) })
         }
         val arriba = LinearLayout(pantalla).apply {
@@ -66,8 +72,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
             play,
             boton(R.drawable.i_siguiente, R.string.siguiente) { Motor.orden("siguiente") }.apply { background = Dibujo.pulsable(ETIQUETA, dp(28)) })
         val extras = fila(46, aleatorio, repetir, gusta,
-            boton(R.drawable.i_anadir, R.string.playlists_de) { cerrar(); Motor.orden("playlists", Motor.estado.optString("cancion")) },
-            boton(R.drawable.i_listas, R.string.cola) { cerrar(); Motor.orden("cola") })
+            anadir, cola)
             .apply { background = Dibujo.redondo(ETIQUETA, dp(28)); setPadding(dp(6), dp(6), dp(6), dp(6)) }
 
         contenido.addView(arriba)
@@ -77,6 +82,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         contenido.addView(extras, LinearLayout.LayoutParams(MATCH_PARENT, dp(58)).apply { setMargins(dp(16), dp(12), dp(16), dp(16)) })
 
         addView(portada, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        addView(sombra, LayoutParams(MATCH_PARENT, MATCH_PARENT))
         // Un velo por abajo, para que los mandos se lean con cualquier portada
         addView(View(pantalla).apply {
             background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xCC000000.toInt(), 0))
@@ -102,8 +108,13 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         artista.text = estado.optString("artista")
         artista.visibility = if (artista.text.isEmpty()) GONE else VISIBLE
         artista.setOnClickListener { estado.optString("autor").ifEmpty { null }?.let { autor -> cerrar(); Motor.ir(autor) } }
-        pagina.text = pantalla.getString(R.string.sobre_cancion, if (estado.optBoolean("youtube")) "YouTube" else "SoundCloud")
-        val suena = estado.optBoolean("suena")
+        val local = estado.optBoolean("local")
+        for (b in listOf(menu, anadir, cola)) b.visibility = if (local) GONE else VISIBLE // son cosas de SoundCloud
+        gusta.visibility = if (local) GONE else VISIBLE
+        pagina.isClickable = !local
+        pagina.text = if (local) pantalla.getString(R.string.en_el_movil) else pantalla.getString(R.string.sobre_cancion, if (estado.optBoolean("youtube")) "YouTube" else "SoundCloud")
+        suena = estado.optBoolean("suena")
+        oscurecer()
         play.setImageResource(if (suena) R.drawable.i_pausa else R.drawable.i_play)
         play.contentDescription = pantalla.getString(if (suena) R.string.pausar else R.string.reproducir)
         onda.alCambiar(estado.optInt("tiempo"), estado.optInt("duracion"), suena)
@@ -117,7 +128,22 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         gusta.alpha = if (gusta.isEnabled) 1f else .3f // las de YouTube no se marcan desde aquí
     }
 
-    fun ponerPortada(imagen: Bitmap?) = portada.setImageBitmap(imagen)
+    /** La portada nueva sale de la oscuridad, en vez de cambiar de golpe. */
+    fun ponerPortada(imagen: Bitmap?) {
+        portada.setImageBitmap(imagen)
+        sombra.alpha = .8f
+        sombreada = -1f
+        oscurecer()
+    }
+
+    /** La portada se apaga al arrastrar la onda, para verla bien, y un poco en pausa. */
+    private fun oscurecer() {
+        val cuanto = if (arrastrando) .65f else if (suena) 0f else .4f
+        if (cuanto == sombreada) return
+        sombreada = cuanto
+        sombra.animate().alpha(cuanto).setDuration(250).start()
+    }
+    private var sombreada = -1f
 
     /* ---------- Piezas ---------- */
     /** Llena la pantalla con la portada, que es cuadrada: lo que no cabe a lo ancho se va viendo según avanza la canción. */

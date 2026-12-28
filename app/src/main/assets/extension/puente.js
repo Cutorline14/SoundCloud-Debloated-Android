@@ -144,7 +144,14 @@
       if (pathname.startsWith("/you/")) return aLaVista("#content :is(.playableTile, .soundList__item, .collectionSection__top)");
       if (!/^\/(discover)?$/.test(pathname)) return true;
       const marco = uno(".homeSduiEmbed iframe"); // Inicio va en un marco
-      return marco ? marco.contentDocument?.images.length > 3 : aLaVista("#content :is(.mixedSelectionModule, .selectionModule)");
+      if (marco) {
+        // Las portadas se bajan todas ya, no al llegar a ellas, y se espera a las que se ven
+        const fotos = [...marco.contentDocument?.images || []];
+        for (const foto of fotos) if (foto.loading === "lazy") foto.loading = "eager";
+        const deArriba = fotos.filter((foto) => foto.getBoundingClientRect().top < innerHeight);
+        return deArriba.length > 3 && deArriba.every((foto) => foto.complete && foto.naturalWidth);
+      }
+      return aLaVista("#content :is(.mixedSelectionModule, .selectionModule)");
     }
     async function precargar() {
       const destino = location.pathname + location.search;
@@ -159,7 +166,7 @@
       }
       if (listo) return;
       if (location.pathname !== pathname) ir(destino);
-      if (/^\/(discover)?$/.test(pathname)) await hasta(() => location.pathname === pathname && pintada(), 5000);
+      if (/^\/(discover)?$/.test(pathname)) await hasta(() => location.pathname === pathname && pintada(), 7000);
       else await hasta(() => location.pathname === pathname && aLaVista("#content .playableTile, #content .sound, #content .trackItem, #content .settingsMain, iframe.webiIframe:not(.sc-hidden), #content iframe"), 4000);
       await hasta(() => false, 500); // para que termine de pintarse
       listo = true;

@@ -16,9 +16,15 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; foto bienvenida; toca 270 822 6; foto inicio
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto buscar
-toca 200 304 25; estado "normal"; toca 150 1005 4
-toca 270 400 6; estado "portada tocada: pausa"; foto pausa; toca 270 400 6; estado "otra vez: sigue"
-adb shell input keyevent 223; sleep 8; adb shell input keyevent 224; sleep 5; estado "tras apagar y encender"; foto vuelta
-atras 3; foto cerrado
+which ffmpeg >/dev/null || sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1
+for n in 1 2 3; do
+  convert -size 600x600 gradient:"hsl($((n*110)),80%,45%)"-black c.jpg
+  ffmpeg -v error -y -f lavfi -i "sine=$((200*n)):d=60" -i c.jpg -map 0 -map 1 -af "volume='0.15+0.8*abs(sin(t/6))':eval=frame" -c:a libmp3lame -c:v mjpeg -id3v2_version 3 -metadata title="Prueba $n" -metadata artist="Artista $n" -disposition:v attached_pic "p$n.mp3"
+  adb push "p$n.mp3" "/sdcard/Music/" >/dev/null
+done
+ffmpeg -v error -y -f lavfi -i "sine=300:d=20" suelta.wav; adb push suelta.wav "/sdcard/Music/Grupo - Sin datos.wav" >/dev/null
+toca 200 304 12; estado "suena la web"
+toca 472 1080 3; adb shell input swipe 270 900 270 480 500; sleep 2; foto opciones; toca 270 ${INTERRUPTOR:-560} 5; foto carpeta1; toca 270 1090 3; foto carpeta2; toca 430 700 4; foto carpeta3
+atras 3; foto local; estado "tras elegir"
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0

@@ -72,4 +72,20 @@
     <string name="app_sin_mirar">uBlock Origin y el script están al día. La app no puede ver si hay versión nueva</string>
     <string name="sigue_al_abrir">YouTube: toca para abrir la app y seguir</string>
     <string name="sobre_cancion">%1$s · Sobre esta canción</string>
+    <string name="local">Local</string>
+    <string name="en_el_movil">Música del móvil</string>
+    <string name="que_local">Añade abajo la sección Local, con las canciones de una carpeta</string>
+    <string name="carpeta">Carpeta</string>
+    <string name="que_carpeta">Toca para elegir otra</string>
+    <string name="filtrar">Buscar en el móvil…</string>
+    <string name="mirando_carpeta">Buscando canciones…</string>
+    <string name="sin_carpeta">Elige en Opciones la carpeta donde tienes la música</string>
+    <string name="sin_canciones">Aquí no hay canciones</string>
+    <string name="color_onda">Color de la barra de la canción</string>
+    <string name="naranja">Naranja</string>
+    <string name="del_tema">Del tema</string>
+    <string name="youtube_fuera">YouTube con la pantalla apagada</string>
+    <string name="que_youtube_fuera">YouTube no permite sonar así. Elige qué hacer mientras</string>
+    <string name="esperar">Esperar</string>
+    <string name="seguir_soundcloud">Seguir con SoundCloud</string>
 </resources>

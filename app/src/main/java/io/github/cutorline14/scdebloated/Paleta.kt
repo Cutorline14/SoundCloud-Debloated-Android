@@ -54,6 +54,17 @@ object Paleta {
         add(Opcion(PROPIA, R.string.color_propio, propio()))
     }
 
+    /** El color de lo que ya ha sonado en la onda: naranja, o el del tema. En el monocromático, negro, porque lo que falta es blanco. */
+    var ondaNaranja: Boolean
+        get() = guardado.getBoolean("onda-naranja", true)
+        set(si) = guardado.edit().putBoolean("onda-naranja", si).apply()
+    val onda get() = if (ondaNaranja) 0xFFFF5500.toInt() else if (elegida == "mono") 0xFF111111.toInt() else acento
+
+    /** Al apagar la pantalla con una de YouTube: seguir con las de SoundCloud, o esperar en pausa. */
+    var seguirSinYoutube: Boolean
+        get() = guardado.getBoolean("seguir-sin-youtube", false)
+        set(si) = guardado.edit().putBoolean("seguir-sin-youtube", si).apply()
+
     fun propio() = guardado.getInt("propio", 0xFFFF6FD8.toInt())
 
     fun elegir(contexto: Context, id: String, color: Int = propio()) {
