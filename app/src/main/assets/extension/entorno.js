@@ -78,7 +78,7 @@ if (EN_LA_PRINCIPAL) {
     else if (detail === "opciones") ordenes.get("Abrir opciones")?.();
   });
   setInterval(vigilarYoutube, 1000);
-  setInterval(cargarListas, 2000);
+  setInterval(cargarListas, 600);
 }
 
 /* ---------- YouTube fuera de la pantalla ---------- */
@@ -174,7 +174,7 @@ function cargarListas() {
     carga.quietas = cuantas > carga.cuantas ? 0 : carga.quietas + 1;
     carga.cuantas = cuantas;
     cargas.set(lista, carga);
-    if (carga.quietas > 3) continue; // ya está entera
+    if (carga.quietas > 12) continue; // ya está entera
     const partes = [ultima, ...lista.querySelectorAll("li:last-child")];
     for (const parte of partes) parte.getBoundingClientRect = () => new DOMRect(0, 200, innerWidth, 60);
     window.dispatchEvent(new Event("scroll"));
