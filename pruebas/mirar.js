@@ -28,7 +28,7 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   await p.evaluate(() => setInterval(() => document.querySelector(".auth-modal .modal__closeButton")?.click(), 400));
   const estado = () => p.evaluate(() => { const seg = window.mirarBaraja?.()?.pm?.getCurrentSound?.()?.currentTime?.(); const b = window.mirarBaraja?.(), pm = b?.pm; return { seg: Math.round((seg || 0) / 1000), suena: window.quien?.(), va: b?.va, cuantas: b?.orden?.length, gos: b?.gos, otras: b?.otras, siguen: b?.siguen, repite: pm?.getQueueState().repeatMode, enBarra: document.querySelector(".playControls .playbackSoundBadge__titleLink")?.title, yt: !!document.querySelector(".playControls.sl-con-yt"), activo: document.querySelector(".playControls__play:not(.sl-yt)")?.classList.contains("playing") }; });
   const siguiente = () => p.evaluate(() => [...document.querySelectorAll(".playControls__next")].find((b) => b.getClientRects().length)?.click());
-  for (let i = 0; i < 4 && !(await estado()).suena; i++) { await p.evaluate(() => [...document.querySelectorAll(".trackItem .sc-button-play:not(.sc-button-disabled)")][0]?.click()); await p.waitForTimeout(4000); }
+  for (let i = 0; i < 9 && !(await estado()).activo; i++) { await p.evaluate(() => { [...document.querySelectorAll(".modal__closeButton")].forEach((b) => b.click()); [...document.querySelectorAll(".trackItem .sc-button-play:not(.sc-button-disabled), .soundTitle .sc-button-play:not(.sc-button-disabled)")][0]?.click(); }); await p.waitForTimeout(4000); }
   di("INICIO", JSON.stringify(await estado()));
   await p.evaluate(() => document.querySelector(".shuffleControl").click()); await p.waitForTimeout(4000);
   const e0 = await estado(); di("BARAJADA", JSON.stringify(e0));
