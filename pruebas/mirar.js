@@ -20,7 +20,7 @@ const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.
       play.disabled = false; play.classList.remove("Mui-disabled");
       if (go) { const a = document.createElement("a"); a.href = "/go"; a.className = play.className; a.setAttribute("aria-label", "Listen with Go+"); a.setAttribute("data-sl-play", ""); a.append(...play.childNodes); play.replaceWith(a); }
     }, cual.startsWith("go")); await p.waitForTimeout(1500);
-    console.log("MIRA", cual, await f.evaluate(() => { const fila = document.querySelector("[data-sl-fila]"); if (!fila) return "SIN FILA " + document.documentElement.dataset.sl; const m = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return [e.ariaLabel || e.tagName, r.left | 0, r.right | 0, r.top | 0, r.bottom | 0, c.backgroundColor, c.color].join(" "); }; return "\n" + [fila, ...fila.querySelectorAll("a, button")].map(m).join("\n"); }));
+    console.log("MIRA", cual, await f.evaluate(() => { const fila = document.querySelector("[data-sl-fila]"); if (!fila) return "SIN FILA " + document.documentElement.dataset.sl; const m = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return [e.ariaLabel || e.tagName, r.left | 0, r.right | 0, r.top | 0, r.bottom | 0, c.backgroundColor, c.color].join(" "); }; return "\n" + [fila, ...fila.querySelectorAll("a, button, [data-sl-grande] svg")].map(m).join("\n"); }));
     console.log("FOTO " + cual); console.log((await p.screenshot({ type: "jpeg", quality: 60 })).toString("base64")); console.log("FIN " + cual);
   }
   await nav.close();
