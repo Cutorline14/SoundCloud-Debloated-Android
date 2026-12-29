@@ -9,6 +9,8 @@ estado(){ echo "ESTADO $1: $(adb logcat -d -s SCD:I | grep Estado | tail -1 | cu
 delante(){ echo "DELANTE $1: $(adb shell dumpsys activity activities | grep -m1 -i 'ResumedActivity' | tr -d '\r')"; }
 toca(){ adb shell input tap $1 $2; sleep ${3:-2}; }
 atras(){ adb shell input keyevent 4; sleep ${1:-3}; }
+# Espera a que suene algo, hasta 90 segundos
+suene(){ for n in $(seq 45); do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && return; sleep 2; done; }
 adb logcat -G 8M
 adb shell settings put global hide_error_dialogs 1; adb shell wm size 540x1200; adb shell wm density 210 # el emulador va muy justo y se queja
 timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
@@ -16,7 +18,7 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; foto bienvenida; toca 270 822 6; foto inicio
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto buscar
-toca 200 262 30; estado "suena la primera"; toca 150 1005 4; foto grande
+toca 200 262 4; suene; sleep 3; estado "suena la primera"; toca 150 1005 5; foto grande
 for ms in 1500 150 1500 150; do
   adb shell input swipe 100 800 480 800 1500; adb shell input swipe 100 800 480 800 1500; sleep 3; estado "al principio"
   adb shell input swipe 400 800 200 800 $ms; sleep 3; estado "200 pixeles en $ms ms"
