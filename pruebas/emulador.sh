@@ -16,7 +16,7 @@ adb shell settings put global hide_error_dialogs 1; adb shell wm size 540x1200; 
 timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity >/dev/null
-sleep 30; foto bienvenida; toca 270 822 6; foto inicio
+sleep 30; foto bienvenida; toca 270 822 8; foto primer_inicio_ajustes; atras 9; foto inicio
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto buscar
 toca 200 262 4; suene; sleep 6; estado "suena la primera"; toca 150 1005 5; foto grande
 adb shell input motionevent DOWN 270 400; sleep 1; foto pulsada; adb shell input motionevent UP 270 400; sleep 3; estado "en pausa"; foto pausa

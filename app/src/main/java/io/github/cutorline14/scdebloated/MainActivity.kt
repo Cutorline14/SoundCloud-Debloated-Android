@@ -135,7 +135,7 @@ class MainActivity : Activity(), Motor.Oyente {
             ventanas.isNotEmpty() -> alCerrarVentana(ventanas.last().sesion)
             foto != null -> cerrarFoto()
             hoja.visibility == View.VISIBLE -> hoja.cerrar()
-            ajustes.visibility == View.VISIBLE -> ajustes.cerrar()
+            ajustes.visibility == View.VISIBLE -> salirDeAjustes()
             reproductor.visibility == View.VISIBLE -> reproductor.atras()
             bienvenida.visibility == View.VISIBLE -> moveTaskToBack(true)
             enLocal -> { enLocal = false; pintarArriba() }
@@ -212,6 +212,25 @@ class MainActivity : Activity(), Motor.Oyente {
         val solo = fuera || bienvenida.visibility == View.VISIBLE
         arriba.alpha = if (solo) 0f else 1f
         abajo.alpha = if (solo) 0f else 1f
+        if (!solo && !entrando && sesion.isNotEmpty() && !estrenada()) primerInicio()
+    }
+
+    /* ---------- La primera vez se empieza por los ajustes ---------- */
+    // Inicio carga mal recién instalada, y bien si llegas desde otra sección. Mientras ves los ajustes, la web espera
+    // en Buscar; al cerrarlos se va a Inicio, igual que si lo tocaras tú.
+    private fun estrenada() = getPreferences(MODE_PRIVATE).getBoolean("estrenada", false) ||
+        packageManager.getPackageInfo(packageName, 0).run { firstInstallTime != lastUpdateTime } // ya la tenías de antes
+
+    private fun primerInicio() {
+        getPreferences(MODE_PRIVATE).edit().putBoolean("estrenada", true).apply()
+        Motor.ir(BUSCAR)
+        inicioPendiente = true
+        ajustes.abrir(animado = false)
+    }
+
+    private fun salirDeAjustes() {
+        ajustes.cerrar()
+        if (inicioPendiente) irASeccion(INICIO)
     }
 
     private fun ponerPortada(direccion: String) {
@@ -238,7 +257,7 @@ class MainActivity : Activity(), Motor.Oyente {
     override fun alPedirMenu(cancion: JSONObject) = hoja.abrir(cancion, deFila = true)
 
     /** Se va a abrir una página de la web: la lista del móvil se quita de delante. */
-    override fun alIr() { if (enLocal) { enLocal = false; pintarArriba() } }
+    override fun alIr() { inicioPendiente = false; if (enLocal) { enLocal = false; pintarArriba() } }
 
     override fun alPedirCancion() = reproductor.abrir()
 
@@ -286,6 +305,7 @@ class MainActivity : Activity(), Motor.Oyente {
         secciones.clear()
         montarPantalla()
         alCambiar(Motor.estado)
+        Servicio.repintar()
         ajustes.abrir(animado = false, abierto)
     }
 
@@ -437,7 +457,7 @@ class MainActivity : Activity(), Motor.Oyente {
         WindowCompat.setDecorFitsSystemWindows(window, false) // la portada del reproductor va también por detrás de ellas
         foto = null
         reproductor = Reproductor(this, alPedirMenu = { hoja.abrir(cancionActual(), deFila = false) })
-        ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() }, alPintar = ::repintar, alPedirCarpeta = ::pedirCarpeta)
+        ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() }, alPintar = ::repintar, alPedirCarpeta = ::pedirCarpeta, alSalir = ::salirDeAjustes)
         hoja = Hoja(this, alIrse = { if (reproductor.visibility == View.VISIBLE) reproductor.cerrar() })
         bienvenida = Bienvenida(this,
             alEntrar = ::entrar,
@@ -579,6 +599,7 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun dp(medida: Int) = (medida * resources.displayMetrics.density).toInt()
 
     private companion object {
+        var inicioPendiente = false // es el primer inicio y sigues en los ajustes
         var sinCuenta = false // has elegido seguir sin cuenta
         var sesionVista = false // ya se sabe si hay sesión: al rehacer la pantalla no vuelve la bienvenida
     }

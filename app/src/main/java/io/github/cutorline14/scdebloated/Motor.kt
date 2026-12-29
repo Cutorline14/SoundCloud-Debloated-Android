@@ -47,7 +47,8 @@ object Motor {
     private var puerto: WebExtension.Port? = null
     private var pendiente = "$WEB/discover"
     private var listo = false
-    private var guionPendiente = false
+    var guionNuevo = "" // la versión descargada que espera para estrenarse
+        private set
     var enFondo = false // la app no está a la vista
         private set
     private lateinit var contexto: Context
@@ -78,6 +79,7 @@ object Motor {
         runtime = GeckoRuntime.create(this.contexto, ajustes)
         sesion = nuevaSesion()
         sesion.open(runtime)
+        sesion.setActive(true) // abierta desde el coche no hay pantalla que la despierte
         // La página se abre cuando el script ya está preparado: tiene que llegar antes que ella
         runtime.webExtensionController.ensureBuiltIn(EXTENSION, ID_EXTENSION).accept(
             { extension -> extension?.setMessageDelegate(mensajes, "browser") },
@@ -224,16 +226,28 @@ object Motor {
     }
 
     val suena get() = estado.optBoolean("suena")
-    fun reproducir() { if (!suena) orden("play") }
-    fun pausar() = orden("pausar")
+    fun reproducir() = cuandoCargue({ estado.optBoolean("youtube") || estado.optString("titulo").isNotEmpty() }) { if (!suena) orden("play") }
+    fun pausar() { reloj.removeCallbacksAndMessages(PEDIDO); orden("pausar") }
 
     /** Otra app ha terminado de usar el sonido: se sigue con la misma canción, o con ninguna. */
     fun seguir() = orden("seguir")
 
-    /** Pone la primera canción de una lista. Si la app acaba de arrancar, cuando haya cargado. */
-    fun poner(ruta: String) {
-        if (puerto != null && estado.length() > 0) orden("poner", ruta) else reloj.postDelayed({ poner(ruta) }, 1000)
+    /** Pone la primera canción de una lista. */
+    fun poner(ruta: String) = cuandoCargue({ estado.length() > 0 }) { orden("poner", ruta) }
+
+    /** Lo hace ya o, si la app acaba de arrancar (desde el coche, por ejemplo), en cuanto se pueda. Vale lo último que pidas. */
+    private fun cuandoCargue(lista: () -> Boolean, hacer: () -> Unit) {
+        reloj.removeCallbacksAndMessages(PEDIDO)
+        var veces = 40
+        val mirar = object : Runnable {
+            override fun run() {
+                if (Local.activa || (puerto != null && lista())) hacer()
+                else if (veces-- > 0) reloj.postDelayed(this, PEDIDO, 500)
+            }
+        }
+        mirar.run()
     }
+    private val PEDIDO = Any()
 
     fun alSalir() {
     enFondo = true
@@ -254,10 +268,10 @@ object Motor {
         if (EN_EMULADOR) Log.i("SCD", "De vuelta")
     }
 
-    /** El script nuevo entra solo, recargando la página, cuando no suena nada y no la estás mirando. */
+    /** El script nuevo entra solo, recargando la página, cuando no suena nada y no la estás mirando o lo has pedido tú. */
     private fun estrenarGuion() {
-        if (!guionPendiente || !enFondo || suena) return
-        guionPendiente = false
+        if (guionNuevo.isEmpty() || (!enFondo && alRevisar == null) || suena) return
+        guionNuevo = ""
         pendiente = WEB + estado.optString("ruta", "/discover")
         orden("estrenar")
     }
@@ -290,7 +304,7 @@ object Motor {
             "registro" -> if (EN_EMULADOR) Log.i("SCD", mensaje.optString("texto"))
             "aviso" -> avisar(mensaje.optString("texto"))
             "guion-revisado" -> { alRevisar?.invoke(); alRevisar = null }
-            "guion-nuevo" -> { guionPendiente = true; oyente?.alAvisar(R.string.guion_nuevo, version); estrenarGuion() }
+            "guion-nuevo" -> { guionNuevo = version; oyente?.alAvisar(R.string.guion_nuevo, version); estrenarGuion() }
             "guion-fallo" -> {
                 Log.e("SCD", "El script $version no ha arrancado")
                 oyente?.alAvisar(R.string.guion_fallo, version)

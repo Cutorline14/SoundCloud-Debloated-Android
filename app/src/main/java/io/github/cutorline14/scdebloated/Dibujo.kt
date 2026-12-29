@@ -1,6 +1,9 @@
 package io.github.cutorline14.scdebloated
 
+import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.view.animation.OvershootInterpolator
@@ -13,6 +16,16 @@ object Dibujo {
     /** Redondeado y con la onda de Android al tocarlo. */
     fun pulsable(color: Int, radio: Int) =
         RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), redondo(color, radio), redondo(-1, radio))
+
+    /** Un icono sobre fondo liso, con los colores elegidos: para el coche y para lo que no tiene portada. */
+    fun ficha(contexto: Context, icono: Int, lado: Int = 320): Bitmap = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888).also { imagen ->
+        val lienzo = Canvas(imagen).apply { drawColor(Paleta.tarjeta) }
+        contexto.getDrawable(icono)!!.mutate().run {
+            setTint(Paleta.acento)
+            setBounds(lado * 3 / 10, lado * 3 / 10, lado * 7 / 10, lado * 7 / 10)
+            draw(lienzo)
+        }
+    }
 
     /** Cambia el play por la pausa, o al revés, con un pequeño latido. Si ya está puesto, no hace nada. */
     fun playOPausa(boton: ImageButton, suena: Boolean) {

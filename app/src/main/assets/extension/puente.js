@@ -231,7 +231,9 @@
     // Abre una lista y pone su primera canción, en cuanto SoundCloud la ha cargado
     function poner(ruta, veces = 40) {
       if (veces === 40) ir(ruta);
-      const boton = location.pathname === ruta && uno("#content :is(.playableTile, .trackItem, .soundTitle) .sc-button-play:not(.sc-button-disabled)");
+      // En una búsqueda se espera un poco: al principio aún están los resultados de la anterior
+      const { pathname, search } = new URL(ruta, location.origin), llegado = location.pathname === pathname && (!search || veces < 37);
+      const boton = llegado && uno("#content :is(.playableTile, .trackItem, .soundTitle) .sc-button-play:not(.sc-button-disabled)");
       if (boton) boton.click();
       else if (veces) setTimeout(poner, 500, ruta, veces - 1);
     }

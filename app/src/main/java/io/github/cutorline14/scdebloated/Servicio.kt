@@ -19,6 +19,7 @@ import android.media.MediaMetadata
 import android.media.browse.MediaBrowser.MediaItem
 import android.media.session.MediaSession
 import android.media.session.PlaybackState
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -34,7 +35,16 @@ private const val AVISO = 1
 private const val CANAL = "sonando"
 private const val PARADA_LARGA = 10 * 60_000L
 private const val RAIZ = "raiz"
+private const val RECIENTE = "reciente"
+private const val PORTADA = "portada"
+private const val LOCAL = "local"
 private const val SEGUIR = "seguir"
+private const val GUSTA = "gusta"
+private const val ESPERA_MAXIMA = 20_000L
+// Así se le dice a Android Auto cómo enseñar cada apartado
+private const val ESTILO = "android.media.browse.CONTENT_STYLE_PLAYABLE_HINT"
+private const val EN_LISTA = 1
+private const val EN_CUADRICULA = 2
 private const val LIKES = "/you/likes"
 
 /**
@@ -56,6 +66,8 @@ class Servicio : MediaBrowserService() {
     private var pausadaPorOtro = false
     private var ultimoTiempo = 0
     private var ultimaHora = 0L
+    private var pedidoHasta = 0L // has pedido música y todavía no suena: el coche enseña que está cargando
+    private var mandosPuestos = ""
 
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Idioma.envolver(base))
 
@@ -99,11 +111,6 @@ class Servicio : MediaBrowserService() {
     override fun onTaskRemoved(rootIntent: Intent?) { if (!Motor.suena) terminar() }
 
     /* ---------- Lo que suena ---------- */
-    /** El artista; o por qué está parada, si es de YouTube y la app no está a la vista. */
-    private fun detalle(estado: JSONObject) =
-        if (estado.optBoolean("youtube") && !estado.optBoolean("suena") && Motor.enFondo) getString(R.string.sigue_al_abrir)
-        else estado.optString("artista")
-
     private fun pintar(estado: JSONObject) {
         val titulo = estado.optString("titulo").ifEmpty { getString(R.string.app) }
         val suena = estado.optBoolean("suena")
@@ -111,27 +118,34 @@ class Servicio : MediaBrowserService() {
         val tiempo = estado.optInt("tiempo")
         ponerImagen(estado.optString("portada"))
 
-        val nueva = listOf(titulo, detalle(estado), duracion, imagen?.hashCode()).toString()
+        val nueva = listOf(titulo, estado.optString("artista"), duracion, imagen?.hashCode()).toString()
         val cambia = nueva != ficha
         if (cambia) {
             ficha = nueva
             sesion.setMetadata(MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, titulo)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, detalle(estado))
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, estado.optString("artista"))
                 .putLong(MediaMetadata.METADATA_KEY_DURATION, duracion * 1000L)
-                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, imagen)
+                .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, imagen ?: Dibujo.ficha(this, R.drawable.i_nota))
                 .build())
         }
         // Mientras suena, Android cuenta los segundos solo: basta con avisarle cuando se sale de lo previsto
         val previsto = ultimoTiempo + if (sonaba) ((SystemClock.elapsedRealtime() - ultimaHora) / 1000).toInt() else 0
-        if (cambia || suena != sonaba || abs(previsto - tiempo) > 2) {
+        if (suena) pedidoHasta = 0
+        val cargando = SystemClock.elapsedRealtime() < pedidoHasta
+        val gusta = estado.optString("gusta")
+        val mandosAhora = "$cargando $gusta"
+        if (cambia || suena != sonaba || mandosAhora != mandosPuestos || abs(previsto - tiempo) > 2) {
+            mandosPuestos = mandosAhora
             ultimoTiempo = tiempo
             ultimaHora = SystemClock.elapsedRealtime()
             sesion.setPlaybackState(PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or
                     PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO or
-                    PlaybackState.ACTION_PLAY_FROM_MEDIA_ID)
-                .setState(if (suena) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED, tiempo * 1000L, 1f)
+                    PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH)
+                .setState(when { suena -> PlaybackState.STATE_PLAYING; cargando -> PlaybackState.STATE_BUFFERING; else -> PlaybackState.STATE_PAUSED }, tiempo * 1000L, 1f)
+                // El corazón. En las de YouTube no sale, porque no se sabe si ya te gustan
+                .apply { if (gusta.isNotEmpty()) addCustomAction(GUSTA, getString(R.string.me_gusta), if (gusta == "si") R.drawable.i_likes else R.drawable.i_likes_borde) }
                 .build())
         }
         if (suena != sonaba) alSonar(suena)
@@ -184,7 +198,7 @@ class Servicio : MediaBrowserService() {
             .setSmallIcon(R.drawable.i_nota)
             .setColor(Paleta.acento)
             .setContentTitle(estado.optString("titulo").ifEmpty { getString(R.string.app) })
-            .setContentText(detalle(estado))
+            .setContentText(estado.optString("artista"))
             .setLargeIcon(imagen)
             .setContentIntent(abrirApp())
             .setVisibility(Notification.VISIBILITY_PUBLIC) // también en la pantalla de bloqueo
@@ -206,8 +220,8 @@ class Servicio : MediaBrowserService() {
 
     /* ---------- Auriculares, coche y otras apps ---------- */
     private val mandos = object : MediaSession.Callback() {
-        override fun onPlay() = Motor.reproducir()
-        override fun onPause() = Motor.pausar()
+        override fun onPlay() = pedir { Motor.reproducir() }
+        override fun onPause() { pedidoHasta = 0; Motor.pausar() }
         override fun onStop() = Motor.pausar()
         override fun onSkipToNext() = Motor.orden("siguiente")
         override fun onSkipToPrevious() = Motor.orden("anterior")
@@ -215,7 +229,26 @@ class Servicio : MediaBrowserService() {
             val duracion = Motor.estado.optInt("duracion")
             if (duracion > 0) Motor.orden("saltar", parte = pos / 1000f / duracion)
         }
-        override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) = if (mediaId == LIKES) Motor.poner(LIKES) else Motor.reproducir()
+        override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) = pedir {
+            val delMovil = Local.pistas.indexOfFirst { it.archivo == mediaId }
+            when {
+                mediaId == LIKES -> Motor.poner(LIKES)
+                delMovil >= 0 -> Local.poner(Local.pistas, delMovil)
+                else -> Motor.reproducir()
+            }
+        }
+        // «Ok Google, pon… en SC Debloated»
+        override fun onPlayFromSearch(query: String?, extras: Bundle?) = pedir {
+            if (query.isNullOrBlank()) Motor.reproducir() else Motor.poner("/search/sounds?q=${Uri.encode(query)}")
+        }
+        override fun onCustomAction(action: String, extras: Bundle?) { if (action == GUSTA) Motor.alternarGusta() }
+    }
+
+    private fun pedir(que: () -> Unit) {
+        pedidoHasta = SystemClock.elapsedRealtime() + ESPERA_MAXIMA
+        que()
+        pintar(Motor.estado)
+        reloj.postDelayed({ if (vivo === this) pintar(Motor.estado) }, ESPERA_MAXIMA + 100)
     }
 
     private val pedirAudio = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
@@ -233,20 +266,42 @@ class Servicio : MediaBrowserService() {
     }
 
     /* ---------- Android Auto ---------- */
-    override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?) = BrowserRoot(RAIZ, null)
+    // Arriba, los apartados; dentro, lo que se puede poner. El coche no enseña lo que se pone si va suelto arriba.
+    // Tras reiniciar el móvil, Android pregunta por lo último que sonaba para ofrecerlo: se le da solo eso.
+    override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?) =
+        BrowserRoot(if (rootHints?.getBoolean(BrowserRoot.EXTRA_RECENT) == true) RECIENTE else RAIZ,
+            Bundle().apply { putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true); putInt(ESTILO, EN_CUADRICULA) })
 
-    override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaItem>>) {
-        val entrada = { id: String, nombre: Int, icono: Int ->
-            MediaItem(MediaDescription.Builder().setMediaId(id).setTitle(getString(nombre))
-                .setIconBitmap(null).setIconUri(android.net.Uri.parse("android.resource://$packageName/$icono")).build(), MediaItem.FLAG_PLAYABLE)
+    override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaItem>>) = result.sendResult(when (parentId) {
+        RAIZ -> mutableListOf(apartado(PORTADA, R.string.inicio, R.drawable.i_inicio, EN_CUADRICULA)).apply {
+            if (Local.encendida) add(apartado(LOCAL, R.string.local, R.drawable.i_local, EN_LISTA))
         }
-        result.sendResult(if (parentId == RAIZ) mutableListOf(
-            entrada(SEGUIR, R.string.seguir, R.drawable.i_play), entrada(LIKES, R.string.likes, R.drawable.i_likes)
-        ) else mutableListOf())
-    }
+        PORTADA -> mutableListOf(boton(SEGUIR, R.string.seguir, R.drawable.i_play), boton(LIKES, R.string.likes, R.drawable.i_likes))
+        LOCAL -> Local.pistas.map {
+            MediaItem(MediaDescription.Builder().setMediaId(it.archivo).setTitle(it.titulo).setSubtitle(it.artista).build(), MediaItem.FLAG_PLAYABLE)
+        }.toMutableList()
+        RECIENTE -> mutableListOf(boton(SEGUIR, R.string.seguir, R.drawable.i_play))
+        else -> mutableListOf()
+    })
+
+    private fun apartado(id: String, nombre: Int, icono: Int, estilo: Int) = MediaItem(
+        MediaDescription.Builder().setMediaId(id).setTitle(getString(nombre))
+            .setIconUri(Uri.parse("android.resource://$packageName/$icono"))
+            .setExtras(Bundle().apply { putInt(ESTILO, estilo) }).build(), MediaItem.FLAG_BROWSABLE)
+
+    /** Un botón grande, con los colores elegidos en la app. */
+    private fun boton(id: String, nombre: Int, icono: Int) = MediaItem(
+        MediaDescription.Builder().setMediaId(id).setTitle(getString(nombre)).setIconBitmap(Dibujo.ficha(this, icono)).build(), MediaItem.FLAG_PLAYABLE)
 
     companion object {
         private var vivo: Servicio? = null
+
+        /** Has cambiado los colores o la música del móvil: el coche y la notificación se ponen al día. */
+        fun repintar() = vivo?.run {
+            for (parte in listOf(RAIZ, PORTADA, LOCAL)) notifyChildrenChanged(parte)
+            ficha = ""
+            pintar(Motor.estado)
+        }
 
         /** Lo llama el motor cada vez que cambia algo. El servicio arranca con la primera canción que suena. */
         fun alCambiar(contexto: Context, estado: JSONObject) {

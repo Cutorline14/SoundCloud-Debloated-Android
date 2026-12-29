@@ -19,7 +19,7 @@ import android.widget.Toast
 
 /** Los ajustes de la app: el color, el script, uBlock Origin y las versiones. */
 @SuppressLint("ViewConstructor")
-class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, private val alPintar: () -> Unit, private val alPedirCarpeta: () -> Unit) : LinearLayout(pantalla) {
+class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, private val alPintar: () -> Unit, private val alPedirCarpeta: () -> Unit, private val alSalir: () -> Unit) : LinearLayout(pantalla) {
     private val contenido = LinearLayout(pantalla).apply { orientation = VERTICAL; setPadding(dp(16), 0, dp(16), dp(24)) }
 
     private val rollo = ScrollView(pantalla).apply { addView(contenido); isVerticalScrollBarEnabled = false }
@@ -39,7 +39,7 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
                 contentDescription = pantalla.getString(R.string.cerrar)
                 setBackgroundColor(0)
                 setColorFilter(Paleta.texto)
-                setOnClickListener { cerrar() }
+                setOnClickListener { alSalir() }
             }, LayoutParams(dp(48), dp(48)))
             addView(texto(pantalla.getString(R.string.opciones), 24f, Paleta.texto, true).apply { setPadding(dp(8), 0, 0, 0) })
         })
@@ -89,7 +89,7 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
 
         titulo(R.string.extensiones)
         contenido.addView(tarjeta().apply {
-            addView(entrada("SoundCloud Debloated", Motor.versionGuion, R.string.que_guion) { cerrar(); Motor.orden("opciones") })
+            addView(entrada("SoundCloud Debloated", Motor.versionGuion + if (Motor.guionNuevo.isEmpty()) "" else " → ${Motor.guionNuevo}", R.string.que_guion) { cerrar(); Motor.orden("opciones") })
             addView(entrada("uBlock Origin", Motor.ublock?.metaData?.version ?: pantalla.getString(R.string.instalando), R.string.que_ublock) { cerrar(); Motor.abrirUblock() })
         })
 
