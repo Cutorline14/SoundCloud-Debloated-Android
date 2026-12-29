@@ -149,7 +149,27 @@ public class Escucha extends NotificationListenerService {
         alEscribir.run();
     }
 
-    static Intent primerVideo() {
-        return new Intent(Intent.ACTION_VIEW, Uri.parse("vnd.youtube:" + VIDEOS[0])).setPackage(YOUTUBE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    /** Las maneras de abrir el primer vídeo en la app oficial, por si alguna no vale en este móvil. */
+    static Intent[] primerVideo() {
+        String[] direcciones = {"vnd.youtube:" + VIDEOS[0], "https://www.youtube.com/watch?v=" + VIDEOS[0], "https://youtu.be/" + VIDEOS[0]};
+        Intent[] maneras = new Intent[direcciones.length];
+        for (int i = 0; i < maneras.length; i++)
+            maneras[i] = new Intent(Intent.ACTION_VIEW, Uri.parse(direcciones[i])).setPackage(YOUTUBE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return maneras;
+    }
+
+    /** Qué hay instalado que abra vídeos de YouTube y en qué estado está la app oficial. */
+    static String diagnostico(Context c) {
+        android.content.pm.PackageManager p = c.getPackageManager();
+        StringBuilder s = new StringBuilder("App oficial (" + YOUTUBE + "): ");
+        try {
+            android.content.pm.PackageInfo oficial = p.getPackageInfo(YOUTUBE, 0);
+            s.append(oficial.versionName).append(oficial.applicationInfo.enabled ? ", activada" : ", DESACTIVADA");
+        } catch (Exception e) { s.append("NO ESTÁ INSTALADA"); }
+        java.util.Set<String> otras = new java.util.TreeSet<>();
+        for (String d : new String[] {"vnd.youtube:x", "https://www.youtube.com/watch?v=x"})
+            for (android.content.pm.ResolveInfo r : p.queryIntentActivities(new Intent(Intent.ACTION_VIEW, Uri.parse(d)), android.content.pm.PackageManager.MATCH_ALL))
+                otras.add(r.loadLabel(p) + " (" + r.activityInfo.packageName + ")");
+        return s + "\n\nApps que abren vídeos de YouTube:\n· " + String.join("\n· ", otras);
     }
 }

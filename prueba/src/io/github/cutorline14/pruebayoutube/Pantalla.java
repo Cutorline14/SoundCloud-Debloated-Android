@@ -49,9 +49,13 @@ public class Pantalla extends Activity {
     }
 
     private void empezar() {
-        try { startActivity(Escucha.primerVideo()); }
-        catch (ActivityNotFoundException e) { texto.setText("No encuentro la app oficial de YouTube."); return; }
-        Escucha.viva.empezar();
+        String fallo = "";
+        for (Intent manera : Escucha.primerVideo()) {
+            try { startActivity(manera); Escucha.viva.empezar(); return; }
+            catch (ActivityNotFoundException | SecurityException e) { fallo = e.getClass().getSimpleName(); }
+        }
+        Escucha.informe.setLength(0);
+        Escucha.escribir("No he podido abrir YouTube (" + fallo + ")\n\n" + Escucha.diagnostico(this));
     }
 
     @Override protected void onResume() {

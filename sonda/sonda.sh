@@ -7,5 +7,6 @@ adb shell cmd notification allow_listener $A/$A.Escucha; sleep 4; foto b2
 adb shell am force-stop $A; sleep 2; adb shell cmd notification disallow_listener $A/$A.Escucha; adb shell cmd notification allow_listener $A/$A.Escucha; sleep 3
 adb shell am start -n $A/.Pantalla --ez ya true >/dev/null; sleep 3; adb shell am start -n $A/.Pantalla --ez ya true >/dev/null; sleep 22
 adb shell am start -n $A/.Pantalla >/dev/null; sleep 4; foto b3
+adb shell pm disable-user com.google.android.youtube; adb shell am force-stop $A; sleep 3; adb shell am start -n $A/.Pantalla >/dev/null; sleep 4; adb shell am start -n $A/.Pantalla --ez ya true >/dev/null; sleep 4; adb shell input tap 540 470; sleep 4; foto b4
 adb logcat -d | grep -E "PRUEBA|FATAL|AndroidRuntime: (Caused|java)" | sed 's/^/SONDA /' | cut -c1-260
 exit 0
