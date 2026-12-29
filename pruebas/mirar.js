@@ -8,7 +8,7 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
 (async () => {
   const nav = await firefox.launch({ firefoxUserPrefs: { "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0 } }), ctx = await nav.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: "block", bypassCSP: true });
   const p = await ctx.newPage(), di = (...x) => console.log("MIRA", ...x);
-  p.on("pageerror", (e) => di("ERROR", String(e.stack || e).slice(0, 400)));
+  p.on("pageerror", (e) => !/aditude|NetworkError/.test(String(e.stack)) && di("ERROR", String(e.stack || e).slice(0, 300).replace(/\n/g, " ")));
   await p.goto("https://soundcloud.com/monstercat", { waitUntil: "domcontentloaded" });
   const listas = await p.evaluate(async () => {
     const html = await (await fetch("/monstercat")).text(), c = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]).find((d) => d.hydratable === "apiClient").data.id;
@@ -45,16 +45,17 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   let f = await cola(); await orden("cola-poner:" + f[3], 5000); { const e = await estado(), q = await cola(); di("ELEGIDA", e.suena === f[3] ? "BIEN" : "MAL", corta(e.suena), "sigue", q[0] === f[4] ? "BIEN" : "MAL", q.length); }
   // Una de YouTube en medio
   f = await cola(); await p.evaluate((u) => { window.esGoDePega = (x) => x === u; }, f[0]); await toca("A YOUTUBE", f[0], 7000);
-  // El corazón, con una cuenta de mentira: ninguna petición sale de aquí
-  await ctx.route(/track_likes/, async (r) => { di("PIDE", r.request().method(), r.request().url().replace(/client_id=\w+/, "").slice(0, 110)); await r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "https://soundcloud.com", "access-control-allow-credentials": "true", "access-control-allow-headers": "*,authorization,content-type", "access-control-allow-methods": "GET,PUT,DELETE,OPTIONS" }, body: r.request().method() === "GET" ? '{"collection":[],"next_href":null}' : '"ok"' }); });
-  await p.evaluate(() => { let req; const id = "x" + Date.now(); window.webpackJsonp.push([[id], { [id]: (m, e, r) => { req = r; } }, [[id]]]); const c = req(18), g = req(4), get = g.get; c.isLoggedIn = () => true; c.currentUserId = () => 1; g.get = function (k) { return k === "me" ? { id: 1 } : get.apply(this, arguments); }; });
-  const gusta = () => p.evaluate(() => document.documentElement.dataset.slGusta);
-  for (let i = 0; i < 12 && !(await gusta()); i++) await p.waitForTimeout(1000);
-  di("CORAZON antes", await gusta(), JSON.stringify(await estado())); await orden("gusta-esta", 2500); di("CORAZON dado", await gusta()); await orden("gusta-esta", 2500); di("CORAZON quitado", await gusta());
   f = await cola(); await toca("TRAS YOUTUBE", f[0], 6000);
   await p.evaluate(() => { window.esGoDePega = () => false; document.querySelector(".shuffleControl").click(); }); await p.waitForTimeout(5000);
   f = await cola(); di("ALEATORIO", f.length, f.map(corta).join(" | ")); await toca("BARAJADA", f[0]); f = await cola(); await orden(`cola-mover:${f[3]}`); await toca("BARAJADA MOVIDA", f[3]);
   await p.evaluate(() => document.querySelector(".shuffleControl").click()); await p.waitForTimeout(3000); f = await cola(); di("SIN ALEATORIO", corta((await estado()).suena), "->", f.length, f.map(corta).join(" | ")); await toca("SEGUIDA", f[0]);
+  // El corazón, con una cuenta de mentira: ninguna petición sale de aquí
+  await ctx.route(/track_likes/, async (r) => { di("PIDE", r.request().method(), r.request().url().replace(/client_id=\w+/, "").slice(0, 110)); await r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "https://soundcloud.com", "access-control-allow-credentials": "true", "access-control-allow-headers": "*,authorization,content-type", "access-control-allow-methods": "GET,PUT,DELETE,OPTIONS" }, body: r.request().method() === "GET" ? '{"collection":[],"next_href":null}' : '"ok"' }); });
+  await p.evaluate(() => { let req; const id = "x" + Date.now(); window.webpackJsonp.push([[id], { [id]: (m, e, r) => { req = r; } }, [[id]]]); const c = req(18), g = req(4), get = g.get; c.isLoggedIn = () => true; c.currentUserId = () => 1; g.get = function (k) { return k === "me" ? { id: 1 } : get.apply(this, arguments); }; });
+  f = await cola(); await p.evaluate((u) => { window.esGoDePega = (x) => x === u; }, f[0]); await toca("OTRA DE YOUTUBE", f[0], 5000);
+  const gusta = () => p.evaluate(() => document.documentElement.dataset.slGusta);
+  for (let i = 0; i < 40 && !(await gusta()); i++) await p.waitForTimeout(1000);
+  di("CORAZON antes", await gusta(), JSON.stringify(await estado())); await orden("gusta-esta", 2500); di("CORAZON dado", await gusta()); await orden("gusta-esta", 2500); di("CORAZON quitado", await gusta());
   di("AVISOS", JSON.stringify(await p.evaluate(() => window.avisos)));
   await nav.close();
 })().catch((e) => { console.log("MIRA ROTO", String(e.stack).slice(0, 600)); process.exit(0); });
