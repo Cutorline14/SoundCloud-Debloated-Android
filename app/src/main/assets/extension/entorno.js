@@ -123,7 +123,7 @@ function reintentar() {
 
 function vigilarYoutube() {
   if (document.documentElement.hasAttribute("data-sl-reintento")) return;
-  if (!conYoutube() || !navigator.onLine || pausadaAlSalir) return void (vigilada.nombre = "");
+  if (!conYoutube() || !navigator.onLine) return void (vigilada.nombre = "");
   const nombre = document.querySelector(".sl-yt .playbackSoundBadge__titleLink")?.title || "?";
   if (nombre !== vigilada.nombre) Object.assign(vigilada, { nombre, desde: Date.now(), tuya: false });
   // El texto se escribe dos veces y el de los lectores de pantalla se queda con el de la canción anterior: vale el que se ve

@@ -342,3 +342,5 @@ app.onMessage.addListener(({ orden, ruta, parte }) => {
       new CustomEvent("sl-app-orden", { detail: orden })
     );
 });
+  }
+}
