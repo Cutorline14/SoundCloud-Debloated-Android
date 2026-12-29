@@ -13,7 +13,10 @@ main section:has(h1) :is(div[aria-label]:has(> h1), h1) { max-width: 100% !impor
 :root:root [data-sl-fila] > * { flex: none; margin: 0 !important; padding: 0 !important; }
 :root:root [data-sl-fila] > :is([data-sl-tramo], [data-sl-botones]) { flex: 1 1 0 !important; }
 :root:root :is([data-sl-tramo], [data-sl-botones]) { box-sizing: border-box !important; width: auto !important; min-width: 0 !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; overflow: clip !important; }
-:root:root [data-sl-tramo] { display: block !important; mask: none !important; }
+:root:root [data-sl-tramo] { display: block !important; }
+/* SoundCloud difumina el borde de la tira, para avisar de que se desliza: aquí se comía el corazón */
+:root:root :is([data-sl-fila], [data-sl-tramo], [data-sl-botones]) { mask: none !important; }
+:root:root :is([data-sl-fila], [data-sl-tramo], [data-sl-botones])::before, :root:root :is([data-sl-fila], [data-sl-tramo], [data-sl-botones])::after { display: none !important; }
 :root:root [data-sl-botones] { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; gap: 4px !important; }
 :root:root [data-sl-botones] > * { flex: 0 1 39px !important; min-width: 0 !important; margin: 0 !important; }
 :root:root [data-sl-botones] > button, :root:root [data-sl-botones] > * [data-sl-dentro] { box-sizing: border-box !important; width: 100%; height: auto !important; min-width: 0 !important; aspect-ratio: 1; margin: 0 !important; padding: 0 !important; }
