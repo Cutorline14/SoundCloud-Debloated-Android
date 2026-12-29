@@ -36,7 +36,7 @@ sono(){ suene; sleep 5; estado "$1"; }
 coche; sleep 8; foto coche_inicio; textos inicio
 pulsa "Likes|Me gusta"; sleep 9; foto coche_likes; textos "me gusta"
 fila 2; sono "tercera fila de me gusta"
-coche; sleep 4; pulsa "Playlists"; sleep 9; foto coche_playlists; textos playlists
+coche; sleep 4; adb shell input keyevent 4; sleep 3; coche; sleep 4; textos "de vuelta"; pulsa "Playlists"; sleep 9; foto coche_playlists; textos playlists
 fila 1; sleep 9; foto coche_dentro; textos "dentro de la primera playlist"
 fila 3; sleep 12; sono "canción de la playlist"
 adb shell input keyevent 87; sleep 8; estado "siguiente en la playlist"
