@@ -5,24 +5,16 @@ const { firefox } = require("playwright");
   const p = await ctx.newPage();
   await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" });
   await p.waitForTimeout(6000);
-  const guiones = await p.evaluate(() => [...document.scripts].map((s) => s.src).filter((s) => s.includes("sndcdn")));
-  for (const g of guiones) {
-    const t = await (await fetch(g)).text();
-    for (const m of t.matchAll(/homeSduiEmbed|embeds\/home|\/n\/[a-z][\w\/-]*/g)) console.log("CODIGO", g.split("/").pop(), t.slice(Math.max(0, m.index - 250), m.index + 350).replace(/\s+/g, " "));
-    for (const m of t.matchAll(/[^{}]*homeSdui[^{}]*\{[^{}]*\}/g)) console.log("CSS", m[0].slice(0, 300));
-  }
-  for (const hoja of await p.evaluate(() => [...document.styleSheets].map((s) => s.href).filter(Boolean))) {
-    const t = await (await fetch(hoja)).text().catch(() => "");
-    for (const m of t.matchAll(/[^{}]*(homeSdui|webiIframe)[^{}]*\{[^{}]*\}/g)) console.log("CSS", m[0].slice(0, 300));
-  }
-  for (const url of ["/n/embeds/home", "/n/home", "/n/discover", "/n/embeds/discover", "/n/embeds/sdui/home", "/n"]) {
+  for (const url of ["/n/embeds/home-sdui"]) {
     const r = await p.goto("https://soundcloud.com" + url, { waitUntil: "domcontentloaded" }).catch((e) => null);
     await p.waitForTimeout(4000);
     console.log("PRUEBA", url, r?.status(), p.url(), await p.evaluate(() => {
       const filas = [];
-      const ver = (el, n) => { if (n > 9 || filas.length > 45) return; const c = getComputedStyle(el), r = el.getBoundingClientRect(); filas.push(" ".repeat(n) + `${el.tagName}.${String(el.className?.baseVal ?? el.className).slice(0, 70)}#${el.id} fondo=${c.backgroundColor} pad=${c.padding} mar=${c.margin} x=${r.left | 0}-${r.right | 0} y=${r.top | 0} ${c.overflowX}`); for (const h of el.children) if (!/SCRIPT|STYLE|LINK|HEAD/.test(h.tagName)) ver(h, n + 1); };
+      const ver = (el, n) => { if (n > 16 || filas.length > 120) return; const c = getComputedStyle(el), r = el.getBoundingClientRect(); filas.push(" ".repeat(n) + `${el.tagName}.${String(el.className?.baseVal ?? el.className).slice(0, 70)}#${el.id} fondo=${c.backgroundColor} pad=${c.padding} mar=${c.margin} x=${r.left | 0}-${r.right | 0} y=${r.top | 0} ${c.overflowX}`); for (const h of el.children) if (!/SCRIPT|STYLE|LINK|HEAD|svg/.test(h.tagName) && h.id !== "onetrust-consent-sdk") ver(h, n + 1); };
       ver(document.documentElement, 0); return "\n" + filas.join("\n");
     }).catch(String));
   }
+  // De dónde sale el color 18,18,18
+  console.log("REGLAS", await p.evaluate(() => { const v = []; const mirar = (reglas) => { for (const r of reglas) { if (r.cssRules?.length) mirar(r.cssRules); if (/#121212|18, ?18, ?18/i.test(r.style?.cssText || "") && /background|surface|--/.test(r.style.cssText)) v.push(r.selectorText + " { " + [...r.style].filter((n) => /#121212|18, ?18, ?18/i.test(r.style.getPropertyValue(n))).map((n) => n + ":" + r.style.getPropertyValue(n)).join("; ").slice(0, 500) + " }"); } }; for (const h of document.styleSheets) try { mirar(h.cssRules); } catch {} return "\n" + v.join("\n"); }));
   await nav.close();
 })();
