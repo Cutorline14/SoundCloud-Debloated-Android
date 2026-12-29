@@ -16,7 +16,8 @@ import kotlin.math.abs
 import kotlin.math.max
 
 const val BARRAS = 220
-private const val FRENADA = 320L // lo que tarda en pararse, en milésimas
+private const val FRENADA = 220L // lo que tarda en pararse, en milésimas
+private const val IMPULSO = 1000f // por muy fuerte que se lance, no cuenta más que esto
 
 /** La onda de la canción. El punto por el que va está siempre en el centro y la onda corre por debajo; se arrastra para adelantar. */
 @SuppressLint("ViewConstructor")
@@ -118,7 +119,7 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
 
     /** Al soltar no para en seco: sigue a la velocidad que llevaba el dedo y frena enseguida. */
     private fun frenar(rapidez: Float) {
-        val hasta = tras(rapidez.coerceIn(-4000 * densidad, 4000 * densidad) * FRENADA / 2000f)
+        val hasta = tras(rapidez.coerceIn(-IMPULSO * densidad, IMPULSO * densidad) * FRENADA / 2000f)
         Motor.probar("Onda a ${rapidez.toInt()} por segundo: de ${base.toInt()} a ${hasta.toInt()}")
         if (abs(rapidez) < 80 * densidad) return soltar()
         inercia = ValueAnimator.ofFloat(base, hasta).apply {
