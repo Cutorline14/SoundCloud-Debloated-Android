@@ -242,8 +242,6 @@
       const esEsa = (caja) => !cual || [...caja.querySelectorAll("a")].some((a) => sinClave(rutaDe(a)) === sinClave(cual));
       const caja = llegado ? [...document.querySelectorAll(CANCIONES)].find((c) => uno(PLAY, c) && esEsa(c)) : null, boton = caja && uno(PLAY, caja);
       if (boton?.classList.contains("sc-button-pause") && sonando()) return; // ya suena: pulsar la pararía
-      const chivato = (cuando) => browser.runtime.sendMessage({ tipo: "registro", texto: "CHIVATO " + cuando + " " + JSON.stringify({ clase: boton?.className, vivo: boton?.isConnected, tapa: [...document.querySelectorAll(".modal")].map((m) => m.className.slice(0, 40)), oculta: document.visibilityState, ancho: innerWidth, alto: innerHeight, suena: sonando(), barra: !!uno(".playControls.m-visible"), audio: navigator.userActivation?.hasBeenActive }) });
-      if (boton) { chivato("antes"); setTimeout(chivato, 400, "0.4"); setTimeout(chivato, 2000, "2"); setTimeout(chivato, 6000, "6"); }
       if (boton) boton.click();
       else if (veces) setTimeout(poner, 500, ruta, veces - 1, turno);
     }

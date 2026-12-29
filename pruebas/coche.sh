@@ -17,16 +17,32 @@ suene(){ for n in $(seq 40); do adb logcat -d -s SCD:I | grep Estado | tail -1 |
 adb logcat -G 8M; adb shell settings put global hide_error_dialogs 1
 timeout 240 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
 adb shell am start -W -n $P/.MainActivity; sleep 35; foto app_bienvenida
-pulsa "Continue without an account|Seguir sin cuenta|.*without.*account.*"; sleep 8; foto app_ajustes
-adb shell input keyevent 4; sleep 8; foto app_inicio
-adb shell input keyevent 3; sleep 6
-registro(){ adb logcat -d | grep -E ' SCD |AndroidRuntime: |FATAL' | grep -vE 'Estado|Carga about|uiautomator|using default|AndroidRuntime: (VM|Shut|Call|Leav)' | cut -c1-520 | tail -60; }
-# Sin cuenta, el primer toque abre la ventana de entrar: se insiste, como en la prueba del móvil
-insiste(){ for n in 1 2 3 4 5; do coche >/dev/null; sleep 4; pulsa "Likes|Me gusta"; for k in 1 2 3 4 5 6; do sleep 2; adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && { echo "SONO AL TOQUE $n"; return; }; done; done; echo "NO SONO"; }
-coche; sleep 8; foto coche_inicio
-insiste; sleep 5; estado "desde el coche"; pulsa "Likes|Me gusta"; coche; sleep 3; pulsa "Likes|Me gusta"; sleep 4; estado "tocado otra vez: tiene que seguir sonando"
-adb shell input keyevent 127; sleep 4; estado "pausa"; adb shell input keyevent 126; sleep 5; estado "sigue"; adb shell input keyevent 87; sleep 14; estado "siguiente"
+pulsa "Continue without an account|Seguir sin cuenta|.*without.*account.*"; sleep 28; pulsa "Continue"; sleep 5; foto app_inicio
+adb shell input keyevent 3; sleep 4
+registro(){ adb logcat -d | grep -E ' SCD |AndroidRuntime: |FATAL' | grep -vE 'Estado|Carga about|uiautomator|using default|AndroidRuntime: (VM|Shut|Call|Leav|>>>)|Aviso (onda|comentarios)|skipSegments' | cut -c1-420 | tail -40; }
+# Lo que se lee en la pantalla, y tocar lo que haya en una fila
+textos(){ adb shell uiautomator dump /sdcard/v.xml >/dev/null; echo "TEXTOS $1: $(adb shell cat /sdcard/v.xml | grep -oP 'text="\K[^"]+' | head -24 | tr '\n' '|')"; }
+fila(){ adb shell uiautomator dump /sdcard/v.xml >/dev/null; adb pull /sdcard/v.xml v.xml >/dev/null 2>&1
+  read x y t < <(python3 - "$1" <<'P'
+import re,sys
+t=open('v.xml',encoding='utf8').read(); v=[]
+for n in re.findall(r'<node[^>]*>',t):
+    m=re.search(r'text="([^"]+)"',n); b=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n).groups()))
+    if m and re.search(r'resource-id="[^"]*:id/title"',n) and b[1]>170 and b[3]<690: v.append((b,m[1]))
+if len(v)>int(sys.argv[1]): b,m=v[int(sys.argv[1])]; print((b[0]+b[2])//2,(b[1]+b[3])//2,m)
+P
+  ); echo "FILA $1 -> $x $y $t"; [ -n "$x" ] && adb shell input tap $x $y; x=; y=; t=; }
+sono(){ suene; sleep 5; estado "$1"; }
+coche; sleep 8; foto coche_inicio; textos inicio
+pulsa "Likes|Me gusta"; sleep 9; foto coche_likes; textos "me gusta"
+fila 2; sono "tercera fila de me gusta"
+coche; sleep 4; pulsa "Playlists"; sleep 9; foto coche_playlists; textos playlists
+fila 1; sleep 9; foto coche_dentro; textos "dentro de la primera playlist"
+fila 3; sleep 12; sono "canción de la playlist"
+adb shell input keyevent 87; sleep 8; estado "siguiente en la playlist"
+coche; sleep 4; pulsa "Likes|Me gusta"; sleep 4; pulsa "Refresh|Actualizar"; sleep 8; foto coche_refrescado; textos "actualizado"
+adb shell input keyevent 4; sleep 3; textos "atras"
 registro
-echo "=== EN FRIO"; adb shell am force-stop $P; adb logcat -c; sleep 3; insiste; sleep 5; estado "en frio"
+echo "=== EN FRIO"; adb shell am force-stop $P; adb logcat -c; sleep 3; coche; sleep 6; pulsa "Likes|Me gusta"; sleep 25; foto frio_likes; textos "en frio"; fila 1; sono "en frio"
 registro
 exit 0

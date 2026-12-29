@@ -10,9 +10,17 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 9.9.4 }
-      # Sin cuenta no hay Me gusta: en la prueba ese botón busca una canción, como al pedirla por voz
+      # Sin cuenta no hay Me gusta ni playlists: en la prueba se usan los de un perfil público
       - run: |
-          sed -i 's|mediaId == LIKES -> Motor.poner(LIKES)|mediaId == LIKES -> onPlayFromSearch("nino bravo", null)|' app/src/main/java/io/github/cutorline14/scdebloated/Servicio.kt
+          python3 - <<'P'
+          def ed(f, a, b):
+              s = open(f, encoding="utf8").read(); assert a in s, (f, a); open(f, "w", encoding="utf8").write(s.replace(a, b))
+          E = "app/src/main/assets/extension/"
+          ed(E + "toques.js", 'await datosDe(camino(buscar(".header__userNavUsernameButton")))', 'await datosDe("/monstercat")')
+          ed(E + "toques.js", 'cual === "/you/likes"', 'cual === "/monstercat/likes"')
+          ed(E + "puente.js", 'getAttribute("href") || "",\n        avatar', 'getAttribute("href") || "/monstercat",\n        avatar')
+          ed("app/src/main/java/io/github/cutorline14/scdebloated/Listas.kt", '"/you/likes"', '"/monstercat/likes"')
+          P
           # Que la ventana de iniciar sesión de SoundCloud no frene la prueba
           sed -i 's|^    const app = browser.runtime.connect();|&\n    document.documentElement.setAttribute("data-sl-sin-cuenta", ""); setInterval(() => document.querySelector(".auth-modal .modal__closeButton")?.click(), 700);|' app/src/main/assets/extension/puente.js
           grep -c 'closeButton")?.click(), 700' app/src/main/assets/extension/puente.js
