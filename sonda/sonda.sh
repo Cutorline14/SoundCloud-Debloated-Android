@@ -6,7 +6,7 @@ echo "PASO instalar"; adb install -r Prueba-YouTube.apk; adb shell am start -n $
 adb shell cmd notification allow_listener $A/$A.Escucha; sleep 4; foto b2
 adb shell am force-stop $A; sleep 2; adb shell cmd notification disallow_listener $A/$A.Escucha; adb shell cmd notification allow_listener $A/$A.Escucha; sleep 3
 adb shell am start -n $A/.Pantalla >/dev/null; sleep 4; foto b3; adb shell input tap 540 470; sleep 3; foto b4
-adb shell am start -a android.intent.action.VIEW -d https://upload.wikimedia.org/wikipedia/commons/c/c8/Example.ogg com.android.chrome >/dev/null; sleep 20; foto b5
+adb shell am start -a android.intent.action.VIEW -d https://upload.wikimedia.org/wikipedia/commons/c/c8/Example.ogg com.android.chrome >/dev/null; sleep 18; foto b5
 adb shell am start -n $A/.Pantalla >/dev/null; sleep 100; foto b6
 adb logcat -d | grep -E "PRUEBA|FATAL|AndroidRuntime: (Caused|java)" | sed 's/^/SONDA /' | cut -c1-260
 exit 0

@@ -49,7 +49,10 @@ public class Pantalla extends Activity {
 
     private void empezar() {
         Escucha.viva.empezar();
-        Toast.makeText(this, "Ahora abre YouTube y pon una canción", Toast.LENGTH_LONG).show();
+        // El menú de Android «Abrir con», con todas las apps que tengas. La prueba mira después cuál suena
+        Intent video = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.youtube.com/watch?v=dQw4w9WgXcQ"));
+        try { startActivity(Intent.createChooser(video, "Elige YouTube")); }
+        catch (RuntimeException e) { Toast.makeText(this, "Abre tú YouTube y pon una canción", Toast.LENGTH_LONG).show(); }
     }
 
     @Override protected void onResume() {
@@ -67,7 +70,7 @@ public class Pantalla extends Activity {
         empezar.setEnabled(lista && !Escucha.enMarcha);
         copiar.setEnabled(Escucha.informe.length() > 0 && !Escucha.enMarcha);
         texto.setText(Escucha.informe.length() > 0 ? Escucha.informe : lista
-            ? "\n1. Pulsa «Empezar la prueba».\n2. Abre tú YouTube, como siempre, y pon una canción.\n3. Esta app le cambiará la canción sola.\n4. Cuando salga el aviso «Ahora apaga la pantalla», apágala un minuto.\n5. Vuelve aquí y copia el resultado."
+            ? "\n1. Pulsa «Empezar la prueba».\n2. Elige YouTube en el menú. Si no se abre, sal, abre tú YouTube como siempre y pon una canción: vale igual.\n3. Esta app le cambiará la canción sola.\n4. Cuando salga el aviso «Ahora apaga la pantalla», apágala un minuto.\n5. Vuelve aquí y copia el resultado."
             : "\nHace falta un permiso para mandar en la reproducción de YouTube. Esta app no lee tus notificaciones ni usa internet.");
     }
 }
