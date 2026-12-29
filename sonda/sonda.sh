@@ -1,7 +1,7 @@
 #!/bin/bash
 ADB=$(which adb); adb(){ timeout 40 "$ADB" "$@"; }
 foto(){ adb exec-out screencap -p > $1.png; convert $1.png -resize 270x -quality 50 $1.jpg; echo "FOTO $1"; base64 -w0 $1.jpg; echo; echo "FIN $1"; }
-sonda(){ adb shell "CLASSPATH=/data/local/tmp/classes.dex app_process / Sonda $1 $2 '$3'" 2>&1 | grep -E "SONDA|Exception" | head -8; }
+sonda(){ adb shell "CLASSPATH=/data/local/tmp/classes.dex app_process / Sonda $1 $2 '$3'" 2>&1 | grep -vE "^WARNING|^$" | cut -c1-300 | sed '/SONDA/!s/^/SONDA! /' | head -8; adb shell dumpsys media_session | grep -E "package=com.google|state=Playback|description=" | head -6 | sed 's/^ */SONDA dump /' | cut -c1-260; }
 di(){ echo "PASO $*"; }
 adb push classes.dex /data/local/tmp/ >/dev/null
 Y=com.google.android.youtube; M=com.google.android.apps.youtube.music
