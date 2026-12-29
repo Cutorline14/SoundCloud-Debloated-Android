@@ -105,7 +105,7 @@
     <string name="refrescar">Actualizar</string>
     <string name="sin_cargar">No se ha podido cargar. Toca para probar otra vez</string>
     <string name="vacia">Aquí no hay nada todavía</string>
-    <string name="nada_mas">No hay más canciones detrás</string>
+    <string name="nada_mas">No queda ninguna. Después seguirán canciones parecidas</string>
     <string name="sonando">Sonando</string>
     <string name="en_pausa">En pausa</string>
     <string name="mover">Mover</string>

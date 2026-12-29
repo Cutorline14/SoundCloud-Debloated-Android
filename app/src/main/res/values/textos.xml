@@ -105,7 +105,7 @@
     <string name="refrescar">Refresh</string>
     <string name="sin_cargar">Couldn’t load. Tap to try again</string>
     <string name="vacia">Nothing here yet</string>
-    <string name="nada_mas">Nothing else up next</string>
+    <string name="nada_mas">Nothing left. Similar tracks will follow</string>
     <string name="sonando">Playing</string>
     <string name="en_pausa">Paused</string>
     <string name="mover">Move</string>

@@ -349,7 +349,7 @@ object Motor {
     }
 
     private fun avisar(que: String) {
-        if (EN_EMULADOR) Log.i("SCD", "Aviso ${que.take(300)}")
+        if (EN_EMULADOR) Log.i("SCD", "Aviso ${que.take(3000)}")
         when (que) {
             "sin-video" -> oyente?.alAvisar(R.string.sin_video, "")
             "quitada" -> oyente?.alAvisar(R.string.quitada, "")

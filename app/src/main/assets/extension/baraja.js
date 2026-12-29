@@ -304,10 +304,13 @@ if (!EN_MARCO) (() => {
   }
 
   /* El corazón de las que suenan por YouTube: SoundCloud no lo pinta, pero la canción es suya y se le puede dar igual */
-  let gustadas = null;
+  let gustadas = null, otraVez = 0; // cuándo se puede volver a preguntar, si ha fallado
   function apuntarGusta() {
     const datos = yt && acciones && MeGusta && COMUN.deLaQueSuena();
-    if (datos && !gustadas) { gustadas = new MeGusta(); gustadas.fetch().then(() => { gustadas.listas = true; }, () => { gustadas = null; }); }
+    if (datos && !gustadas && Date.now() > otraVez) {
+      const suyas = gustadas = new MeGusta();
+      suyas.fetch().then(() => { suyas.listas = true; }, () => { gustadas = null; otraVez = Date.now() + 30000; });
+    }
     const texto = datos && gustadas?.listas ? `${laQueSuena()} ${gustadas.get(datos.id) ? "si" : "no"}` : "";
     if (RAIZ.dataset.slGusta !== texto) RAIZ.dataset.slGusta = texto;
   }

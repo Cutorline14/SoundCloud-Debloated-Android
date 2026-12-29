@@ -35,11 +35,11 @@ cual(){ adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -oE '"(aleatorio|s
 atras 2; abrir "https://soundcloud.com/monstercat/sets/sullivan-king-thrones-of-blood-1"; sleep 13; foto lista
 for n in 1 2 3; do cual | grep -q "Sullivan" && break; toca 72 513 8; done
 # «A continuación»: sin aleatorio; mover la primera, quitar una, poner otra y seguir. El orden que cuenta la web tiene que ir cambiando igual
-encola(){ echo "COLA $1 $(adb logcat -d -s SCD:I | grep 'Aviso cola:' | tail -1 | grep -oP '"titulo":"\K[^"]*' | cut -c1-34 | head -4 | tr '\n' '|') SUENA $(cual)"; }
+encola(){ echo "COLA $1 $(adb logcat -d -s SCD:I | grep 'Aviso cola:' | tail -1 | grep -oP '"titulo":"\K[^"]*' | cut -c1-34 | head -13 | tr '\n' '|') SUENA $(cual)"; }
 toca 150 1005 4; toca 475 1077 6; foto cola; encola abierta
-adb shell input swipe 504 245 504 440 1500; sleep 3; foto cola_movida; encola movida
-adb shell input swipe 300 245 20 245 300; sleep 3; foto cola_quitada; encola quitada
-toca 200 329 8; foto cola_puesta; encola puesta; adb shell input keyevent 87; sleep 6; encola siguiente
+adb shell input swipe 504 288 504 470 1500; sleep 3; foto cola_movida; encola movida
+adb shell input swipe 330 288 20 288 300; sleep 3; foto cola_quitada; encola quitada
+toca 200 454 8; foto cola_puesta; encola puesta; adb shell input keyevent 87; sleep 6; encola siguiente
 atras 2; foto sin_cola; atras 2
 toca 150 1005 4; toca 63 1077 5; foto barajada; echo "ALEATORIO $(cual)"
 for n in $(seq 14); do adb shell input keyevent 87; sleep 4; echo "PASO $n $(cual)"; done
@@ -50,9 +50,9 @@ donde antes; toca 312 1077 6; foto comentarios_lista; toca 42 471 10; foto perfi
 toca 150 1005 4; foto con_playlist; toca 120 172 9; donde playlist
 adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -qE '"ruta":"[^"]*sets' || { toca 150 1005 4; toca 120 203 9; donde playlist2; }; foto en_playlist
 # La IA con una clave que no vale: tiene que decirlo y traducir como antes
-toca 475 1100 3; for n in 1 2 3 4; do pulsa "Translate with AI" | grep -q "[0-9]" && break; adb shell input swipe 270 900 270 600 300; sleep 1; done
+atras 2; atras 2; toca 475 1100 3; for n in 1 2 3 4; do pulsa "Translate with AI" | grep -q "[0-9]" && break; adb shell input swipe 270 900 270 600 300; sleep 1; done
 sleep 1; pulsa "Translate with AI"; sleep 2; foto ia; pulsa "Paste your key here"; adb shell input text "AIzaNoVale"; sleep 1; pulsa "SAVE"; pulsa "Save"; sleep 5; foto ia_mal; atras 2
 adb logcat -d | grep -a "Gemini" | tail -3 | cut -c1-300
 echo "TODAS $(adb logcat -d -s SCD:I | grep Estado | grep '"aleatorio":true' | grep -oP '"titulo":"\K[^"]*' | uniq | tr '\n' '|')"
-adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Aviso cola|Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
+adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Aviso cola|Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -60
 exit 0
