@@ -3,7 +3,7 @@ const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.
 const g = leer("guion.user.js"), fin = g.lastIndexOf("})();");
 // Una de cada cuatro se hace pasar por Go+
 let deck = leer("baraja.js"); { const a = "    if (pista.go) {\n"; if (deck.split(a).length !== 2) throw new Error("poner"); deck = deck.replace(a, "    if (pista.go = window.esGoDePega(url)) {\n"); }
-const codigo = `(() => { const ASPECTO = "", ASPECTO_CANCION = "", VERSION = "1.1.5";\n${leer("entorno.js").replace("if (vigilada.tuya ||", "if (true ||")}\n${leer("toques.js").replace('datosDe(camino(buscar(".header__userNavUsernameButton")))', 'datosDe("/monstercat")')}\n${leer("cancion.js")}\n${g.slice(0, fin)}${deck.replace("  setInterval(() => {\n    if (!buscarGestor())", "  window.mirarBaraja = () => ({ orden: baraja?.orden, va: baraja?.va, otras: baraja?.otras, siguen: baraja?.siguen?.length, gos: baraja && [...baraja.pistas.values()].filter((p) => p.go).length, pm }); window.quien = () => laQueSuena(); window.acabaYt = () => alTerminarYoutube(); window.ytPista = () => yt.pista; window.ytAhora = () => yt && { url: yt.pista.url, espera: yt.espera };\n  setInterval(() => {\n    if (!buscarGestor())")}${g.slice(fin)}\n})();`;
+const codigo = `(() => { const ASPECTO = "", ASPECTO_CANCION = "", VERSION = "1.1.5";\n${leer("entorno.js").replace("if (vigilada.tuya ||", "if (true ||")}\n${leer("toques.js").replace('datosDe(camino(buscar(".header__userNavUsernameButton")))', 'datosDe("/monstercat")')}\n${leer("cancion.js")}\n${g.slice(0, fin)}${deck.replace("  setInterval(() => {\n    if (!buscarGestor())", "  window.mirarBaraja = () => ({ orden: baraja?.orden, va: baraja?.va, otras: baraja?.otras, siguen: baraja?.siguen?.length, gos: baraja && [...baraja.pistas.values()].filter((p) => p.go).length, pm }); window.piezas = () => JSON.stringify({ acciones: !!acciones, MeGusta: !!MeGusta, dentro: sesion?.isLoggedIn(), datos: COMUN.deLaQueSuena()?.id, gustadas: !!gustadas, listas: gustadas?.listas }); window.quien = () => laQueSuena(); window.acabaYt = () => alTerminarYoutube(); window.ytPista = () => yt.pista; window.ytAhora = () => yt && { url: yt.pista.url, espera: yt.espera };\n  setInterval(() => {\n    if (!buscarGestor())")}${g.slice(fin)}\n})();`;
 if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
 (async () => {
   const nav = await firefox.launch({ firefoxUserPrefs: { "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0 } }), ctx = await nav.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: "block", bypassCSP: true });
@@ -55,6 +55,7 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   f = await cola(); await p.evaluate((u) => { window.esGoDePega = (x) => x === u; }, f[0]); await toca("OTRA DE YOUTUBE", f[0], 5000);
   const gusta = () => p.evaluate(() => document.documentElement.dataset.slGusta);
   for (let i = 0; i < 40 && !(await gusta()); i++) await p.waitForTimeout(1000);
+  di("PIEZAS", await p.evaluate(() => window.piezas?.()));
   di("CORAZON antes", await gusta(), JSON.stringify(await estado())); await orden("gusta-esta", 2500); di("CORAZON dado", await gusta()); await orden("gusta-esta", 2500); di("CORAZON quitado", await gusta());
   di("AVISOS", JSON.stringify(await p.evaluate(() => window.avisos)));
   await nav.close();

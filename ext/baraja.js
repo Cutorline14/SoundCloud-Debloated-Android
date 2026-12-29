@@ -15,7 +15,7 @@ if (!EN_MARCO) (() => {
 
   /* El gestor de la cola de SoundCloud, que está entre sus módulos */
   let pm = null, Sonido = null, siguienteSuya = null;
-  let acciones = null, MeGusta = null; // para el corazón: lo que hace SoundCloud al darlo, y las que te gustan
+  let acciones = null, MeGusta = null, sesion = null; // para el corazón: lo que hace SoundCloud al darlo, las que te gustan y tu cuenta
   function buscarGestor() {
     if (pm || !window.webpackJsonp) return !!pm;
     let pedirModulo = null;
@@ -24,6 +24,7 @@ if (!EN_MARCO) (() => {
     for (const { exports: e } of Object.values(pedirModulo?.c || {})) {
       if (["toggleShuffle", "playNext", "playPrev", "setCurrentItem", "getQueueState"].every((n) => typeof e?.[n] === "function")) pm = e;
       if (["like", "follow", "repost"].every((n) => typeof e?.[n] === "function")) acciones = e;
+      if (["isLoggedIn", "currentUserId"].every((n) => typeof e?.[n] === "function")) sesion = e;
       const clase = e?.default || e;
       if (typeof clase === "function" && clase.prototype?.readEndpoint === "soundLikesIds") MeGusta = clase;
       if (typeof clase === "function" && clase.prototype?.resource_type === "sound") Sonido = clase;
@@ -306,7 +307,7 @@ if (!EN_MARCO) (() => {
   /* El corazón de las que suenan por YouTube: SoundCloud no lo pinta, pero la canción es suya y se le puede dar igual */
   let gustadas = null, otraVez = 0; // cuándo se puede volver a preguntar, si ha fallado
   function apuntarGusta() {
-    const datos = yt && acciones && MeGusta && COMUN.deLaQueSuena();
+    const datos = yt && acciones && MeGusta && sesion?.isLoggedIn() && COMUN.deLaQueSuena();
     if (datos && !gustadas && Date.now() > otraVez) {
       const suyas = gustadas = new MeGusta();
       suyas.fetch().then(() => { suyas.listas = true; }, () => { gustadas = null; otraVez = Date.now() + 30000; });
