@@ -233,7 +233,7 @@
       if (veces === 40) ir(ruta);
       // En una búsqueda se espera un poco: al principio aún están los resultados de la anterior
       const { pathname, search } = new URL(ruta, location.origin), llegado = location.pathname === pathname && (!search || veces < 37);
-      const boton = llegado && uno("#content :is(.playableTile, .trackItem, .soundTitle) .sc-button-play:not(.sc-button-disabled)");
+      const boton = llegado ? uno("#content :is(.playableTile, .trackItem, .soundTitle) .sc-button-play:not(.sc-button-disabled)") : null;
       if (boton?.classList.contains("sc-button-pause") && sonando()) return; // ya suena: pulsar la pararía
       if (boton) boton.click();
       else if (veces) setTimeout(poner, 500, ruta, veces - 1);
