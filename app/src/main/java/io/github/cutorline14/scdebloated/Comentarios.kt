@@ -65,7 +65,7 @@ class DeCancion(val cancion: String, val total: Int, val lista: List<Comentario>
 }
 
 /**
- * Los comentarios de lo que suena: una hoja que sube dentro del reproductor. Tocar el minuto de uno lleva a ese momento.
+ * Los comentarios de lo que suena: una hoja que sube dentro del reproductor. Tocar el minuto de uno lleva a ese momento,
  * y tocar la foto o el nombre, al perfil de quien lo escribe. Se escriben aquí mismo, en el minuto por el que va la canción, y se pueden traducir o ver al ritmo de la canción.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
