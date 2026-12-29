@@ -81,30 +81,21 @@ if (EN_LA_PRINCIPAL) {
   setInterval(cargarListas, 600);
 }
 
-/* ---------- YouTube fuera de la pantalla ---------- */
-// YouTube no permite sonar con la pantalla apagada: la canción se queda en pausa y sigue al volver.
-// Si suena una normal, las Go+ que vengan detrás se saltan mientras tanto.
-const conYoutube = () => !!document.querySelector(".playControls.sl-con-yt");
-const playYoutube = () => document.querySelector(".playControls__play.sl-yt");
-let pausadaAlSalir = false;
+/* ---------- YouTube segundo plano ---------- */
+const conYoutube = () =>
+  !!document.querySelector(".playControls.sl-con-yt");
 
 function alSalir() {
-  if (!conYoutube()) return cambiarFuera("ajustes", { ...GM_getValue("ajustes", {}), youtube: false });
-  pausadaAlSalir = !!playYoutube()?.classList.contains("playing");
-  if (pausadaAlSalir) playYoutube().click();
+  // No pausar YouTube al minimizar la aplicación.
 }
 
 function alVolver() {
-  cambiarFuera("ajustes", { youtube: true, ...GM_getValue("ajustes", {}) });
-  if (pausadaAlSalir && conYoutube() && !playYoutube().classList.contains("playing")) playYoutube().click();
-  pausadaAlSalir = false;
+  // No forzar pausas ni reanudaciones al volver.
 }
 
-// Con la pantalla apagada pides que siga la música: se pasa a la próxima canción normal
 function pasarANormal() {
-  pausadaAlSalir = false;
-  cambiarFuera("ajustes", { ...GM_getValue("ajustes", {}), youtube: false });
-  seguirConNormal();
+  // No cambiar de YouTube a SoundCloud al salir.
+  // Mantener la canción actual.
 }
 
 /* ---------- Canciones de YouTube que no arrancan ---------- */

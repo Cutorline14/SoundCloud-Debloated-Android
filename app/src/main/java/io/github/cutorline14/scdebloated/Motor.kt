@@ -236,15 +236,17 @@ object Motor {
     }
 
     fun alSalir() {
-        enFondo = true
-        orden("fondo")
-        // Si lo has elegido, en vez de esperar parada sigue la próxima que sí puede sonar
-        if (estado.optBoolean("youtube") && suena && Paleta.seguirSinYoutube) reloj.postDelayed({ if (enFondo) orden("normal") }, 700)
-        // Al salir de la pantalla el motor se dormiría y no podría pasar de canción
-        reloj.postDelayed({ sesion.setActive(true) }, 300)
-        estrenarGuion()
-    }
+    enFondo = true
+    orden("fondo")
 
+    // No cambiar YouTube por una canción normal.
+    // Mantener activa la sesión multimedia.
+    reloj.postDelayed({
+        sesion.setActive(true)
+    }, 300)
+
+    estrenarGuion()
+}
     fun alVolver() {
         if (!enFondo) return
         enFondo = false
