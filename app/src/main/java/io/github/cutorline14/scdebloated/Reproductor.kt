@@ -29,7 +29,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     private val portada = Fondo(pantalla)
     private val vecina = Fondo(pantalla).apply { visibility = GONE } // la de al lado, al deslizar
     private val letras = LinearLayout(pantalla)
-    private val titulo = etiqueta(20f, Paleta.texto).apply { paint.isFakeBoldText = true; maxLines = 2 }
+    private val titulo = etiqueta(20f, Paleta.texto).apply { background = Dibujo.redondo(ETIQUETA, dp(10)); paint.isFakeBoldText = true; maxLines = 2 }
     private val artista = etiqueta(15f, Paleta.suave)
     private val pagina = etiqueta(13f, Paleta.suave)
     private val sombra = View(pantalla).apply { setBackgroundColor(0xFF000000.toInt()); alpha = 0f }
@@ -37,10 +37,20 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     private var pasando = false // has deslizado y la canción nueva aún no ha llegado
     private var suena = false
     private val onda = Onda(pantalla, alMover = { if (!pasando) portada.mover(it) }, alArrastrar = { arrastrando = it; oscurecer() })
-    private val play = boton(R.drawable.i_play, R.string.reproducir, Paleta.sobreAcento) { Motor.orden("play") }
+    private val play = boton(R.drawable.i_play, R.string.reproducir, Paleta.sobreAcento) { Motor.alternarPlay() }
     private val aleatorio = boton(R.drawable.i_aleatorio, R.string.aleatorio) { Motor.orden("aleatorio") }
     private val repetir = boton(R.drawable.i_repetir, R.string.repetir) { Motor.orden("repetir") }
-    private val gusta = boton(R.drawable.i_likes, R.string.me_gusta) { Motor.orden("gusta") }
+    private val gusta = Corazon(pantalla, Paleta.texto)
+    private val comentarios = Comentarios(pantalla, alEscribir = { cerrar(); Motor.orden("cancion") })
+    private val cuantos = TextView(pantalla).apply { textSize = 11f; setTextColor(Paleta.texto); setPadding(dp(3), 0, 0, 0) }
+    private val verComentarios = LinearLayout(pantalla).apply {
+        gravity = Gravity.CENTER
+        background = Dibujo.pulsable(0, dp(22))
+        contentDescription = pantalla.getString(R.string.comentarios)
+        addView(ImageView(pantalla).apply { setImageResource(R.drawable.i_comentarios); setColorFilter(Paleta.texto) }, LinearLayout.LayoutParams(dp(24), dp(24)))
+        addView(cuantos)
+        setOnClickListener { comentarios.abrir() }
+    }
     private val menu = boton(R.drawable.i_mas, R.string.mas) { alPedirMenu() }
     private val anadir = boton(R.drawable.i_anadir, R.string.playlists_de) { cerrar(); Motor.orden("playlists", Motor.estado.optString("cancion")) }
     private val cola = boton(R.drawable.i_listas, R.string.cola) { cerrar(); Motor.orden("cola") }
@@ -114,7 +124,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         isClickable = true
         // Lo que se ve si la canción no tiene portada
         background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Paleta.tarjeta, Paleta.fondo))
-        Deslizar(this, paso, alTocar = { Motor.orden("play") }, alBajar = { cuanto, soltado ->
+        Deslizar(this, paso, alTocar = { Motor.alternarPlay() }, marcar = false, alBajar = { cuanto, soltado ->
             if (!soltado) translationY = cuanto
             else if (cuanto > dp(120)) cerrar()
             else animate().translationY(0f).setDuration(150).start()
@@ -141,8 +151,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
             boton(R.drawable.i_anterior, R.string.anterior) { Motor.orden("anterior") }.apply { background = Dibujo.pulsable(ETIQUETA, dp(28)) },
             play,
             boton(R.drawable.i_siguiente, R.string.siguiente) { Motor.orden("siguiente") }.apply { background = Dibujo.pulsable(ETIQUETA, dp(28)) })
-        val extras = fila(46, aleatorio, repetir, gusta,
-            anadir, cola)
+        val extras = fila(46, aleatorio, repetir, gusta, verComentarios, anadir, cola)
             .apply { background = Dibujo.redondo(ETIQUETA, dp(28)); setPadding(dp(6), dp(6), dp(6), dp(6)) }
 
         contenido.addView(arriba)
@@ -159,10 +168,17 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
             background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, intArrayOf(0xCC000000.toInt(), 0))
         }, LayoutParams(MATCH_PARENT, dp(320), Gravity.BOTTOM))
         addView(contenido, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        addView(comentarios, LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
     /** La portada llega hasta los bordes; lo demás se aparta de las barras de Android. */
-    fun bordes(izquierda: Int, arriba: Int, derecha: Int, abajo: Int) = contenido.setPadding(izquierda, arriba, derecha, abajo)
+    fun bordes(izquierda: Int, arriba: Int, derecha: Int, abajo: Int) {
+        contenido.setPadding(izquierda, arriba, derecha, abajo)
+        comentarios.bordes(izquierda, derecha, abajo)
+    }
+
+    /** Primero se cierran los comentarios y después el reproductor. */
+    fun atras() = if (comentarios.abierta) comentarios.cerrar() else cerrar()
 
     fun abrir() {
         visibility = VISIBLE
@@ -171,7 +187,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     }
 
     fun cerrar() {
-        animate().translationY(height.toFloat()).setDuration(180).withEndAction { visibility = GONE; translationY = 0f }.start()
+        animate().translationY(height.toFloat()).setDuration(180).withEndAction { visibility = GONE; translationY = 0f; comentarios.visibility = GONE }.start()
     }
 
     fun alCambiar(estado: JSONObject) {
@@ -183,23 +199,22 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         artista.visibility = if (artista.text.isEmpty()) GONE else VISIBLE
         artista.setOnClickListener { estado.optString("autor").ifEmpty { null }?.let { autor -> cerrar(); Motor.ir(autor) } }
         val local = estado.optBoolean("local")
-        for (b in listOf(menu, anadir, cola)) b.visibility = if (local) GONE else VISIBLE // son cosas de SoundCloud
-        gusta.visibility = if (local) GONE else VISIBLE
+        for (b in listOf(menu, anadir, cola, gusta, verComentarios)) b.visibility = if (local) GONE else VISIBLE // son cosas de SoundCloud
+        if (local) comentarios.visibility = GONE
         pagina.isClickable = !local
         pagina.text = if (local) pantalla.getString(R.string.en_el_movil) else pantalla.getString(R.string.sobre_cancion, if (estado.optBoolean("youtube")) "YouTube" else "SoundCloud")
         suena = estado.optBoolean("suena")
         oscurecer()
-        play.setImageResource(if (suena) R.drawable.i_pausa else R.drawable.i_play)
-        play.contentDescription = pantalla.getString(if (suena) R.string.pausar else R.string.reproducir)
+        Dibujo.playOPausa(play, suena)
         onda.alCambiar(estado.optInt("tiempo"), estado.optInt("duracion"), suena)
         onda.ponerMuestras(Motor.ondaDe(estado.optString("cancion")))
         encender(aleatorio, estado.optBoolean("aleatorio"))
         repetir.setImageResource(if (estado.optString("repetir") == "una") R.drawable.i_repetir_una else R.drawable.i_repetir)
         encender(repetir, estado.optString("repetir").isNotEmpty())
-        gusta.background = Dibujo.pulsable(0, dp(22))
-        gusta.setColorFilter(if (estado.optString("gusta") == "si") Paleta.acento else Paleta.texto)
-        gusta.isEnabled = estado.optString("gusta").isNotEmpty()
-        gusta.alpha = if (gusta.isEnabled) 1f else .3f // las de YouTube no se marcan desde aquí
+        gusta.poner(estado.optString("gusta"), estado.optString("cancion")) // en las de YouTube no se puede saber: sale apagado
+        val suyos = Motor.comentariosDe(estado.optString("cancion"))
+        comentarios.poner(suyos, estado.optInt("duracion"))
+        cuantos.text = suyos?.total?.let { if (it >= 1000) "${it / 1000}k" else if (it > 0) "$it" else "" }.orEmpty()
     }
 
     /** La portada de la que suena. Si ya entró al deslizar, no se toca; si no, sale de la oscuridad. */

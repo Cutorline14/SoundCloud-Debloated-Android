@@ -14,11 +14,11 @@ interface Paso {
     fun cambiar(sentido: Int)
 }
 
-/** Deslizar a los lados cambia de canción y, si se pide, hacia abajo cierra. */
+/** Deslizar a los lados cambia de canción y, si se pide, hacia abajo cierra. [marcar]: se ilumina al tocarla, ella y todo lo que lleva dentro. */
 @SuppressLint("ClickableViewAccessibility") // todo lo que hace tiene también su botón
 class Deslizar(
     private val vista: View, private val paso: Paso,
-    private val alTocar: () -> Unit = {}, private val alBajar: ((Float, Boolean) -> Unit)? = null
+    private val alTocar: () -> Unit = {}, private val marcar: Boolean = true, private val alBajar: ((Float, Boolean) -> Unit)? = null
 ) {
     private val margen = ViewConfiguration.get(vista.context).scaledTouchSlop
     private val densidad = vista.resources.displayMetrics.density
@@ -31,7 +31,7 @@ class Deslizar(
             val dx = toque.rawX - x
             val dy = toque.rawY - y
             when (toque.actionMasked) {
-                MotionEvent.ACTION_DOWN -> { x = toque.rawX; y = toque.rawY; eje = 0; vista.isPressed = true }
+                MotionEvent.ACTION_DOWN -> { x = toque.rawX; y = toque.rawY; eje = 0; vista.isPressed = marcar }
                 MotionEvent.ACTION_MOVE -> {
                     if (eje == 0 && maxOf(abs(dx), abs(dy)) > margen) { eje = if (abs(dx) > abs(dy)) 1 else 2; vista.isPressed = false }
                     if (eje == 1) paso.mover(dx)

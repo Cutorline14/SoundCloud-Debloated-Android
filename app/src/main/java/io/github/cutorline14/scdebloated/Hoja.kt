@@ -43,7 +43,7 @@ class Hoja(private val pantalla: Activity, private val alIrse: () -> Unit) : Fra
         if (deFila) {
             if (cancion.optBoolean("siguiente")) opcion(R.drawable.i_despues, R.string.poner_despues) { Motor.orden("menu-siguiente"); decir(R.string.puesta_despues) }
             val gusta = cancion.optString("gusta")
-            if (gusta.isNotEmpty()) opcion(R.drawable.i_likes, if (gusta == "si") R.string.ya_no_gusta else R.string.me_gusta, gusta == "si") { Motor.orden("menu-gusta") }
+            if (gusta.isNotEmpty()) opcion(if (gusta == "si") R.drawable.i_likes else R.drawable.i_likes_borde, if (gusta == "si") R.string.ya_no_gusta else R.string.me_gusta, gusta == "si") { Motor.orden("menu-gusta") }
         }
         if (ruta.isNotEmpty()) {
             opcion(R.drawable.i_anadir, R.string.playlists_de) { alIrse(); Motor.orden("playlists", ruta) }
@@ -76,7 +76,7 @@ class Hoja(private val pantalla: Activity, private val alIrse: () -> Unit) : Fra
         gravity = Gravity.CENTER_VERTICAL
         setPadding(dp(12), 0, dp(12), 0)
         background = Dibujo.pulsable(0, dp(18))
-        addView(ImageView(pantalla).apply { setImageResource(icono); setColorFilter(if (encendida) Paleta.acento else Paleta.texto) }, LinearLayout.LayoutParams(dp(24), dp(24)))
+        addView(ImageView(pantalla).apply { setImageResource(icono); setColorFilter(if (encendida) Paleta.gusta else Paleta.texto) }, LinearLayout.LayoutParams(dp(24), dp(24)))
         addView(texto(pantalla.getString(nombre), 16f, Paleta.texto).apply { setPadding(dp(18), 0, 0, 0) }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         setOnClickListener { cerrar(); alPulsar() }
     }, LinearLayout.LayoutParams(MATCH_PARENT, dp(52)))

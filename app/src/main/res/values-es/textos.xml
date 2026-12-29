@@ -89,4 +89,8 @@
     <string name="esperar">Esperar</string>
     <string name="seguir_soundcloud">Seguir con SoundCloud</string>
     <string name="abrir_youtube">Abrir en YouTube</string>
+    <string name="comentarios">Comentarios</string>
+    <string name="trayendo_comentarios">Cargando comentarios…</string>
+    <string name="sin_comentarios">Aún no hay comentarios</string>
+    <string name="escribir_comentario">Escribir un comentario</string>
 </resources>

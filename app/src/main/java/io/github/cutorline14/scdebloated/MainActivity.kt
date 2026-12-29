@@ -70,7 +70,7 @@ class MainActivity : Activity(), Motor.Oyente {
     private lateinit var titulo: TextView
     private lateinit var artista: TextView
     private lateinit var botonPlay: ImageButton
-    private lateinit var botonGusta: ImageButton
+    private lateinit var botonGusta: Corazon
     private lateinit var progreso: ProgressBar
     private lateinit var paso: PasoDeTarjeta
     private val secciones = mutableMapOf<String, Seccion>()
@@ -136,7 +136,7 @@ class MainActivity : Activity(), Motor.Oyente {
             foto != null -> cerrarFoto()
             hoja.visibility == View.VISIBLE -> hoja.cerrar()
             ajustes.visibility == View.VISIBLE -> ajustes.cerrar()
-            reproductor.visibility == View.VISIBLE -> reproductor.cerrar()
+            reproductor.visibility == View.VISIBLE -> reproductor.atras()
             bienvenida.visibility == View.VISIBLE -> moveTaskToBack(true)
             enLocal -> { enLocal = false; pintarArriba() }
             Motor.estado.optBoolean("ventana") -> Motor.orden("cerrar-ventana")
@@ -171,12 +171,11 @@ class MainActivity : Activity(), Motor.Oyente {
         titulo.text = nombre
         artista.text = estado.optString("artista")
         val suena = estado.optBoolean("suena")
-        botonPlay.setImageResource(if (suena) R.drawable.i_pausa else R.drawable.i_play)
-        botonPlay.contentDescription = getString(if (suena) R.string.pausar else R.string.reproducir)
+        Dibujo.playOPausa(botonPlay, suena)
         seguirALaVista(estado.optBoolean("youtube"), suena)
         val gusta = estado.optString("gusta")
         botonGusta.visibility = if (gusta.isEmpty()) View.GONE else View.VISIBLE
-        botonGusta.setColorFilter(if (gusta == "si") Paleta.acento else Paleta.suave)
+        botonGusta.poner(gusta, estado.optString("cancion"))
         progreso.max = estado.optInt("duracion").coerceAtLeast(1)
         progreso.progress = estado.optInt("tiempo")
         ponerPortada(estado.optString("portada"))
@@ -509,8 +508,8 @@ class MainActivity : Activity(), Motor.Oyente {
             addView(portada, LinearLayout.LayoutParams(dp(44), dp(44)))
             addView(letras, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         }
-        botonGusta = boton(R.drawable.i_likes, R.string.me_gusta) { Motor.orden("gusta") }
-        botonPlay = boton(R.drawable.i_play, R.string.reproducir) { Motor.orden("play") }
+        botonGusta = Corazon(this@MainActivity, Paleta.suave)
+        botonPlay = boton(R.drawable.i_play, R.string.reproducir) { Motor.alternarPlay() }
         val fila = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(8), dp(8), dp(6), dp(6))

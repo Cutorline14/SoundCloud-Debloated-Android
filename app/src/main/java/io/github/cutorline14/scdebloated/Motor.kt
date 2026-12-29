@@ -3,6 +3,7 @@ package io.github.cutorline14.scdebloated
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
@@ -187,6 +188,34 @@ object Motor {
         if (EN_EMULADOR) Log.i("SCD", "Orden $nombre")
         if (Local.activa && nombre in MANDOS) Local.mandar(nombre, parte) else aLaWeb(nombre, ruta, parte)
     }
+
+    /* ---------- Lo que se toca se ve al momento ---------- */
+    // La web tarda hasta medio segundo en confirmarlo. Hasta entonces la pantalla enseña lo que has pedido; si no llega a pasar, vuelve atrás
+    private class Previsto(val valor: Any, val cancion: String) { val cuando = SystemClock.elapsedRealtime() }
+    private val previstos = mutableMapOf<String, Previsto>()
+
+    fun alternarPlay() = alternar("play", "suena", !aLaVista().optBoolean("suena"))
+    fun alternarGusta() = alternar("gusta", "gusta", if (aLaVista().optString("gusta") == "si") "no" else "si")
+
+    private fun alternar(nombre: String, dato: String, valor: Any) {
+        previstos[dato] = Previsto(valor, estado.optString("cancion"))
+        orden(nombre)
+        contar()
+        reloj.postDelayed(::contar, 3100)
+    }
+
+    private fun aLaVista(): JSONObject {
+        val ahora = SystemClock.elapsedRealtime()
+        previstos.entries.removeAll { (dato, p) ->
+            val pasado = ahora - p.cuando
+            p.cancion != estado.optString("cancion") || pasado > 3000 || (pasado > 700 && estado.opt(dato) == p.valor)
+        }
+        if (previstos.isEmpty()) return estado
+        return JSONObject(estado.toString()).apply { for ((dato, p) in previstos) put(dato, p.valor) }
+    }
+
+    private fun contar() { oyente?.alCambiar(aLaVista()) }
+
     private val MANDOS = setOf("play", "pausar", "seguir", "siguiente", "anterior", "anterior-ya", "saltar", "aleatorio", "repetir")
 
     private fun aLaWeb(nombre: String, ruta: String? = null, parte: Float = 0f) {
@@ -275,6 +304,10 @@ object Motor {
     fun ondaDe(cancion: String) = if (Local.activa) Local.onda else onda.second.takeIf { onda.first == cancion }
     private var onda: Pair<String, FloatArray?> = "" to null
 
+    /** Los comentarios de la canción que suena, si ya han llegado. */
+    fun comentariosDe(cancion: String) = comentarios?.takeIf { it.cancion == cancion }
+    private var comentarios: DeCancion? = null
+
     private var deLaWeb = JSONObject()
     private var callando = false // se acaba de pedir a la web que pare
 
@@ -283,7 +316,7 @@ object Motor {
         if (Local.activa && deLaWeb.optBoolean("suena") && !callando) { callando = true; aLaWeb("pausar") }
         estado = if (Local.activa) Local.contarEn(JSONObject(deLaWeb.toString())) else deLaWeb
         if (EN_EMULADOR) Log.i("SCD", "Estado $estado")
-        oyente?.alCambiar(estado)
+        contar()
         Servicio.alCambiar(contexto, estado)
     }
 
@@ -297,7 +330,10 @@ object Motor {
             else -> if (que.startsWith("onda:")) {
                 val (ruta, alturas) = que.substring(5).split(" ", limit = 2)
                 onda = ruta to Onda.leer(alturas)
-                oyente?.alCambiar(estado)
+                contar()
+            } else if (que.startsWith("comentarios:")) {
+                comentarios = DeCancion.leer(JSONObject(que.substring(12)))
+                contar()
             } else if (que.startsWith("foto:")) oyente?.alPedirFoto(que.substring(5))
             else if (que.startsWith("menu:")) oyente?.alPedirMenu(JSONObject(que.substring(5)))
         }

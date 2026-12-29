@@ -57,14 +57,33 @@ if (EN_LA_PRINCIPAL) {
   /* ---------- La onda de la que suena ---------- */
   // La página de cada canción dice dónde está su onda, también en las Go+. Se manda a la app en 220 barras.
   const BARRAS = 220;
-  let conOnda = "";
+  let conOnda = "", comentada = null;
+
+  // Los comentarios salen del mismo sitio del que los saca SoundCloud: los 200 últimos, del más nuevo al más antiguo
+  async function traerComentarios() {
+    if (!comentada) return;
+    const { ruta, id, total, cliente } = comentada;
+    let lista = null;
+    try {
+      const datos = await (await fetch(`https://api-v2.soundcloud.com/tracks/${id}/comments?threaded=1&filter_replies=0&limit=200&offset=0&client_id=${cliente}`)).json();
+      lista = datos.collection.filter((c) => c.body).map((c) => ({
+        nombre: c.user?.username || "", foto: c.user?.avatar_url || "", texto: c.body,
+        segundo: Number.isFinite(c.timestamp) ? Math.floor(c.timestamp / 1000) : -1, fecha: Date.parse(c.created_at) || 0
+      }));
+    } catch { /* la app dice que no se ha podido */ }
+    if (ruta === comentada.ruta) avisarApp("comentarios:" + JSON.stringify({ cancion: ruta, total: Math.max(total, lista?.length || 0), lista }));
+  }
+
   setInterval(async () => {
     const ruta = camino(buscar(".playbackSoundBadge__titleLink", deLaBarra(".playControls__soundBadge") || document.createElement("i")));
     if (ruta === "/" || ruta === conOnda) return;
     conOnda = ruta;
     try {
       const html = await (await fetch(ruta)).text();
-      const datos = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]).find((d) => d.hydratable === "sound").data;
+      const partes = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]), parte = (cual) => partes.find((d) => d.hydratable === cual)?.data;
+      const datos = parte("sound");
+      comentada = { ruta, id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id };
+      traerComentarios();
       const { samples } = await (await fetch(datos.waveform_url, { credentials: "omit" })).json();
       const tope = Math.max(...samples, 1), trozo = samples.length / BARRAS;
       const alturas = Array.from({ length: BARRAS }, (_, i) => Math.round(Math.max(...samples.slice(Math.floor(i * trozo), Math.ceil((i + 1) * trozo))) / tope * 100));
@@ -80,7 +99,7 @@ if (EN_LA_PRINCIPAL) {
     const deLista = target.closest(".addToPlaylistItem");
     if (deLista && !target.closest("button")) { parar(e); return buscar(".addToPlaylistButton", deLista)?.click(); }
     // La foto de un perfil o la portada de una lista, en grande: la enseña la app
-    const foto = target.closest(".profileHeaderInfo__avatar .image, .fullHero__artwork .image"), url = foto && buscar("[style*='background-image']", foto)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
+    const foto = target.closest(".profileHeaderInfo__avatar, .fullHero__artwork"), url = foto && buscar("[style*='background-image']", foto)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
     if (url) { parar(e); return avisarApp("foto:" + url.replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1")); }
     const caja = target.closest(CAJA), cancion = caja && cancionDe(caja);
     // En las playlists, tocar el nombre del autor también abre la playlist
@@ -175,7 +194,8 @@ if (EN_LA_PRINCIPAL) {
   }
 
   document.addEventListener("sl-app-orden", async ({ detail }) => {
-    if (detail === "menu-gusta") buscar(".sc-button-like", elegida?.caja)?.click();
+    if (detail === "comentarios") traerComentarios();
+    else if (detail === "menu-gusta") buscar(".sc-button-like", elegida?.caja)?.click();
     else if (detail === "menu-siguiente") ponerDespues(elegida);
     else if (detail === "menu-quitar") quitarDeEsta(elegida);
     else if (detail.startsWith("playlists:")) { if (!await abrirPlaylists(detail.slice(10))) avisarApp("no-se-pudo"); }

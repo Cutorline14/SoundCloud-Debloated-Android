@@ -58,6 +58,8 @@ object Paleta {
     var ondaNaranja: Boolean
         get() = guardado.getBoolean("onda-naranja", true)
         set(si) = guardado.edit().putBoolean("onda-naranja", si).apply()
+    /** El corazón dado y los minutos de los comentarios. En el monocromático el acento es casi blanco y no se distinguiría. */
+    val gusta get() = if (elegida == "mono") 0xFFFF5500.toInt() else acento
     val onda get() = if (ondaNaranja) 0xFFFF5500.toInt() else if (elegida == "mono") 0xFF111111.toInt() else acento
 
     /** Al apagar la pantalla con una de YouTube: seguir con las de SoundCloud, o esperar en pausa. */
