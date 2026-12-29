@@ -25,10 +25,10 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   });
   await p.goto("https://soundcloud.com" + ruta, { waitUntil: "domcontentloaded" }); await p.waitForTimeout(8000);
   await p.evaluate(() => { window.esGoDePega = (u) => [...u].reduce((n, c) => n * 31 + c.charCodeAt(0) | 0, 7) % 3 === 0; });
-  await p.evaluate(() => setInterval(() => document.querySelector(".modal__closeButton")?.click(), 2500));
   const estado = () => p.evaluate(() => { const seg = window.mirarBaraja?.()?.pm?.getCurrentSound?.()?.currentTime?.(); const b = window.mirarBaraja?.(), pm = b?.pm; return { seg: Math.round((seg || 0) / 1000), suena: window.quien?.(), va: b?.va, cuantas: b?.orden?.length, gos: b?.gos, otras: b?.otras, siguen: b?.siguen, repite: pm?.getQueueState().repeatMode, enBarra: document.querySelector(".playControls .playbackSoundBadge__titleLink")?.title, yt: !!document.querySelector(".playControls.sl-con-yt"), activo: document.querySelector(".playControls__play:not(.sl-yt)")?.classList.contains("playing") }; });
   const siguiente = () => p.evaluate(() => [...document.querySelectorAll(".playControls__next")].find((b) => b.getClientRects().length)?.click());
-  for (let i = 0; i < 9 && !(await estado()).activo; i++) { await p.evaluate(() => document.querySelectorAll(".trackItem .sc-button-play, .sc-button-play")[1]?.click()); await p.waitForTimeout(6000); }
+  for (let i = 0; i < 9 && !(await estado()).activo; i++) { await p.evaluate(() => document.querySelectorAll(".sc-button-play")[1]?.click()); await p.waitForTimeout(3500); await p.evaluate(() => document.querySelector(".modal__closeButton")?.click()); await p.waitForTimeout(2000); }
+  await p.evaluate(() => setInterval(() => document.querySelector(".modal__closeButton")?.click(), 2500));
   di("INICIO", JSON.stringify(await estado()), await p.evaluate(() => [document.querySelectorAll(".trackItem").length, [...document.querySelectorAll(".sc-button-play")].slice(0, 3).map((b) => b.className).join(" / "), document.body.innerText.slice(0, 200).replace(/\n/g, " ")].join(" ## ")));
   // Lo que enseñaría la app en «A continuación»
   await p.evaluate(() => { window.pega = window.esGoDePega; window.esGoDePega = () => false; document.addEventListener("sl-app-avisa", ({ detail }) => { if (detail.startsWith("cola:")) window.laCola = JSON.parse(detail.slice(5)); else if (!/^(onda|comentarios)/.test(detail)) (window.avisos ||= []).push(detail.slice(0, 120)); }); });
