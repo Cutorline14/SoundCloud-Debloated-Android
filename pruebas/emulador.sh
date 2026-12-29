@@ -24,14 +24,18 @@ abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto busc
 toca 200 262 4; suene; sleep 6; estado "suena la primera"; toca 150 1005 5; foto grande
 adb shell input motionevent DOWN 270 400; sleep 1; foto pulsada; adb shell input motionevent UP 270 400; sleep 3; estado "en pausa"; foto pausa
 toca 270 400 4; estado "otra vez sonando"
-# Los botones de aleatorio y repetir de los mandos de Android, que son los mismos que ve el coche
-mando(){ adb shell cmd statusbar expand-notifications; sleep 3; toca $1 453 3; [ -n "$2" ] && foto $2; adb shell cmd statusbar collapse; sleep 1; echo "MANDO $1: $(adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -oE '"(aleatorio|repetir|suena)":[^,}]*' | tr '\n' ' ')"; }
-mando 425; mando 487 mandos; mando 487; mando 487; mando 425
 toca 312 1077 5; foto comentarios
 toca 85 392 5; foto siguiendo; toca 85 392 2
 toca 215 392 60; foto traducidos
 toca 200 1080 4; foto escribiendo; adb shell input text "prueba"; sleep 2; foto escrito
 atras 2; foto sin_teclado; toca 490 1080 2; foto sin_sesion
 atras 2; foto cerrados
+# Aleatorio dentro de una playlist de 13: tienen que sonar todas, sin repetir, y luego otras
+cual(){ adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -oE '"(aleatorio|suena|titulo)":("[^"]*"|[^,}]*)' | tr '\n' ' '; }
+atras 2; abrir "https://soundcloud.com/monstercat/sets/sullivan-king-thrones-of-blood-1"; sleep 13; foto lista
+for y in 760 860 700; do cual | grep -q Sullivan && break; toca 200 $y 7; done
+toca 150 1005 4; toca 63 1077 5; foto barajada; echo "ALEATORIO $(cual)"
+for n in $(seq 14); do adb shell input keyevent 87; sleep 4; echo "PASO $n $(cual)"; done
+adb logcat -d | grep -a "Aviso baraja" | tail -4 | cut -c1-200
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0

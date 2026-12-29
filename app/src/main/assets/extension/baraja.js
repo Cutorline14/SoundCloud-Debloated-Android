@@ -27,6 +27,8 @@ if (!EN_MARCO) (() => {
     const { playNext, playPrev } = pm;
     // Por aquí pasan el botón, el final de cada canción y las que no se pueden poner
     pm.playNext = function (como = {}) {
+      // Con una de YouTube puesta, SoundCloud no pinta nada: a veces avisa dos veces de que se acabó la suya
+      if (yt && Date.now() - dada > 700 && manda()) return;
       if (!dentro() || (repite() === "one" && !como.userInitiated) || !pasar(1)) playNext.call(pm, como);
     };
     pm.playPrev = function (como = {}) {
@@ -117,7 +119,7 @@ if (!EN_MARCO) (() => {
   }
 
   /* Pasar de canción. Devuelve si se encarga la baraja */
-  let seguidas = 0, ultimoPaso = 0;
+  let seguidas = 0, ultimoPaso = 0, dada = 0; // dada: cuándo se le pidió a SoundCloud que pusiera una
   function pasar(sentido) {
     // Si ninguna se deja poner, no se da vueltas sin parar
     seguidas = Date.now() - ultimoPaso < 400 ? seguidas + 1 : 0;
@@ -168,7 +170,7 @@ if (!EN_MARCO) (() => {
 
   function ponerElemento(elemento, url) {
     if (url && lugarDe(url) >= 0) ancla = url;
-    const dar = () => { cambiaSoundCloud(); pm.setCurrentItem(elemento, { userInitiated: true, seek: 0 }); };
+    const dar = () => { dada = Date.now(); cambiaSoundCloud(); pm.setCurrentItem(elemento, { userInitiated: true, seek: 0 }); };
     if (!yt) dar();
     else if (pm.getCurrentQueueItem() === elemento) { cerrarYoutube(); dar(); }
     else cambiarYCerrar(dar);
