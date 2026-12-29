@@ -154,6 +154,8 @@ class Cola(private val pantalla: Activity, alPedirMenu: () -> Unit) : LinearLayo
             return true
         }
 
+        override fun getSwipeThreshold(una: RecyclerView.ViewHolder) = .3f // con un tercio de la fila basta
+
         override fun onSwiped(una: RecyclerView.ViewHolder, sentido: Int) {
             val cual = una.bindingAdapterPosition
             if (cual < 0) return
