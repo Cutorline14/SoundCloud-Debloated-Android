@@ -276,11 +276,11 @@ class Servicio : MediaBrowserService() {
         RAIZ -> mutableListOf(apartado(PORTADA, R.string.inicio, R.drawable.i_inicio, EN_CUADRICULA)).apply {
             if (Local.encendida) add(apartado(LOCAL, R.string.local, R.drawable.i_local, EN_LISTA))
         }
-        PORTADA -> mutableListOf(boton(SEGUIR, R.string.seguir, R.drawable.i_play), boton(LIKES, R.string.likes, R.drawable.i_likes))
+        PORTADA -> mutableListOf(boton(SEGUIR, R.string.seguir, "seguir"), boton(LIKES, R.string.likes, "likes"))
         LOCAL -> Local.pistas.map {
             MediaItem(MediaDescription.Builder().setMediaId(it.archivo).setTitle(it.titulo).setSubtitle(it.artista).build(), MediaItem.FLAG_PLAYABLE)
         }.toMutableList()
-        RECIENTE -> mutableListOf(boton(SEGUIR, R.string.seguir, R.drawable.i_play))
+        RECIENTE -> mutableListOf(boton(SEGUIR, R.string.seguir, "seguir"))
         else -> mutableListOf()
     })
 
@@ -290,8 +290,8 @@ class Servicio : MediaBrowserService() {
             .setExtras(Bundle().apply { putInt(ESTILO, estilo) }).build(), MediaItem.FLAG_BROWSABLE)
 
     /** Un botón grande, con los colores elegidos en la app. */
-    private fun boton(id: String, nombre: Int, icono: Int) = MediaItem(
-        MediaDescription.Builder().setMediaId(id).setTitle(getString(nombre)).setIconBitmap(Dibujo.ficha(this, icono)).build(), MediaItem.FLAG_PLAYABLE)
+    private fun boton(id: String, nombre: Int, dibujo: String) = MediaItem(
+        MediaDescription.Builder().setMediaId(id).setTitle(getString(nombre)).setIconUri(Fichas.direccion(this, dibujo)).build(), MediaItem.FLAG_PLAYABLE)
 
     companion object {
         private var vivo: Servicio? = null
