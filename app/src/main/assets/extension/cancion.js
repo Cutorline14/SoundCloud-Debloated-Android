@@ -32,12 +32,15 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
     for (const caja of document.querySelectorAll("form, .MuiTextField-root")) {
       if (!seVe(caja) || !caja.querySelector("input, textarea")) continue;
       let franja = null, encima = false;
+      const capas = []; // lo que hay entre la caja y la franja, que también puede ser gris
       for (let el = caja; el && el !== document.body; el = el.parentElement) {
         const { width, height } = el.getBoundingClientRect();
+        if (height < 140) capas.push(el);
         if (height < 140 && width > innerWidth * .9) franja = el;
         encima ||= ["fixed", "sticky"].includes(getComputedStyle(el).position) || el.matches('[role="dialog"], .MuiModal-root');
       }
-      if (encima) franja?.setAttribute("data-sl-franja", "");
+      if (!encima || !franja) continue;
+      for (const capa of capas) if (franja.contains(capa)) capa.setAttribute("data-sl-franja", capa === franja ? "" : "dentro");
     }
   }
 
@@ -65,5 +68,8 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
 
   document.addEventListener("DOMContentLoaded", () => decir("hola"));
   let pendiente = 0;
-  new MutationObserver(() => { pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); oscurecerComentarios(); }, 120); }).observe(document, { childList: true, subtree: true });
+  new MutationObserver(() => {
+    if (document.querySelector(".MuiModal-root")) oscurecerComentarios(); // sin esperar, para que no se vea ni un momento en gris
+    pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); oscurecerComentarios(); }, 120);
+  }).observe(document, { childList: true, subtree: true });
 }
