@@ -13,7 +13,9 @@ import android.os.SystemClock
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
+import android.text.SpannableString
 import android.text.TextWatcher
+import android.text.style.ForegroundColorSpan
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -32,13 +34,15 @@ import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONObject
 
-/** Un comentario. [segundo] es -1 si no va con ningún momento de la canción. [mio]: lo has escrito tú y puedes borrarlo. */
+/** Un comentario. [segundo] es -1 si no va con ningún momento de la canción. [respuesta]: contesta al de encima, y [a] es a quién. [mio]: lo has escrito tú y puedes borrarlo. */
 class Comentario(datos: JSONObject) {
     val id: String = datos.optString("id")
     val nombre: String = datos.optString("nombre")
     val perfil: String = datos.optString("perfil") // la dirección de quien lo escribe
     val foto: String = datos.optString("foto")
     val texto: String = datos.optString("texto")
+    val respuesta = datos.optBoolean("respuesta")
+    val a: String = datos.optString("a")
     val segundo = datos.optInt("segundo", -1)
     val fecha = datos.optLong("fecha")
     val mio = datos.optBoolean("mio")
@@ -79,12 +83,12 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
     private var ahora = -1 // el segundo de los que tocan ahora
     private var tocada = 0L // si acabas de mover la lista, no se mueve sola
     private val traduciendo get() = Traductor.encendido(pantalla)
-    private val idioma = Idioma.actual(pantalla)
+    private var idioma = Traductor.idioma(pantalla) // al que se traduce
 
     private val titulo = letras(17f, Paleta.texto).apply { typeface = Typeface.DEFAULT_BOLD }
     private val progreso = letras(12f, Paleta.suave).apply { gravity = Gravity.END }
     private val porMinuto = ficha(R.string.seguir_cancion) { siguiendo = !siguiendo; ordenar() }
-    private val traducir = ficha(R.string.traducir) { Traductor.encender(pantalla, !traduciendo); pintarFichas(); pedirTraduccion() }
+    private val traducir = ficha(R.string.traducir) { Traductor.encender(pantalla, !traduciendo); pedirTraduccion() }
     private val aviso = letras(15f, Paleta.suave).apply { gravity = Gravity.CENTER; setPadding(dp(24), 0, dp(24), dp(40)) }
     private val filas = Filas()
     private val lista = ListView(pantalla).apply {
@@ -251,9 +255,11 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
     /* ---------- Traducir ---------- */
     private fun pedirTraduccion() {
         progreso.text = ""
+        idioma = Traductor.idioma(pantalla)
+        pintarFichas() // se puede haber encendido en Opciones
         filas.notifyDataSetChanged()
         val textos = datos?.lista?.map { it.texto }.orEmpty()
-        if (traduciendo && textos.isNotEmpty()) Traductor.traducir(pantalla, textos, idioma) { que ->
+        if (traduciendo && textos.isNotEmpty()) Traductor.traducir(pantalla, textos, idioma, "hoja") { que ->
             if (que == 0) progreso.text = "" else progreso.setText(que)
             filas.notifyDataSetChanged()
         }
@@ -357,8 +363,7 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
         private val gustan = letras(11f, Paleta.suave).apply { gravity = Gravity.CENTER }
 
         init {
-            setPadding(dp(20), dp(9), dp(8), dp(9))
-            addView(foto, LayoutParams(dp(36), dp(36)).apply { topMargin = dp(3) })
+            addView(foto, LayoutParams(0, 0).apply { topMargin = dp(3) })
             addView(LinearLayout(pantalla).apply {
                 orientation = VERTICAL
                 addView(LinearLayout(pantalla).apply {
@@ -382,6 +387,9 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
         }
 
         fun poner(c: Comentario) {
+            // Las respuestas van debajo del suyo, metidas hacia la derecha y con la foto más pequeña
+            setPadding(dp(if (c.respuesta) 68 else 20), dp(if (c.respuesta) 3 else 9), dp(8), dp(if (c.respuesta) 6 else 9))
+            foto.layoutParams = foto.layoutParams.apply { width = dp(if (c.respuesta) 28 else 36); height = width }
             nombre.text = c.nombre
             for (quien in listOf(nombre, foto)) {
                 quien.setOnClickListener { soltarTeclado(); alVerPerfil(c.perfil) }
@@ -391,7 +399,8 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
             background = if (siguiendo && c.segundo >= 0 && c.segundo == ahora) Dibujo.redondo(Paleta.tarjeta, dp(16)) else null
             // Tocar uno traducido enseña el original, y al revés
             val traducido = if (traduciendo) Traductor.hecha(c.texto, idioma)?.takeIf { it != c.texto } else null
-            texto.text = if (traducido == null || c.original) c.texto else traducido
+            val dice = if (traducido == null || c.original) c.texto else traducido
+            texto.text = if (c.a.isEmpty()) dice else SpannableString("@${c.a} $dice").apply { setSpan(ForegroundColorSpan(Paleta.acento), 0, c.a.length + 1, 0) }
             if (traducido == null) { texto.setOnClickListener(null); texto.isClickable = false }
             else texto.setOnClickListener { c.original = !c.original; filas.notifyDataSetChanged() }
             fecha.text = listOfNotNull(hace(c.fecha).ifEmpty { null }, traducido?.let { pantalla.getString(if (c.original) R.string.original else if (Traductor.conIA(c.texto, idioma)) R.string.traducido_ia else R.string.traducido) }).joinToString("  ·  ")
@@ -399,7 +408,7 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
             borrar.setOnClickListener { borrar(c) }
             gusta.poner(if (c.gusta) "si" else "no", c.id)
             gustan.text = if (c.gustan > 0) "${c.gustan}" else ""
-            minuto.visibility = if (c.segundo < 0) GONE else VISIBLE
+            minuto.visibility = if (c.segundo < 0 || c.respuesta) GONE else VISIBLE
             minuto.text = reloj(c.segundo)
             minuto.setOnClickListener { if (duracion > 0) Motor.orden("saltar", parte = (c.segundo / duracion.toFloat()).coerceIn(0f, 1f)) }
             Portadas.ponerEn(foto, c.foto)

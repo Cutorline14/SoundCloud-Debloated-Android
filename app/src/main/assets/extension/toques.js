@@ -96,16 +96,34 @@ if (EN_LA_PRINCIPAL) {
     return todos;
   }
 
+  /** Los 200 últimos, con sus respuestas detrás. SoundCloud no dice cuáles son respuestas, pero llevan el mismo momento que su comentario y son más nuevas. */
+  async function leerComentarios(cual) {
+    const datos = (await pedir(direccion(cual, "&threaded=1&filter_replies=0&limit=200&offset=0"))).collection.filter((c) => c.body);
+    const nombres = new Map(datos.map((c) => [c.user?.permalink, c.user?.username])), cuando = (c) => Date.parse(c.created_at) || 0;
+    let suyo = null; // al que contestan
+    return datos.map((c) => {
+      const respuesta = !!suyo && c.timestamp === suyo.timestamp && cuando(c) > cuando(suyo);
+      if (!respuesta) suyo = c;
+      // «@alguien-123456 hola»: la mención va aparte, para enseñar su nombre de verdad y no traducirla
+      const [, mencion, resto] = c.body.match(/^\s*@([\w-]+)\s+(\S.*)$/s) || [, "", c.body];
+      return { c, respuesta, mencion, a: mencion && (nombres.get(mencion) || mencion.replace(/-\d{5,}$/, "")), texto: resto.trim(), fecha: cuando(c) };
+    });
+  }
+  const cualEs = (ruta, parte) => { const datos = parte("sound"); return { ruta, datos, clave: ruta.match(/\/(s-[^/]+)$/)?.[1] || "", id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id }; };
+  // Los de la canción que tienes abierta, suene o no
+  const esCancion = (ruta) => /^\/[^/]+\/[^/]+$/.test(sinClave(ruta)) && !DE_LA_WEB.test(ruta) && !APARTADO.test(ruta);
+  const comentariosDe = async (ruta) => leerComentarios(comentada?.ruta === ruta ? comentada : cualEs(ruta, await datosDe(ruta)));
+  Object.assign(COMUN, { esCancion, comentariosDe });
+
   async function traerComentarios() {
     if (!comentada) return;
     const { ruta, total } = comentada, perfil = camino(buscar(".header__userNavUsernameButton"));
     let lista = null;
     try {
-      const datos = (await pedir(direccion(comentada, "&threaded=1&filter_replies=0&limit=200&offset=0"))).collection.filter((c) => c.body);
-      const gustos = await gustados(datos.map((c) => c.id)).catch(() => ({}));
-      lista = datos.map((c) => ({
-        id: String(c.id), nombre: c.user?.username || "", perfil: c.user?.permalink ? "/" + c.user.permalink : "", foto: c.user?.avatar_url || "", texto: c.body, mio: perfil !== "/" && perfil === "/" + c.user?.permalink,
-        segundo: Number.isFinite(c.timestamp) ? Math.floor(c.timestamp / 1000) : -1, fecha: Date.parse(c.created_at) || 0, ...gustos[c.id]
+      const datos = await leerComentarios(comentada), gustos = await gustados(datos.map(({ c }) => c.id)).catch(() => ({}));
+      lista = datos.map(({ c, respuesta, a, texto, fecha }) => ({
+        id: String(c.id), nombre: c.user?.username || "", perfil: c.user?.permalink ? "/" + c.user.permalink : "", foto: c.user?.avatar_url || "", respuesta, a, texto, mio: perfil !== "/" && perfil === "/" + c.user?.permalink,
+        segundo: Number.isFinite(c.timestamp) ? Math.floor(c.timestamp / 1000) : -1, fecha, ...gustos[c.id]
       }));
     } catch { /* la app dice que no se ha podido */ }
     if (ruta === comentada.ruta) avisarApp("comentarios:" + JSON.stringify({ cancion: ruta, total: Math.max(total, lista?.length || 0), lista }));
@@ -132,8 +150,7 @@ if (EN_LA_PRINCIPAL) {
     if (ruta === "/" || ruta === conOnda) return;
     conOnda = ruta;
     try {
-      const parte = await datosDe(ruta), datos = parte("sound");
-      comentada = { ruta, datos, clave: ruta.match(/\/(s-[^/]+)$/)?.[1] || "", id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id };
+      const { datos } = comentada = cualEs(ruta, await datosDe(ruta));
       traerComentarios();
       const { samples } = await (await fetch(datos.waveform_url, { credentials: "omit" })).json();
       const tope = Math.max(...samples, 1), trozo = samples.length / BARRAS;

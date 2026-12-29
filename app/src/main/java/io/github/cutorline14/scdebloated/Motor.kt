@@ -362,7 +362,8 @@ object Motor {
             } else if (que.startsWith("comentarios:")) {
                 comentarios = DeCancion.leer(JSONObject(que.substring(12)))
                 contar()
-            } else if (que.startsWith("cola:")) alLlegarCola?.invoke(EnCola.leer(JSONArray(que.substring(5))))
+            } else if (que.startsWith("pagina:")) Traductor.alAbrirPagina(contexto, JSONObject(que.substring(7)))
+            else if (que.startsWith("cola:")) alLlegarCola?.invoke(EnCola.leer(JSONArray(que.substring(5))))
             else if (que.startsWith("coche:")) Listas.llegar(JSONObject(que.substring(6)))
             else if (que.startsWith("hecho:")) {
                 val (cual, bien) = que.substring(6).split(" ")

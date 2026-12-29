@@ -53,6 +53,12 @@ adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -qE '"ruta":"[^"]*sets' ||
 atras 2; adb shell input keyevent 127; sleep 2; toca 475 1100 3; for n in 1 2 3 4; do pulsa "Translate with AI" | grep -q "[0-9]" && break; adb shell input swipe 270 900 270 600 300; sleep 1; done
 sleep 1; pulsa "Translate with AI"; sleep 2; foto ia; pulsa "Paste your key here"; adb shell input text "AIzaNoVale"; sleep 1; pulsa "SAVE"; pulsa "Save"; sleep 5; foto ia_mal; atras 2
 adb logcat -d | grep -a "Gemini" | tail -3 | cut -c1-300
+# Los comentarios en español con la app en inglés: el reproductor, con respuestas, y la página de la canción
+toca 475 1100 3; adb shell input swipe 270 900 270 600 300; sleep 1; pulsa "Translate into"; sleep 2; foto idiomas
+for n in $(seq 16); do pulsa "Spanish" | grep -q "[0-9]" && break; adb shell input swipe 270 800 270 400 400; sleep 1; done; sleep 2; foto idioma_puesto; atras 2
+abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 14; for n in 1 2 3; do toca 72 300 5; adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -qi '"cancion":"[^"]*alone' && break; done
+toca 150 1005 4; toca 312 1077 50; foto respuestas; adb shell input swipe 270 800 270 500 600; sleep 2; foto respuestas2; adb shell input swipe 270 800 270 400 600; sleep 2; foto respuestas3
+atras 2; atras 2; for n in 1 2 3; do adb shell input swipe 270 900 270 300 400; sleep 2; done; foto pagina_traducida; adb shell input swipe 270 900 270 400 400; sleep 2; foto pagina_traducida2
 echo "TODAS $(adb logcat -d -s SCD:I | grep Estado | grep '"aleatorio":true' | grep -oP '"titulo":"\K[^"]*' | uniq | tr '\n' '|')"
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Aviso cola|Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -60
 exit 0

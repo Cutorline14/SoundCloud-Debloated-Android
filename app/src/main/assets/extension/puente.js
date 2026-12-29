@@ -327,7 +327,7 @@ app.onMessage.addListener(({ orden, ruta, parte }) => {
   else if (
     ["playlists", "idioma", "coche", "comentar",
      "comentario-gusta", "comentario-borrar",
-     "cola-mirar", "cola-poner", "cola-mover", "cola-quitar"].includes(orden)
+     "traducidos", "cola-mirar", "cola-poner", "cola-mover", "cola-quitar"].includes(orden)
   )
     document.dispatchEvent(
       new CustomEvent("sl-app-orden", {

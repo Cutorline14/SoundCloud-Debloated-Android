@@ -10,6 +10,10 @@ import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
 import com.google.mlkit.nl.translate.TranslateLanguage
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.TranslatorOptions
+import org.json.JSONObject
+import java.text.Collator
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
@@ -29,26 +33,53 @@ object Traductor {
     private val hechasConIA = LruCache<String, String>(3000)
     private val fondo = Executors.newSingleThreadExecutor()
     private val pantalla = Handler(Looper.getMainLooper())
-    @Volatile private var vuelta = 0
+    private val vueltas = ConcurrentHashMap<String, Int>() // quién lo pide → cuál es su última petición
 
     private fun guardado(contexto: Context) = contexto.getSharedPreferences("aspecto", Context.MODE_PRIVATE)
     fun encendido(contexto: Context) = guardado(contexto).getBoolean("traducir", false)
-    fun encender(contexto: Context, si: Boolean) { guardado(contexto).edit().putBoolean("traducir", si).apply(); if (!si) vuelta++ }
+    fun encender(contexto: Context, si: Boolean) { guardado(contexto).edit().putBoolean("traducir", si).apply(); repasarPagina(contexto) }
+
+    /* A qué idioma: el que elijas en Opciones o, si no, el de la app */
+    fun elegido(contexto: Context): String = guardado(contexto).getString("traducir_a", "")!!
+    fun idioma(contexto: Context) = elegido(contexto).ifEmpty { Idioma.actual(contexto) }
+    fun elegir(contexto: Context, cual: String) { guardado(contexto).edit().putString("traducir_a", cual).apply(); repasarPagina(contexto) }
+    fun nombre(contexto: Context, idioma: String): String = Locale.forLanguageTag(Idioma.actual(contexto)).let { deAqui -> Locale.forLanguageTag(idioma).getDisplayLanguage(deAqui).replaceFirstChar { it.uppercase(deAqui) } }
+    fun idiomas(contexto: Context): List<Pair<String, String>> = TranslateLanguage.getAllLanguages().map { it to nombre(contexto, it) }.sortedWith(compareBy(Collator.getInstance(Locale.forLanguageTag(Idioma.actual(contexto)))) { it.second })
+
+    /* ---------- La página de la canción que tienes abierta ---------- */
+    private var pagina = JSONObject() // su dirección y los textos de sus comentarios
+
+    fun alAbrirPagina(contexto: Context, datos: JSONObject) { pagina = datos; repasarPagina(contexto) }
+
+    /** Le cuenta a la web lo traducido, según va llegando. Con el traductor apagado, nada: vuelven los originales. */
+    private fun repasarPagina(contexto: Context) {
+        val ruta = pagina.optString("ruta").ifEmpty { vueltas.merge("pagina", 1, Int::plus); return }
+        val textos = pagina.optJSONArray("textos")?.let { lista -> List(lista.length()) { lista.getString(it) } }.orEmpty()
+        val a = idioma(contexto)
+        fun mandar(si: Boolean) {
+            val hechos = JSONObject()
+            if (si) for (texto in textos) hecha(texto, a)?.takeIf { it != texto }?.let { hechos.put(texto, it) }
+            Motor.orden("traducidos", JSONObject().put("ruta", ruta).put("textos", hechos).toString())
+        }
+        if (encendido(contexto)) traducir(contexto, textos, a, "pagina") { mandar(true) }
+        else { vueltas.merge("pagina", 1, Int::plus); mandar(false) }
+    }
 
     fun conIA(texto: String, a: String) = hechasConIA[a + texto] != null
     fun hecha(texto: String, a: String): String? = hechasConIA[a + texto] ?: hechas[a + texto]
 
-    /** [alAvanzar] recibe lo que está pasando, o cero cuando ha terminado. Pedir otra cosa corta lo anterior. */
-    fun traducir(contexto: Context, textos: List<String>, a: String, alAvanzar: (Int) -> Unit) {
-        val esta = ++vuelta
-        fun contar(que: Int) = pantalla.post { if (esta == vuelta) alAvanzar(que) }
+    /** [alAvanzar] recibe lo que está pasando, o cero cuando ha terminado. Si el mismo [quien] pide otra cosa, se corta lo anterior. */
+    fun traducir(contexto: Context, textos: List<String>, a: String, quien: String, alAvanzar: (Int) -> Unit) {
+        val esta = vueltas.merge(quien, 1, Int::plus)
+        fun vale() = esta == vueltas[quien]
+        fun contar(que: Int) = pantalla.post { if (vale()) alAvanzar(que) }
         val clave = Gemini.clave(contexto)
         fondo.execute {
             var aviso = 0
             if (clave.isNotEmpty()) try {
                 contar(R.string.traduciendo_ia)
                 for (tanda in textos.distinct().filter { !conIA(it, a) && it.count(Char::isLetter) > 1 }.chunked(TANDA)) {
-                    if (esta != vuelta) return@execute
+                    if (!vale()) return@execute
                     for ((texto, traducido) in Gemini.traducir(clave, tanda, a)) hechasConIA.put(a + texto, traducido)
                     contar(R.string.traduciendo_ia)
                 }
@@ -64,13 +95,13 @@ object Traductor {
                 val comun = vistos.values.filter { it != null && it != DUDA }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key?.takeIf { it !in CON_OTRAS_LETRAS }
                 val porIdioma = vistos.keys.filter { hecha(it, a) == null }.groupBy { vistos[it].let { idioma -> if (idioma == DUDA) comun else idioma } }.filterKeys { it != null && it != a }
                 for ((idioma, suyos) in porIdioma.entries.sortedByDescending { it.value.size }.take(IDIOMAS_DE_UNA_VEZ)) {
-                    if (esta != vuelta) return@execute
+                    if (!vale()) return@execute
                     contar(R.string.preparando_idioma)
                     Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(idioma!!).setTargetLanguage(a).build()).use { traductor ->
                         Tasks.await(traductor.downloadModelIfNeeded(), 5, TimeUnit.MINUTES)
                         contar(R.string.traduciendo)
                         for ((i, texto) in suyos.withIndex()) {
-                            if (esta != vuelta) return@execute
+                            if (!vale()) return@execute
                             val (a_quien, resto) = partir(texto)
                             hechas.put(a + texto, a_quien + Tasks.await(traductor.translate(resto), 30, TimeUnit.SECONDS))
                             if (i % 10 == 9) contar(R.string.traduciendo)

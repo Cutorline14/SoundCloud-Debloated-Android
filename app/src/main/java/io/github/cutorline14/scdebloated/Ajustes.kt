@@ -90,6 +90,8 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
 
         titulo(R.string.traduccion)
         contenido.addView(tarjeta().apply {
+            addView(interruptor(R.string.traducir_comentarios, R.string.que_traducir, Traductor.encendido(pantalla)) { si -> val y = posicion; Traductor.encender(pantalla, si); rellenar(); rollo.post { rollo.scrollTo(0, y) } })
+            addView(entrada(pantalla.getString(R.string.traducir_a), Traductor.nombre(pantalla, Traductor.idioma(pantalla)), R.string.que_traducir_a) { elegirIdioma() })
             addView(entrada(pantalla.getString(R.string.ia), pantalla.getString(if (Gemini.clave(pantalla).isEmpty()) R.string.sin_clave else R.string.puesta), R.string.que_ia) { pedirClave() })
         })
 
@@ -122,6 +124,22 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
                 setOnClickListener { actualizar() }
             }, LayoutParams(MATCH_PARENT, dp(48)).apply { setMargins(dp(8), dp(4), dp(8), dp(8)) })
         })
+    }
+
+    /** A qué idioma se traducen los comentarios. No cambia el de la app. */
+    private fun elegirIdioma() {
+        val todos = listOf("" to pantalla.getString(R.string.el_de_la_app, Traductor.nombre(pantalla, Idioma.actual(pantalla)))) + Traductor.idiomas(pantalla)
+        AlertDialog.Builder(pantalla, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.traducir_a)
+            .setSingleChoiceItems(todos.map { it.second }.toTypedArray(), todos.indexOfFirst { it.first == Traductor.elegido(pantalla) }) { ventana, cual ->
+                val y = posicion
+                Traductor.elegir(pantalla, todos[cual].first)
+                ventana.dismiss()
+                rellenar()
+                rollo.post { rollo.scrollTo(0, y) }
+            }
+            .setNegativeButton(R.string.cancelar, null)
+            .show()
     }
 
     /** Tu clave de Gemini. Al guardarla se prueba con una frase, para saber ya si vale. */
