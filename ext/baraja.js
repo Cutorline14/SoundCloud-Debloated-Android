@@ -12,7 +12,7 @@ if (!EN_MARCO) (() => {
   } catch { return avisar("no encaja con este script"); }
 
   /* El gestor de la cola de SoundCloud, que está entre sus módulos */
-  let pm = null, Sonido = null;
+  let pm = null, Sonido = null, siguienteSuya = null;
   function buscarGestor() {
     if (pm || !window.webpackJsonp) return !!pm;
     let pedirModulo = null;
@@ -25,6 +25,7 @@ if (!EN_MARCO) (() => {
     }
     if (!pm || !Sonido) return !!(pm = null);
     const { playNext, playPrev } = pm;
+    siguienteSuya = (como) => playNext.call(pm, como);
     // Por aquí pasan el botón, el final de cada canción y las que no se pueden poner
     pm.playNext = function (como = {}) {
       // Con una de YouTube puesta, SoundCloud no pinta nada: a veces avisa dos veces de que se acabó la suya
@@ -50,6 +51,14 @@ if (!EN_MARCO) (() => {
   const manda = () => !!pm && encendido() && !!baraja && (anadida() || baraja.pistas.has(laQueSuena())); // lo mismo, sin repasar la lista
   const dentro = () => !!pm && encendido() && ponerAlDia();
 
+  // En qué playlist está SoundCloud. El script lo apunta al tocar una canción de una lista, pero no si le das al play grande
+  // o la pones desde Inicio
+  function playlistDeSoundCloud() {
+    const modelo = !yt && pm.getCurrentQueueItem()?.originalModel;
+    return modelo?.resource_type === "playlist" ? soloRuta(modelo.get("permalink_url")) : "";
+  }
+  const sinClave = (ruta) => ruta.replace(/\/s-[^/]+$/, "");
+
   let vista = { url: "", desde: 0 }; // la que se ve sonar, y desde cuándo
   function ponerAlDia() {
     const actual = laQueSuena(), enLista = lugarDe(actual) >= 0, ahora = Date.now();
@@ -57,7 +66,8 @@ if (!EN_MARCO) (() => {
     // Al cambiar de canción, o si se vuelve a intentar un vídeo, asoma un momento otra: no cuenta hasta que lleva un poco
     if (baraja && (ahora - vista.desde < 1500 || document.documentElement.hasAttribute("data-sl-reintento"))) return true;
     if (!actual) return false;
-    if (baraja && (anadida() || (baraja.pistas.has(actual) && (baraja.otras ? !enLista : baraja.ruta === lista.ruta)))) {
+    const ruta = playlistDeSoundCloud() || (enLista ? lista.ruta : ""), mismaLista = baraja && (!enLista || lista.ruta === baraja.elegida);
+    if (baraja && (anadida() || (baraja.pistas.has(actual) && mismaLista && (baraja.otras ? !enLista : !ruta || yt || sinClave(ruta) === sinClave(baraja.ruta))))) {
       if (lista.sitio?.isConnected) guardarLista(lista.sitio);
       if (baraja.ruta === lista.ruta && !baraja.otras) meter(lista.pistas);
       // Has elegido una que aún no tocaba: pasa a ser esta, y las que se ha saltado siguen pendientes
@@ -65,12 +75,14 @@ if (!EN_MARCO) (() => {
       if (lugar > baraja.va) { baraja.orden.splice(lugar, 1); baraja.orden.splice(++baraja.va, 0, actual); }
       return true;
     }
-    if (!enLista) return !!(baraja = null);
-    baraja = { ruta: lista.ruta, pistas: new Map(), orden: [], va: 0, otras: false };
-    meter([lista.pistas[lugarDe(actual)]]);
-    meter(lista.pistas);
-    avisar(`nueva, ${baraja.orden.length} de ${baraja.ruta}`);
-    completar(baraja);
+    if (!ruta) return !!(baraja = null);
+    baraja = { ruta, elegida: lista.ruta, pistas: new Map(), orden: [], va: 0, otras: false, completa: null };
+    const sonido = pm.getCurrentSound();
+    meter([enLista ? lista.pistas[lugarDe(actual)] : { titulo: sonido.get("title"), artista: sonido.get("user")?.username || "", url: actual, urlArtista: "", portada: "", duracion: 0, go: false }]);
+    if (ruta === lista.ruta) meter(lista.pistas);
+    avisar(`nueva, ${baraja.orden.length} de ${ruta}`);
+    const esta = baraja;
+    esta.completa = completar(esta).finally(() => { esta.completa = null; });
     return true;
   }
 
@@ -136,6 +148,11 @@ if (!EN_MARCO) (() => {
     }
     const tuya = pm.getQueue().at(pm.getQueueState().currentIndex + 1);
     if (tuya?.explicit && !tuya.deLaBaraja) return ponerElemento(tuya); // la has añadido tú a «A continuación»
+    if (baraja.va + 1 >= baraja.orden.length && baraja.completa) { // aún está llegando la lista entera
+      const esta = baraja;
+      esta.completa.then(() => { if (baraja === esta && !pasar(1)) siguienteSuya({ userInitiated: true }); });
+      return true;
+    }
     if (baraja.va + 1 >= baraja.orden.length) {
       if (!baraja.otras && repite() === "all") {
         const ultima = baraja.orden[baraja.va];
