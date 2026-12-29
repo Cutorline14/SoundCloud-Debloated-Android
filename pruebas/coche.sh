@@ -21,8 +21,10 @@ pulsa "Continue without an account|Seguir sin cuenta|.*without.*account.*"; slee
 adb shell input keyevent 4; sleep 8; foto app_inicio
 adb shell input keyevent 3; sleep 6
 coche; sleep 8; foto coche_inicio
-pulsa "Likes|Me gusta"; sleep 2; foto coche_cargando; suene; sleep 6; estado "desde el coche"; foto coche_suena
-adb shell input keyevent 127; sleep 4; estado "pausa"; adb shell input keyevent 126; sleep 5; estado "sigue"; adb shell input keyevent 87; sleep 12; estado "siguiente"
-echo "=== EN FRIO"; adb shell am force-stop $P; adb logcat -c; sleep 3; coche; sleep 12; foto frio_inicio; pulsa "Likes|Me gusta"; suene; sleep 5; estado "en frio"; foto frio_suena
-adb logcat -d | grep -E 'SCD|AndroidRuntime|FATAL' | grep -vE 'Estado|Carga about' | cut -c1-260 | tail -60
+pulsa "Likes|Me gusta"; sleep 2; foto coche_cargando; suene; sleep 6; estado "desde el coche"; coche; sleep 4; foto coche_suena
+registro(){ adb logcat -d | grep -E ' SCD |AndroidRuntime: |FATAL' | grep -vE 'Estado|Carga about|uiautomator|using default' | cut -c1-240 | tail -40; }
+adb shell input keyevent 127; sleep 4; estado "pausa"; adb shell input keyevent 126; sleep 5; estado "sigue"; adb shell input keyevent 87; sleep 14; estado "siguiente"; foto coche_siguiente
+registro
+echo "=== EN FRIO"; adb shell am force-stop $P; adb logcat -c; sleep 3; coche; sleep 12; foto frio_inicio; pulsa "Likes|Me gusta"; suene; sleep 5; estado "en frio"; coche; sleep 4; foto frio_suena
+registro
 exit 0

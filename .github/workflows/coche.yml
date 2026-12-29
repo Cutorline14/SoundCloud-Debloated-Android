@@ -13,6 +13,9 @@ jobs:
       # Sin cuenta no hay Me gusta: en la prueba ese botón busca una canción, como al pedirla por voz
       - run: |
           sed -i 's|mediaId == LIKES -> Motor.poner(LIKES)|mediaId == LIKES -> onPlayFromSearch("nino bravo", null)|' app/src/main/java/io/github/cutorline14/scdebloated/Servicio.kt
+          # Que la ventana de iniciar sesión de SoundCloud no frene la prueba
+          sed -i 's|^    const app = browser.runtime.connect();|&\n    document.documentElement.setAttribute("data-sl-sin-cuenta", "");|' app/src/main/assets/extension/puente.js
+          grep -c 'setAttribute("data-sl-sin-cuenta", "");$' app/src/main/assets/extension/puente.js
           gradle assembleRelease --console=plain -Papp.abis=x86_64
       - run: |
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup "$ANDROID_HOME/ndk" /opt/hostedtoolcache/CodeQL
