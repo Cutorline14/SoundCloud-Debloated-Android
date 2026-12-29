@@ -16,12 +16,16 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
     return r.join("\n");
   });
   console.log("LANG");
-  for (const u of ["/n/estopa-official/como-camaron?theme=dark", "/n/estopa-official/como-camaron?theme=dark&v2_layout=true&embedded=crossfade&webi_embed_id=aaaaaaaa-1111-2222-3333-444444444444"]) {
-    await p.goto("https://soundcloud.com" + u, { waitUntil: "domcontentloaded" }).catch((e) => console.log("NO", String(e).slice(0, 100))); await esp(9);
-    console.log("RUTA", p.url(), await p.evaluate(() => [document.querySelectorAll("main").length, document.body.className, [...document.querySelectorAll("button")].map((x) => (x.getAttribute("aria-label") || x.textContent).trim().slice(0, 30)).join("|").slice(0, 700)])); await foto("pagina" + u.length);
-    const q = p.locator("button", { hasText: /comment/i });
-    console.log("BOTONES", await q.count(), await q.allTextContents().catch(() => ""));
-    for (let i = await q.count() - 1; i >= 0; i--) { try { await q.nth(i).click({ timeout: 2500 }); await esp(3); const t = await capas(); if (t.length > 60) { console.log("CAPAS\n" + t); await foto("abierto" + u.length); break; } } catch (e) { console.log("no", i); } }
+  await p.goto("https://soundcloud.com/robots.txt"); 
+  await p.evaluate(() => { document.documentElement.innerHTML = '<body style="margin:0;background:#141414"><iframe class="webiIframe" style="border:0;width:411px;height:640px" src="/n/juan-alvarez-131/un-beso-y-una-flor-nino-bravo?theme=dark&v2_layout=true&embedded=crossfade&webi_embed_id=aaaaaaaa-1111-2222-3333-444444444444"></iframe>'; });
+  await esp(10); const m = p.frames().find((f) => f.url().includes("/n/"));
+  const clicables = () => m.evaluate(() => [...document.querySelectorAll("button, a, input, textarea, [role=button]")].filter((e) => e.getClientRects().length && /comment/i.test((e.getAttribute("aria-label") || "") + e.textContent + (e.placeholder || ""))).map((e, i) => { e.dataset.prueba = i; return e.tagName + ":" + (e.getAttribute("aria-label") || e.placeholder || e.textContent).slice(0, 50); }));
+  console.log("CLICABLES", JSON.stringify(await clicables())); await foto("pagina");
+  const n = (await clicables()).length;
+  for (let i = 0; i < n; i++) {
+    try { await m.locator(`[data-prueba="${i}"]`).first().click({ timeout: 2500 }); } catch (e) { console.log("no", i, String(e).slice(0, 80)); continue; }
+    await esp(3); const t = await capas(); await foto("tras" + i); console.log("CAPAS " + i + "\n" + t.slice(0, 9000));
+    if (t.split("\n").length > 12) break; await p.keyboard.press("Escape"); await esp(1); await clicables();
   }
   await b.close();
 })();
