@@ -24,6 +24,8 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   await p.evaluate(() => { let b = document.querySelector(".playControls"); if (!b) { b = document.createElement("div"); b.className = "playControls"; document.body.append(b); }
     b.insertAdjacentHTML("beforeend", '<div class="playControls__soundBadge"><a class="playbackSoundBadge__titleLink" href="/juan-alvarez-131/un-beso-y-una-flor-nino-bravo">x</a></div>'); }); await esp(6);
   console.log("MARCA barra", await p.evaluate(() => document.querySelector(".playControls .playbackSoundBadge__titleLink")?.getAttribute("href") + " " + document.querySelectorAll(".sound").length + " " + window.avisos.map((a) => a.slice(0, 40)).join("|")));
+  console.log("MARCA mira", JSON.stringify(await p.evaluate(async () => { const r = await fetch("/juan-alvarez-131/un-beso-y-una-flor-nino-bravo"), h = await r.text(); let m; try { m = JSON.parse(h.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]).map((d) => d.hydratable); } catch (e) { m = String(e); }
+    return [r.status, h.length, m, h.slice(0, 200), document.querySelectorAll(".playControls").length, document.querySelectorAll(".playControls__soundBadge").length, document.documentElement.className, window.avisos.length]; })));
   await foto("pag"); await ver("lista");
   // Las escrituras no salen: se interceptan y solo se mira qué se habría mandado, con una sesión inventada
   await c.addCookies([{ name: "oauth_token", value: "INVENTADA", domain: ".soundcloud.com", path: "/", secure: true }]);
