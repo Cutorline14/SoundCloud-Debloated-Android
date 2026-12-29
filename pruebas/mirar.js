@@ -13,9 +13,9 @@ const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.
     await f.addScriptTag({ content: codigo }).catch((e) => console.log("ERROR", String(e).slice(0, 300)));
     await f.evaluate(() => document.dispatchEvent(new Event("DOMContentLoaded"))); await p.waitForTimeout(4000);
     console.log("MIRA", cual, f.url(), await f.evaluate(() => {
-      const v = [], play = document.querySelector("[data-sl-play-app]"); let caja = play || document.querySelector("main button"); if (!caja) return document.body.innerText.slice(0, 300);
+      const v = [], seVe = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden"; let caja = [...document.querySelectorAll("main button")].find(seVe); if (!caja) return document.body.innerText.slice(0, 300);
       const marca = (el) => { const c = getComputedStyle(el), r = el.getBoundingClientRect(); return `${el.tagName}.${String(el.className?.baseVal ?? el.className).replace(/Mui(Button|Stack)[\w-]*/g, "").replace(/\s+/g, " ").slice(0, 60)} [${[...el.attributes].filter((a) => !/class|style|^d$/.test(a.name)).map((a) => a.name + "=" + a.value.slice(0, 40)).join(",")}] x=${r.left | 0}-${r.right | 0} y=${r.top | 0}-${r.bottom | 0} ${c.display}/${c.flexWrap}/${c.flexDirection} gap=${c.gap} pad=${c.padding} mar=${c.margin} op=${c.opacity} fondo=${c.backgroundColor} col=${c.color} just=${c.justifyContent} min=${c.minWidth}`; };
-      const arriba = []; for (let e = caja; e && e.tagName !== "MAIN"; e = e.parentElement) arriba.push(marca(e));
+      const arriba = []; for (let e = caja; arriba.length < 14 && e && e.tagName !== "MAIN"; e = e.parentElement) arriba.push(marca(e));
       let fila = caja; while (fila.parentElement && fila.querySelectorAll("button").length < 4) fila = fila.parentElement;
       const ver = (el, n) => { if (v.length < 40) { v.push(" ".repeat(n) + marca(el)); if (el.tagName !== "svg") for (const h of el.children) ver(h, n + 1); } }; ver(fila, 0);
       return "\nARRIBA\n" + arriba.join("\n") + "\nFILA\n" + v.join("\n");
