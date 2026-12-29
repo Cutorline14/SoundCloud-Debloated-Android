@@ -50,7 +50,7 @@ donde antes; toca 312 1077 6; foto comentarios_lista; toca 42 471 10; foto perfi
 toca 150 1005 4; foto con_playlist; toca 120 172 9; donde playlist
 adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -qE '"ruta":"[^"]*sets' || { toca 150 1005 4; toca 120 203 9; donde playlist2; }; foto en_playlist
 # La IA con una clave que no vale: tiene que decirlo y traducir como antes
-atras 2; atras 2; toca 475 1100 3; for n in 1 2 3 4; do pulsa "Translate with AI" | grep -q "[0-9]" && break; adb shell input swipe 270 900 270 600 300; sleep 1; done
+atras 2; adb shell input keyevent 127; sleep 2; toca 475 1100 3; for n in 1 2 3 4; do pulsa "Translate with AI" | grep -q "[0-9]" && break; adb shell input swipe 270 900 270 600 300; sleep 1; done
 sleep 1; pulsa "Translate with AI"; sleep 2; foto ia; pulsa "Paste your key here"; adb shell input text "AIzaNoVale"; sleep 1; pulsa "SAVE"; pulsa "Save"; sleep 5; foto ia_mal; atras 2
 adb logcat -d | grep -a "Gemini" | tail -3 | cut -c1-300
 echo "TODAS $(adb logcat -d -s SCD:I | grep Estado | grep '"aleatorio":true' | grep -oP '"titulo":"\K[^"]*' | uniq | tr '\n' '|')"
