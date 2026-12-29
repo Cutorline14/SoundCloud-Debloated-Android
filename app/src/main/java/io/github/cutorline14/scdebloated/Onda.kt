@@ -10,7 +10,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.SystemClock
 import android.view.MotionEvent
-import android.view.VelocityTracker
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import kotlin.math.abs
@@ -34,7 +33,7 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
     private var desde = 0L // …a esta hora
     private var dedo = 0f
     private var arrastrando = false
-    private val velocidad = VelocityTracker.obtain()
+    private val huellas = ArrayDeque<Pair<Long, Float>>() // por dónde ha pasado el dedo en la última décima de segundo
     private var inercia: Animator? = null
     private var pedido = 0L // recién soltada, la web tarda un momento en llegar
 
@@ -87,19 +86,21 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
     @SuppressLint("ClickableViewAccessibility") // los auriculares y la notificación también adelantan
     override fun onTouchEvent(toque: MotionEvent): Boolean {
         if (duracion <= 0) return false
-        velocidad.addMovement(toque)
+        for (i in 0 until toque.historySize) huellas.addLast(toque.getHistoricalEventTime(i) to toque.getHistoricalX(i))
+        huellas.addLast(toque.eventTime to toque.x)
+        while (huellas.first().first < toque.eventTime - 100) huellas.removeFirst()
         when (toque.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 inercia?.cancel()
-                velocidad.clear()
-                velocidad.addMovement(toque)
+                huellas.clear()
+                huellas.addLast(toque.eventTime to toque.x)
                 fijar(segundo())
                 arrastrando = true
                 dedo = toque.x
                 alArrastrar(true)
             }
             MotionEvent.ACTION_MOVE -> { base = tras(toque.x - dedo); dedo = toque.x }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { base = tras(toque.x - dedo); velocidad.computeCurrentVelocity(1000); frenar(velocidad.xVelocity) }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { base = tras(toque.x - dedo); frenar(rapidez()) }
         }
         invalidate()
         return true
@@ -107,6 +108,13 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
 
     /** En qué segundo se queda si la onda se mueve [pixeles]. */
     private fun tras(pixeles: Float) = (base - pixeles / (BARRAS * paso) * duracion).coerceIn(0f, duracion - 1f)
+
+    /** Lo rápido que iba el dedo al soltar, en píxeles por segundo. Si se había parado, cero. */
+    private fun rapidez(): Float {
+        val (t0, x0) = huellas.first()
+        val (t1, x1) = huellas.last()
+        return if (t1 - t0 >= 8) (x1 - x0) * 1000 / (t1 - t0) else 0f
+    }
 
     /** Al soltar no para en seco: sigue a la velocidad que llevaba el dedo y frena enseguida. */
     private fun frenar(rapidez: Float) {
