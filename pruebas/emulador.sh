@@ -48,7 +48,7 @@ toca 150 1005 4; toca 475 1077 6; foto cola; encola abierta
 adb shell input swipe 504 268 504 450 1500; sleep 3; foto cola_movida; encola movida
 adb shell input swipe 330 268 20 268 300; sleep 3; foto cola_quitada; encola quitada
 toca 200 454 8; foto cola_puesta; encola puesta; adb shell input keyevent 87; sleep 6; encola siguiente
-atras 2; foto sin_cola; atras 2
+atras 2; foto sin_cola; atras 2; foto lista_sonando; adb shell input keyevent 127; sleep 3; foto lista_pausa; adb shell input keyevent 126; sleep 2
 toca 150 1005 4; toca 63 1077 5; foto barajada; echo "ALEATORIO $(cual)"
 for n in $(seq 5); do adb shell input keyevent 87; sleep 4; echo "PASO $n $(cual)"; done
 adb logcat -d | grep -a "Aviso baraja" | tail -4 | cut -c1-200

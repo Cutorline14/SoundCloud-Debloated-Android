@@ -89,6 +89,9 @@
     const enGrande = (fondo) => fondo?.match(/url\("?([^")]+)/)?.[1].replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1") || "";
     let lados = { clave: "", portadaAnterior: "", portadaSiguiente: "" };
     function vecinas(cancion, aleatorio) {
+      // En una playlist, baraja.js dice cuáles son de verdad
+      const { de, antes, despues } = JSON.parse(document.documentElement.dataset.slLados || "{}");
+      if (de && de === sinClave(cancion)) return { portadaAnterior: enGrande(antes), portadaSiguiente: enGrande(despues) };
       const guardada = localStorage.getItem("sl-lista") || "", clave = cancion + aleatorio + guardada.length;
       if (clave === lados.clave && (lados.portadaSiguiente || Date.now() - lados.cuando < 5000)) return lados;
       let pistas = [];

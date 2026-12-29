@@ -3,7 +3,9 @@
 // y ponía recomendaciones. Con el aleatorio encendido, el orden lo lleva la app: la lista entera, normales y Go+ juntas, sin
 // repetir ninguna. Al acabarse, con «repetir la lista» se vuelve a barajar; si no, sigue con canciones parecidas.
 //
-// Lo mismo cuando mueves o quitas algo en «A continuación»: desde ese momento el orden también lo lleva la app.
+// Sin aleatorio pasa algo parecido: el script solo pone las Go+ que la página de la playlist había llegado a cargar, y las demás
+// se las saltaba. Por eso en una playlist o en tus Me gusta el orden también lo lleva la app, con la lista entera, y es el
+// mismo que se ve y se cambia en «A continuación».
 //
 // fondo.js mete este archivo al final del script, dentro de él, porque usa y sustituye algunas de sus funciones. Si una
 // versión nueva del script las cambia de nombre, esto no se pone en marcha y queda el aleatorio de siempre.
@@ -36,10 +38,18 @@ if (!EN_MARCO) (() => {
     pm.playNext = function (como = {}) {
       // Con una de YouTube puesta, SoundCloud no pinta nada: a veces avisa dos veces de que se acabó la suya
       if (yt && Date.now() - dada > 700 && manda()) return;
-      if (!dentro() || (repite() === "one" && !como.userInitiated) || !pasar(1)) playNext.call(pm, como);
+      const laSuya = () => playNext.call(pm, como), desde = laQueSuena();
+      if (repite() === "one" && !como.userInitiated) return void laSuya();
+      if (yaDentro()) return void (pasar(1) || laSuya());
+      // Si aún está llegando la playlist se espera un momento: puede tocar una Go+, y SoundCloud se la saltaría
+      const falta = porLlegar();
+      if (!falta) return void laSuya();
+      if (esperandola) return;
+      esperandola = true;
+      falta.then(() => { esperandola = false; if (laQueSuena() === desde && !(yaDentro() && pasar(1))) laSuya(); });
     };
     pm.playPrev = function (como = {}) {
-      if (!dentro() || pm.getCurrentSound()?.currentTime() > 5000 || !pasar(-1)) playPrev.call(pm, como);
+      if (!yaDentro() || pm.getCurrentSound()?.currentTime() > 5000 || !pasar(-1)) playPrev.call(pm, como);
     };
     return true;
   }
@@ -48,7 +58,7 @@ if (!EN_MARCO) (() => {
   const rutaDeSonido = (sonido) => soloRuta(sonido?.get("permalink_url"));
 
   /* La baraja: { ruta, pistas: url → pista, orden: [url], va: por dónde, otras: si ya son recomendaciones,
-     fija: el orden es el tuyo de «A continuación», no uno al azar } */
+     fija: en orden, el de la playlist o el tuyo de «A continuación», no uno al azar } */
   let baraja = null;
   const datos = new Map(); // url → lo que dice SoundCloud de ella. Aparte, porque el script guarda sus pistas en la memoria del navegador
   const mezclar = (cosas) => { for (let i = cosas.length; i > 1;) { const j = alAzar(i--); [cosas[i], cosas[j]] = [cosas[j], cosas[i]]; } return cosas; };
@@ -73,10 +83,10 @@ if (!EN_MARCO) (() => {
     const actual = laQueSuena(), enLista = lugarDe(actual) >= 0, ahora = Date.now();
     if (actual !== vista.url) vista = { url: actual, desde: ahora };
     // Al cambiar de canción, o si se vuelve a intentar un vídeo, asoma un momento otra: no cuenta hasta que lleva un poco
-    if (baraja && (ahora - vista.desde < 1500 || document.documentElement.hasAttribute("data-sl-reintento"))) return true;
+    if (baraja && ((ahora - vista.desde < 1500 && (!baraja.fija || ahora - ultimoPaso < 3000)) || document.documentElement.hasAttribute("data-sl-reintento"))) return true;
     if (!actual) return false;
-    // Con tu orden puesto, si eliges otra canción por ahí, se vuelve al orden de siempre
-    if (baraja?.fija) return actual === baraja.orden[baraja.va] || deFuera() || ahora - ultimoPaso < 6000 || !!(baraja = null);
+    // Si eliges otra canción por ahí, el orden se hace de nuevo desde ella. Al pasar de una a otra, la de antes tarda en irse
+    if (baraja?.fija) return actual === baraja.orden[baraja.va] || deFuera() || (actual === dejada && ahora - ultimoPaso < 6000) || !!(baraja = null);
     const ruta = playlistDeSoundCloud() || (enLista ? lista.ruta : ""), mismaLista = baraja && (!enLista || lista.ruta === baraja.elegida);
     if (baraja && (anadida() || (baraja.pistas.has(actual) && mismaLista && (baraja.otras ? !enLista : !ruta || yt || sinClave(ruta) === sinClave(baraja.ruta))))) {
       if (lista.sitio?.isConnected) guardarLista(lista.sitio);
@@ -120,10 +130,32 @@ if (!EN_MARCO) (() => {
   });
   const conNombre = (ruta) => /\/sets\/|^\/you\/likes$/.test(ruta); // las que se le pueden pedir enteras a SoundCloud
   const enteras = new Map(); // playlist → todas sus canciones, en su orden
+  const pedidas = new Map(); // playlist → { cuando, llegando: la petición, hasta que termina }
   async function traerEntera(ruta) {
     const todas = deSoundCloud(await COMUN.listaDelCoche(ruta, LARGA));
     enteras.set(sinClave(ruta), todas);
     return todas;
+  }
+  // La vuelve a pedir si han pasado unos minutos, por si has añadido algo; si falla, enseguida
+  function tenerEntera(ruta) {
+    const cual = sinClave(ruta), antes = pedidas.get(cual);
+    if (antes && (antes.llegando || Date.now() - antes.cuando < (enteras.has(cual) ? 300000 : 15000))) return;
+    const esta = { cuando: Date.now() };
+    pedidas.set(cual, esta);
+    esta.llegando = traerEntera(ruta).catch(() => {}).then(() => { esta.llegando = null; });
+  }
+  // Sin aleatorio: se coge la playlist en su orden, desde la que suena
+  function asumir() {
+    const ruta = deQueLista();
+    if (!ruta) return;
+    tenerEntera(ruta);
+    if (enteras.get(sinClave(ruta))?.some((p) => p.url === laQueSuena())) quedarmela(ruta);
+  }
+  const yaDentro = () => { if (dentro()) return true; if (pm && !encendido() && !baraja) asumir(); return !!baraja; };
+  let esperandola = false;
+  function porLlegar() {
+    const llegando = !encendido() && pedidas.get(sinClave(deQueLista()))?.llegando;
+    return llegando && Promise.race([llegando, new Promise((sigue) => setTimeout(sigue, 5000))]);
   }
   async function completar(esta) {
     if (!conNombre(esta.ruta)) return;
@@ -154,16 +186,19 @@ if (!EN_MARCO) (() => {
   }
 
   /* Pasar de canción. Devuelve si se encarga la baraja */
-  let seguidas = 0, ultimoPaso = 0, dada = 0; // dada: cuándo se le pidió a SoundCloud que pusiera una
+  let seguidas = 0, ultimoPaso = 0, dejada = "", dada = 0; // dejada: la que sonaba al pasar; dada: cuándo se le pidió a SoundCloud que pusiera una
   function pasar(sentido) {
     // Si ninguna se deja poner, no se da vueltas sin parar
     seguidas = Date.now() - ultimoPaso < 400 ? seguidas + 1 : 0;
     ultimoPaso = Date.now();
+    dejada = laQueSuena();
     if (seguidas > 25) return false;
     if (sentido < 0) {
       if (deFuera()) return poner(baraja.orden[baraja.va]);
       return baraja.va > 0 ? poner(baraja.orden[--baraja.va]) : (yt ? irA(yt.inicio) : pm.getCurrentSound()?.seek(0), true);
     }
+    const go = cola.findIndex((p) => !p.tras); // una Go+ que has añadido tú
+    if (go >= 0) { pm.pauseCurrent(); return ponerYoutube(cola.splice(go, 1)[0], -1, "", { deCola: true }) !== false; }
     const tuya = pm.getQueue().at(pm.getQueueState().currentIndex + 1);
     if (tuya?.explicit && !tuya.deLaBaraja) return ponerElemento(tuya); // la has añadido tú a «A continuación»
     if (baraja.va + 1 >= baraja.orden.length && baraja.completa) { // aún está llegando la lista entera
@@ -221,8 +256,8 @@ if (!EN_MARCO) (() => {
   const suyas = { deLista, normalTras, seguir, volverAtras };
   deLista = (base) => manda() ? [] : suyas.deLista(base);
   normalTras = (lugar) => manda() ? "" : suyas.normalTras(lugar);
-  seguir = () => { if (cola.some((p) => !p.tras) || !dentro() || !pasar(1)) suyas.seguir(); };
-  volverAtras = () => { if (yt.deCola || !dentro() || !pasar(-1)) suyas.volverAtras(); };
+  seguir = () => { if (cola.some((p) => !p.tras) || !yaDentro() || !pasar(1)) suyas.seguir(); };
+  volverAtras = () => { if (yt.deCola || !yaDentro() || !pasar(-1)) suyas.volverAtras(); };
 
   /* De qué playlist sale lo que suena, para el botón que lleva a ella. puente.js lo lee de la página */
   const nombres = new Map(); // playlist → su nombre
@@ -245,6 +280,12 @@ if (!EN_MARCO) (() => {
   }
 
   /* «A continuación», como en la app de SoundCloud: la enseña la app, y aquí se sabe qué toca y se cambia */
+  // Las portadas de los lados, para verlas al deslizar. Las lee puente.js
+  function apuntarLados() {
+    const portada = (lugar) => baraja.pistas.get(baraja.orden[lugar])?.portada || "";
+    const texto = manda() && !deFuera() ? JSON.stringify({ de: laQueSuena(), antes: portada(baraja.va - 1), despues: portada(baraja.va + 1) }) : "";
+    if (RAIZ.dataset.slLados !== texto) RAIZ.dataset.slLados = texto;
+  }
   const deSonido = (sonido) => dePista(Object.fromEntries(["title", "publisher_metadata", "user", "permalink_url", "artwork_url", "full_duration", "duration", "policy"].map((dato) => [dato, sonido.get(dato)])));
   // Las de antes, para poder volver, y las que quedan: primero lo que has añadido tú y después la lista
   function queToca(ruta = deQueLista()) {
@@ -254,7 +295,6 @@ if (!EN_MARCO) (() => {
     let antes, resto;
     if (manda()) [antes, resto] = [baraja.orden.slice(0, baraja.va), baraja.orden.slice(baraja.va + 1)].map((urls) => urls.map((url) => baraja.pistas.get(url)));
     else {
-      if (ruta && mirando && !pedidas.has(ruta)) { pedidas.add(ruta); traerEntera(ruta).catch(() => {}); }
       const todas = (!encendido() && ruta && enteras.get(sinClave(ruta))) || [], sitio = (url) => todas.findIndex((p) => p.url === url);
       const lugar = sitio(actual) >= 0 ? sitio(actual) : sitio(ancla);
       const conLasGo = (x) => { const pista = deSonido(x.sound); return [pista, ...cola.filter((p) => p.tras === pista.url), ...deLista(pista.url)]; };
@@ -282,12 +322,13 @@ if (!EN_MARCO) (() => {
   }
   const quitarDelOrden = (url) => { const lugar = baraja.orden.indexOf(url, baraja.va + 1); if (lugar > 0) baraja.orden.splice(lugar, 1); return lugar > 0; };
   const enLaCola = {
-    mirar(si) { mirando = si === "si"; contada = ""; pedidas.clear(); },
+    mirar(si) { mirando = si === "si"; contada = ""; },
     poner(url) { // las que se salta se dan por pasadas
       const lugar = baraja.orden.indexOf(url, baraja.va + 1);
       if (lugar < 0) return;
       baraja.va = lugar;
       ultimoPaso = Date.now();
+      dejada = laQueSuena();
       poner(url);
     },
     quitar: quitarDelOrden,
@@ -297,7 +338,6 @@ if (!EN_MARCO) (() => {
     }
   };
   let mirando = false, contada = "";
-  const pedidas = new Set(); // las playlists que ya se han pedido enteras desde que miras la cola
   function contarCola() {
     if (!mirando) return;
     const texto = JSON.stringify(queToca().quedan.map(({ url, titulo, artista, portada }) => ({ url, titulo, artista, foto: (portada?.match(/url\("?([^")]+)/)?.[1] || "").replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t120x120.$1") })));
@@ -341,6 +381,8 @@ if (!EN_MARCO) (() => {
       baraja = null;
       if (!fija && !otras && enteras.get(sinClave(ruta))?.some((p) => p.url === laQueSuena())) quedarmela(ruta);
     }
+    if (!encendido() && !baraja) asumir();
+    apuntarLados();
     if (!llevaElOrden()) return;
     if (!dentro()) return;
     // SoundCloud apaga su botón de siguiente cuando se le acaba la cola, y aún quedan canciones

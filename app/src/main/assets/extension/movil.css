@@ -96,7 +96,14 @@
 :root .trackItem .trackItem__play { inset: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; }
 :root .trackItem .trackItem__play .sc-button-play { position: absolute; inset: 0; margin: auto !important; }
 :root .trackItem :is(.trackItem__trackTitle, .trackItem__username) { max-width: 100%; margin: 0 !important; overflow: hidden; text-overflow: ellipsis; }
-:root:root .trackItem:not([data-sl-suena]) .trackItem__play { display: none !important; }
+:root:root .trackItem:not([data-sl-suena], [data-sl-esta]) .trackItem__play { display: none !important; }
+
+/* La que suena se ve de lejos: la fila entera con el color de la app, el título también, y debajo si suena o está en pausa */
+:root:root :is(.trackItem, .sound, .soundBadge, .compactTrackList__item)[data-sl-esta] { --sl-luz: color-mix(in srgb, var(--special-color) 20%, transparent); background: var(--sl-luz) !important; box-shadow: 0 0 0 6px var(--sl-luz) !important; border-radius: 8px !important; }
+:root:root [data-sl-esta] :is(.trackItem__trackTitle, .playableTile__mainHeading, .soundTitle__title, .soundTitle__title span) { color: var(--special-color) !important; }
+:root:root .trackItem[data-sl-esta] .trackItem__play { display: block !important; opacity: 1 !important; visibility: visible !important; }
+:root:root [data-sl-esta] [data-sl-dice] { color: var(--primary-color) !important; }
+:root:root .trackItem[data-sl-esta] [data-sl-dice]::before { content: attr(data-sl-dice) "  ·  "; color: var(--special-color); }
 :root:root .trackItem .trackItem__tierIndicator:not(.sc-hidden) { display: inline-block !important; }
 :root .trackItem.hover { margin: 0 !important; padding: 0 !important; background: none !important; }
 
