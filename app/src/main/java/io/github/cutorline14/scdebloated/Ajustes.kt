@@ -19,7 +19,7 @@ import android.widget.Toast
 
 /** Los ajustes de la app: el color, el script, uBlock Origin y las versiones. */
 @SuppressLint("ViewConstructor")
-class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, private val alPintar: () -> Unit, private val alPedirCarpeta: () -> Unit, private val alSalir: () -> Unit) : LinearLayout(pantalla) {
+class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, private val alPintar: () -> Unit, private val alPedirCarpeta: () -> Unit) : LinearLayout(pantalla) {
     private val contenido = LinearLayout(pantalla).apply { orientation = VERTICAL; setPadding(dp(16), 0, dp(16), dp(24)) }
 
     private val rollo = ScrollView(pantalla).apply { addView(contenido); isVerticalScrollBarEnabled = false }
@@ -39,7 +39,7 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
                 contentDescription = pantalla.getString(R.string.cerrar)
                 setBackgroundColor(0)
                 setColorFilter(Paleta.texto)
-                setOnClickListener { alSalir() }
+                setOnClickListener { cerrar() }
             }, LayoutParams(dp(48), dp(48)))
             addView(texto(pantalla.getString(R.string.opciones), 24f, Paleta.texto, true).apply { setPadding(dp(8), 0, 0, 0) })
         })
@@ -76,12 +76,6 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
                 if (si && Local.carpeta.isEmpty()) alPedirCarpeta()
             })
             if (Local.encendida) addView(entrada(pantalla.getString(R.string.carpeta), Local.carpeta, R.string.que_carpeta) { alPedirCarpeta() })
-        })
-
-        titulo(R.string.youtube_fuera)
-        contenido.addView(tarjeta().apply {
-            addView(texto(pantalla.getString(R.string.que_youtube_fuera), 13f, Paleta.suave).apply { setPadding(dp(8), dp(4), dp(8), dp(10)) })
-            addView(dosOpciones(R.string.esperar, R.string.seguir_soundcloud, !Paleta.seguirSinYoutube) { Paleta.seguirSinYoutube = !it; rellenar() })
         })
 
         titulo(R.string.idioma)

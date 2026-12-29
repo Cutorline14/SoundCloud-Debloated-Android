@@ -40,12 +40,14 @@ private const val PORTADA = "portada"
 private const val LOCAL = "local"
 private const val SEGUIR = "seguir"
 private const val GUSTA = "gusta"
-private const val ESPERA_MAXIMA = 20_000L
+private const val ESPERA_MAXIMA = 40_000L
 // Así se le dice a Android Auto cómo enseñar cada apartado
 private const val ESTILO = "android.media.browse.CONTENT_STYLE_PLAYABLE_HINT"
+private const val ESTILO_CARPETAS = "android.media.browse.CONTENT_STYLE_BROWSABLE_HINT"
 private const val EN_LISTA = 1
 private const val EN_CUADRICULA = 2
-private const val LIKES = "/you/likes"
+private const val CANCION = "cancion:"
+private val FRESCA = Regex("^fresca\\d+:")
 
 /**
  * Mantiene la música con la app fuera de la pantalla y enseña lo que suena en la notificación,
@@ -232,7 +234,7 @@ class Servicio : MediaBrowserService() {
         override fun onPlayFromMediaId(mediaId: String, extras: Bundle?) = pedir {
             val delMovil = Local.pistas.indexOfFirst { it.archivo == mediaId }
             when {
-                mediaId == LIKES -> Motor.poner(LIKES)
+                mediaId.startsWith(CANCION) -> Motor.poner(mediaId.removePrefix(CANCION))
                 delMovil >= 0 -> Local.poner(Local.pistas, delMovil)
                 else -> Motor.reproducir()
             }
@@ -270,28 +272,51 @@ class Servicio : MediaBrowserService() {
     // Tras reiniciar el móvil, Android pregunta por lo último que sonaba para ofrecerlo: se le da solo eso.
     override fun onGetRoot(clientPackageName: String, clientUid: Int, rootHints: Bundle?) =
         BrowserRoot(if (rootHints?.getBoolean(BrowserRoot.EXTRA_RECENT) == true) RECIENTE else RAIZ,
-            Bundle().apply { putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true); putInt(ESTILO, EN_CUADRICULA) })
+            Bundle().apply { putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true); putInt(ESTILO, EN_CUADRICULA); putInt(ESTILO_CARPETAS, EN_CUADRICULA) })
 
-    override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaItem>>) = result.sendResult(when (parentId) {
-        RAIZ -> mutableListOf(apartado(PORTADA, R.string.inicio, R.drawable.i_inicio, EN_CUADRICULA)).apply {
-            if (Local.encendida) add(apartado(LOCAL, R.string.local, R.drawable.i_local, EN_LISTA))
+    override fun onLoadChildren(parentId: String, result: Result<MutableList<MediaItem>>) {
+        when (parentId) {
+            RAIZ -> result.sendResult(mutableListOf(carpeta(PORTADA, getString(R.string.inicio), icono(R.drawable.i_inicio), estilo = EN_CUADRICULA)).apply {
+                if (Local.encendida) add(carpeta(LOCAL, getString(R.string.local), icono(R.drawable.i_local)))
+            })
+            PORTADA -> result.sendResult(mutableListOf(
+                continuar(),
+                carpeta(Listas.LIKES, getString(R.string.likes), Fichas.direccion(this, "likes")),
+                carpeta(Listas.PLAYLISTS, getString(R.string.playlists), Fichas.direccion(this, "playlists"))
+            ))
+            RECIENTE -> result.sendResult(mutableListOf(continuar()))
+            LOCAL -> result.sendResult(Local.pistas.map { cancion(it.archivo, it.titulo, it.artista, null) }.toMutableList())
+            else -> { // una lista de tu cuenta: llega cuando SoundCloud contesta
+                result.detach()
+                val cual = parentId.replace(FRESCA, "")
+                Listas.pedir(cual, fresca = cual != parentId) { fichas -> result.sendResult(filas(cual, fichas)) }
+            }
         }
-        PORTADA -> mutableListOf(boton(SEGUIR, R.string.seguir, "seguir"), boton(LIKES, R.string.likes, "likes"))
-        LOCAL -> Local.pistas.map {
-            MediaItem(MediaDescription.Builder().setMediaId(it.archivo).setTitle(it.titulo).setSubtitle(it.artista).build(), MediaItem.FLAG_PLAYABLE)
-        }.toMutableList()
-        RECIENTE -> mutableListOf(boton(SEGUIR, R.string.seguir, "seguir"))
-        else -> mutableListOf()
-    })
+    }
 
-    private fun apartado(id: String, nombre: Int, icono: Int, estilo: Int) = MediaItem(
-        MediaDescription.Builder().setMediaId(id).setTitle(getString(nombre))
-            .setIconUri(Uri.parse("android.resource://$packageName/$icono"))
-            .setExtras(Bundle().apply { putInt(ESTILO, estilo) }).build(), MediaItem.FLAG_BROWSABLE)
+    /** Arriba, el botón de actualizar; debajo, las playlists o las canciones. La flecha de volver la pone el coche. */
+    private fun filas(cual: String, fichas: List<Listas.Ficha>?) = mutableListOf(
+        // Es una carpeta con la misma lista recién pedida: el coche no deja poner otra clase de botón aquí
+        carpeta("fresca${++vecesFresca}:$cual", getString(R.string.refrescar), Fichas.direccion(this, "refrescar"),
+            when { fichas == null -> getString(R.string.sin_cargar); fichas.isEmpty() -> getString(R.string.vacia); else -> "" })
+    ).apply {
+        for (ficha in fichas.orEmpty()) {
+            val foto = Fichas.foto(this@Servicio, ficha.foto)
+            add(if (cual == Listas.PLAYLISTS) carpeta(ficha.ruta, ficha.titulo, foto, ficha.detalle) else cancion("$CANCION$cual ${ficha.ruta}", ficha.titulo, ficha.detalle, foto))
+        }
+    }
+    private var vecesFresca = 0
 
-    /** Un botón grande, con los colores elegidos en la app. */
-    private fun boton(id: String, nombre: Int, dibujo: String) = MediaItem(
-        MediaDescription.Builder().setMediaId(id).setTitle(getString(nombre)).setIconUri(Fichas.direccion(this, dibujo)).build(), MediaItem.FLAG_PLAYABLE)
+    private fun icono(cual: Int) = Uri.parse("android.resource://$packageName/$cual")
+
+    private fun carpeta(id: String, nombre: String, dibujo: Uri?, detalle: String = "", estilo: Int = EN_LISTA) = MediaItem(
+        MediaDescription.Builder().setMediaId(id).setTitle(nombre).setSubtitle(detalle).setIconUri(dibujo)
+            .setExtras(Bundle().apply { putInt(ESTILO, estilo); putInt(ESTILO_CARPETAS, estilo) }).build(), MediaItem.FLAG_BROWSABLE)
+
+    private fun cancion(id: String, titulo: String, artista: String, foto: Uri?) = MediaItem(
+        MediaDescription.Builder().setMediaId(id).setTitle(titulo).setSubtitle(artista).setIconUri(foto).build(), MediaItem.FLAG_PLAYABLE)
+
+    private fun continuar() = cancion(SEGUIR, getString(R.string.continuar), "", Fichas.direccion(this, "seguir"))
 
     companion object {
         private var vivo: Servicio? = null

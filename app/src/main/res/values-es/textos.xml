@@ -19,7 +19,6 @@
     <string name="pagina">Página de la canción</string>
     <string name="bajar">Minimizar</string>
     <string name="canal">Lo que suena</string>
-    <string name="seguir">Seguir escuchando</string>
     <string name="color">Color</string>
     <string name="color_normal">SoundCloud</string>
     <string name="color_mono">Mono</string>
@@ -47,6 +46,7 @@
     <string name="entrar_titulo">Tu música, sin ruido</string>
     <string name="entrar_detalle">Entra con tu cuenta para ver tus Me gusta y tus playlists</string>
     <string name="entrar">Iniciar sesión</string>
+    <string name="continuar">Continuar</string>
     <string name="sin_cuenta">Seguir sin cuenta</string>
     <string name="sin_video">No he podido poner esta canción con YouTube: paso a la siguiente</string>
     <string name="cuenta">Cuenta</string>
@@ -83,10 +83,6 @@
     <string name="color_onda">Color de la barra de la canción</string>
     <string name="naranja">Naranja</string>
     <string name="del_tema">Del tema</string>
-    <string name="youtube_fuera">YouTube con la pantalla apagada</string>
-    <string name="que_youtube_fuera">YouTube no permite sonar así. Elige qué hacer mientras</string>
-    <string name="esperar">Esperar</string>
-    <string name="seguir_soundcloud">Seguir con SoundCloud</string>
     <string name="abrir_youtube">Abrir en YouTube</string>
     <string name="comentarios">Comentarios</string>
     <string name="trayendo_comentarios">Cargando comentarios…</string>
@@ -106,4 +102,7 @@
     <string name="borrado">Comentario borrado</string>
     <string name="borrar_comentario">¿Borrar tu comentario?</string>
     <string name="cancelar">Cancelar</string>
+    <string name="refrescar">Actualizar</string>
+    <string name="sin_cargar">No se ha podido cargar. Toca para probar otra vez</string>
+    <string name="vacia">Aquí no hay nada todavía</string>
 </resources>

@@ -135,7 +135,7 @@ class MainActivity : Activity(), Motor.Oyente {
             ventanas.isNotEmpty() -> alCerrarVentana(ventanas.last().sesion)
             foto != null -> cerrarFoto()
             hoja.visibility == View.VISIBLE -> hoja.cerrar()
-            ajustes.visibility == View.VISIBLE -> salirDeAjustes()
+            ajustes.visibility == View.VISIBLE -> ajustes.cerrar()
             reproductor.visibility == View.VISIBLE -> reproductor.atras()
             bienvenida.visibility == View.VISIBLE -> moveTaskToBack(true)
             enLocal -> { enLocal = false; pintarArriba() }
@@ -206,31 +206,55 @@ class MainActivity : Activity(), Motor.Oyente {
         val esperando = System.currentTimeMillis() < entrandoHasta
         val fuera = sesion == "no" && !sinCuenta
         val preparando = !estado.optBoolean("listo") && !sinCuenta // cargando las secciones por primera vez
-        bienvenida.cargando(sesion.isEmpty() || esperando || (preparando && !fuera))
-        bienvenida.visibility = if ((sesion.isEmpty() && !sinCuenta && !sesionVista) || (preparando && !entrando) || (fuera && !entrando)) View.VISIBLE else View.GONE
+        val lista = sesion.isNotEmpty() && !fuera && !entrando && !preparando
+        if (lista && estreno == Estreno.PENDIENTE) estrenar(conSesion = sesion == "si")
+        val estrenando = estreno == Estreno.CARGANDO || estreno == Estreno.CARGADO
+        bienvenida.ensenar(when {
+            estreno == Estreno.CARGADO -> Bienvenida.Paso.CONTINUAR
+            estrenando || sesion.isEmpty() || esperando || (preparando && !fuera) -> Bienvenida.Paso.CARGANDO
+            else -> Bienvenida.Paso.ENTRAR
+        })
+        bienvenida.visibility = if (estrenando || (sesion.isEmpty() && !sinCuenta && !sesionVista) || (preparando && !entrando) || (fuera && !entrando)) View.VISIBLE else View.GONE
         if (sesion.isNotEmpty()) sesionVista = true
         val solo = fuera || bienvenida.visibility == View.VISIBLE
         arriba.alpha = if (solo) 0f else 1f
         abajo.alpha = if (solo) 0f else 1f
-        if (!solo && !entrando && sesion.isNotEmpty() && !estrenada()) primerInicio()
     }
 
-    /* ---------- La primera vez se empieza por los ajustes ---------- */
-    // Inicio carga mal recién instalada, y bien si llegas desde otra sección. Mientras ves los ajustes, la web espera
-    // en Buscar; al cerrarlos se va a Inicio, igual que si lo tocaras tú.
-    private fun estrenada() = getPreferences(MODE_PRIVATE).getBoolean("estrenada", false) ||
+    /* ---------- La primera vez ---------- */
+    // Recién instalada, Inicio carga mal, y bien si llegas desde otra sección. Con el logo delante se abren todas y se
+    // acaba en Inicio: cuando sale «Continuar», ya está todo cargado.
+    private enum class Estreno { PENDIENTE, CARGANDO, CARGADO, HECHO }
+    private val estreno get() = pasoEstreno ?: (if (getPreferences(MODE_PRIVATE).getBoolean("estrenada", false) ||
         packageManager.getPackageInfo(packageName, 0).run { firstInstallTime != lastUpdateTime } // ya la tenías de antes
+    ) Estreno.HECHO else Estreno.PENDIENTE).also { pasoEstreno = it }
+    private var pasoEstreno: Estreno? = null
 
-    private fun primerInicio() {
-        getPreferences(MODE_PRIVATE).edit().putBoolean("estrenada", true).apply()
-        Motor.ir(BUSCAR)
-        inicioPendiente = true
-        ajustes.abrir(animado = false)
+    private fun estrenar(conSesion: Boolean) {
+        pasoEstreno = Estreno.CARGANDO
+        visitar(listOfNotNull(BIBLIOTECA.takeIf { conSesion }, BUSCAR, INICIO))
     }
 
-    private fun salirDeAjustes() {
-        ajustes.cerrar()
-        if (inicioPendiente) irASeccion(INICIO)
+    /** Abre las secciones una a una, y pasa a la siguiente cuando se ve o si tarda demasiado. */
+    private fun visitar(quedan: List<String>) {
+        val cual = quedan.firstOrNull()
+        if (cual == null) { pasoEstreno = Estreno.CARGADO; alCambiar(Motor.estado); return }
+        Motor.ir(cual)
+        val limite = SystemClock.elapsedRealtime() + 10_000
+        val mirar = object : Runnable {
+            override fun run() {
+                if (isDestroyed) return // la pantalla nueva empieza otra vez
+                val vista = Motor.estado.optString("ruta") == cual && Motor.estado.optBoolean("pintada")
+                if (vista || SystemClock.elapsedRealtime() > limite) visitar(quedan.drop(1)) else raiz.postDelayed(this, 300)
+            }
+        }
+        raiz.postDelayed(mirar, 1500)
+    }
+
+    private fun acabarEstreno() {
+        getPreferences(MODE_PRIVATE).edit().putBoolean("estrenada", true).apply()
+        pasoEstreno = Estreno.HECHO
+        alCambiar(Motor.estado)
     }
 
     private fun ponerPortada(direccion: String) {
@@ -257,7 +281,7 @@ class MainActivity : Activity(), Motor.Oyente {
     override fun alPedirMenu(cancion: JSONObject) = hoja.abrir(cancion, deFila = true)
 
     /** Se va a abrir una página de la web: la lista del móvil se quita de delante. */
-    override fun alIr() { inicioPendiente = false; if (enLocal) { enLocal = false; pintarArriba() } }
+    override fun alIr() { if (enLocal) { enLocal = false; pintarArriba() } }
 
     override fun alPedirCancion() = reproductor.abrir()
 
@@ -457,11 +481,12 @@ class MainActivity : Activity(), Motor.Oyente {
         WindowCompat.setDecorFitsSystemWindows(window, false) // la portada del reproductor va también por detrás de ellas
         foto = null
         reproductor = Reproductor(this, alPedirMenu = { hoja.abrir(cancionActual(), deFila = false) })
-        ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() }, alPintar = ::repintar, alPedirCarpeta = ::pedirCarpeta, alSalir = ::salirDeAjustes)
+        ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() }, alPintar = ::repintar, alPedirCarpeta = ::pedirCarpeta)
         hoja = Hoja(this, alIrse = { if (reproductor.visibility == View.VISIBLE) reproductor.cerrar() })
         bienvenida = Bienvenida(this,
             alEntrar = ::entrar,
-            alSeguirSinCuenta = { sinCuenta = true; Motor.orden("sin-cuenta"); alCambiar(Motor.estado) })
+            alSeguirSinCuenta = { sinCuenta = true; Motor.orden("sin-cuenta"); alCambiar(Motor.estado) },
+            alContinuar = ::acabarEstreno)
         web.coverUntilFirstPaint(Paleta.fondo)
         (web.parent as? ViewGroup)?.removeView(web)
         arriba = barraDeArriba()
@@ -599,7 +624,6 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun dp(medida: Int) = (medida * resources.displayMetrics.density).toInt()
 
     private companion object {
-        var inicioPendiente = false // es el primer inicio y sigues en los ajustes
         var sinCuenta = false // has elegido seguir sin cuenta
         var sesionVista = false // ya se sabe si hay sesión: al rehacer la pantalla no vuelve la bienvenida
     }

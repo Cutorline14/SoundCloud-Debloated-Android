@@ -4,6 +4,8 @@
 :root, :root body { overflow-x: hidden !important; }
 :root :is(.l-container, #content, .l-fluid-fixed, .l-main, .l-content, .header__inner) { width: 100% !important; min-width: 0 !important; max-width: 100% !important; box-sizing: border-box !important; }
 :root #content > .l-container { padding: 0 !important; }
+/* Inicio va en un marco que SoundCloud aparta por la izquierda: aquí ocupa todo el ancho */
+:root .homeSduiEmbed { margin-left: -16px !important; margin-right: -16px !important; }
 :root .l-main { margin: 0 !important; padding: 0 16px 24px !important; float: none !important; border: 0 !important; }
 :root .l-sidebar-right { display: none !important; }
 

@@ -73,3 +73,16 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
     pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); oscurecerComentarios(); }, 120);
   }).observe(document, { childList: true, subtree: true });
 }
+
+/* ---------- El marco de Inicio ---------- */
+// Lo que SoundCloud pinta de lado a lado con su gris va del color de la app. Solo el fondo: las fichas se quedan como están
+if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/embeds/home")) {
+  let espera = 0;
+  const igualar = () => {
+    espera = 0;
+    if (!pintura.isConnected) document.head.append(pintura); // al terminar de cargar, SoundCloud quita lo que no es suyo
+    for (const el of document.body.querySelectorAll("div, main, section"))
+      if (el.offsetWidth >= innerWidth * .9 && getComputedStyle(el).backgroundColor === "rgb(18, 18, 18)") el.style.setProperty("background-color", "rgb(var(--sl-fondo, 18,18,18))", "important");
+  };
+  new MutationObserver(() => { espera ||= setTimeout(igualar, 300); }).observe(document.documentElement, { subtree: true, childList: true });
+}
