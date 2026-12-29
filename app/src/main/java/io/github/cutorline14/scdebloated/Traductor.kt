@@ -15,6 +15,9 @@ import java.util.concurrent.TimeUnit
 
 private const val IDIOMAS_DE_UNA_VEZ = 3 // cada idioma nuevo son unos 30 MB: no se baja uno por un comentario suelto
 
+private const val DUDA = "?"
+private val CON_OTRAS_LETRAS = setOf("ru", "uk", "be", "bg", "mk", "ar", "fa", "ur", "he", "el", "hi", "mr", "bn", "gu", "ta", "te", "kn", "th", "ka", "ja", "ko", "zh")
+
 /** Traduce los comentarios dentro del móvil, con el traductor sin conexión de Google. Los textos no salen de aquí. */
 object Traductor {
     private val hechas = LruCache<String, String>(3000)
@@ -34,7 +37,10 @@ object Traductor {
         fun contar(que: Int) = pantalla.post { if (esta == vuelta) alAvanzar(que) }
         fondo.execute {
             val fallo = runCatching {
-                val porIdioma = textos.distinct().filter { hecha(it, a) == null }.groupBy(::idiomaDe).filterKeys { it != null && it != a }
+                val vistos = textos.distinct().associateWith(::idiomaDe)
+                // Los muy cortos no se reconocen solos: se toman por el idioma en el que habla la mayoría en esa canción
+                val comun = vistos.values.filter { it != null && it != DUDA }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key?.takeIf { it !in CON_OTRAS_LETRAS }
+                val porIdioma = vistos.keys.filter { hecha(it, a) == null }.groupBy { vistos[it].let { idioma -> if (idioma == DUDA) comun else idioma } }.filterKeys { it != null && it != a }
                 for ((idioma, suyos) in porIdioma.entries.sortedByDescending { it.value.size }.take(IDIOMAS_DE_UNA_VEZ)) {
                     if (esta != vuelta) return@execute
                     contar(R.string.preparando_idioma)
@@ -63,12 +69,12 @@ object Traductor {
 
     private val reconocedor by lazy { LanguageIdentification.getClient(LanguageIdentificationOptions.Builder().setConfidenceThreshold(.5f).build()) }
 
-    /** Nulo si no se sabe o no hay nada que traducir, como en los que solo llevan caritas. */
+    /** [DUDA] si no se sabe; nulo si no hay nada que traducir, como en los que solo llevan caritas. */
     private fun idiomaDe(texto: String): String? {
         val resto = partir(texto).second
         if (resto.count(Char::isLetter) < 3) return null
         val visto = TranslateLanguage.fromLanguageTag(Tasks.await(reconocedor.identifyLanguage(resto), 10, TimeUnit.SECONDS))
         // Con dos palabras de jerga no lo reconoce, pero en letras rusas casi siempre es ruso
-        return visto ?: if (resto.count { it in 'а'..'я' || it in 'А'..'Я' } >= 3) TranslateLanguage.RUSSIAN else null
+        return visto ?: if (resto.count { it in 'а'..'я' || it in 'А'..'Я' } >= 3) TranslateLanguage.RUSSIAN else DUDA
     }
 }
