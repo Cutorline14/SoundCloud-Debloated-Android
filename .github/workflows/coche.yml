@@ -14,7 +14,7 @@ jobs:
       - run: |
           sed -i 's|mediaId == LIKES -> Motor.poner(LIKES)|mediaId == LIKES -> onPlayFromSearch("nino bravo", null)|' app/src/main/java/io/github/cutorline14/scdebloated/Servicio.kt
           # Que la ventana de iniciar sesión de SoundCloud no frene la prueba
-          sed -i 's|^    const app = browser.runtime.connect();|&\n    document.documentElement.setAttribute("data-sl-sin-cuenta", ""); setInterval(() => document.querySelector(".modal__closeButton")?.click(), 700);|' app/src/main/assets/extension/puente.js
+          sed -i 's|^    const app = browser.runtime.connect();|&\n    document.documentElement.setAttribute("data-sl-sin-cuenta", ""); setInterval(() => document.querySelector(".auth-modal .modal__closeButton")?.click(), 700);|' app/src/main/assets/extension/puente.js
           grep -c 'closeButton")?.click(), 700' app/src/main/assets/extension/puente.js
           gradle assembleRelease --console=plain -Papp.abis=x86_64
       - run: |
