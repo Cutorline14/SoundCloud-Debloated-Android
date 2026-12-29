@@ -35,7 +35,8 @@ if (!SIN && !codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   });
   const contar = async (t) => { for (const x of await p.evaluate(() => window.apuntes.splice(0))) di("  ", t, x); };
   await chivar();
-  await p.evaluate(() => [...document.querySelectorAll(".trackItem .sc-button-play:not(.sc-button-disabled)")][0]?.click()); await p.waitForTimeout(5000); await contar("inicio"); di("INICIO", JSON.stringify(await estado()));
+  for (let i = 0; i < 5 && !(await p.evaluate(() => window.gestor.isPlaying())); i++) { await p.evaluate(() => [...document.querySelectorAll(".trackItem .sc-button-play:not(.sc-button-disabled)")][0]?.click()); await p.waitForTimeout(4000); }
+  await contar("inicio"); di("INICIO", JSON.stringify(await estado()));
   if (process.env.SIN) di("SIN BARAJA");
   await p.evaluate(() => document.querySelector(".shuffleControl").click()); await p.waitForTimeout(5000); await contar("barajar"); di("BARAJADA", JSON.stringify(await estado()));
   for (let i = 0; i < 5; i++) { await siguiente(); await p.waitForTimeout(6000); await contar("paso"); di("PASO", JSON.stringify(await estado())); }
