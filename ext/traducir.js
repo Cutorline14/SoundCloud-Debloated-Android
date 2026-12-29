@@ -57,9 +57,9 @@
       if (!detail.startsWith("traducidos:")) return;
       const { ruta, textos } = JSON.parse(detail.slice(11));
       if (ruta !== abierta) return;
-      pares = comentarios.filter((c) => textos[c.texto]).flatMap(({ texto, mencion }) => {
+      pares = comentarios.filter((c) => textos[c.texto]).flatMap(({ texto, antes }) => {
         const nuevo = textos[texto], lineas = texto.split("\n"), nuevas = nuevo.split("\n"); // cada línea puede ir en su párrafo
-        return [[texto, nuevo], ...(mencion ? [[`@${mencion} ${texto}`, `@${mencion} ${nuevo}`]] : []), ...(lineas.length > 1 && lineas.length === nuevas.length ? lineas.map((l, i) => [l, nuevas[i]]) : [])];
+        return [[texto, nuevo], ...[antes, antes.replace(/^\s*@[\w-]+/, "")].filter((a) => a.trim()).map((a) => [a + texto, a.trimStart() + nuevo]), ...(lineas.length > 1 && lineas.length === nuevas.length ? lineas.map((l, i) => [l, nuevas[i]]) : [])];
       }).map(([original, traducido]) => [junto(original), traducido]).filter(([original]) => original);
       repartir();
     });

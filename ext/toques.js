@@ -38,10 +38,9 @@ if (EN_LA_PRINCIPAL) {
     const estas = new Set(hay ? [...document.querySelectorAll(`#content a:is([href="${CSS.escape(url)}"], [href^="${CSS.escape(url)}?"], [href^="${CSS.escape(url)}/s-"])`)].map((a) => a.closest(CAJA)).filter((caja) => caja && cancionDe(caja)?.corta === url) : []);
     for (const caja of document.querySelectorAll("[data-sl-esta]")) if (!estas.has(caja)) caja.removeAttribute("data-sl-esta");
     const texto = (suena ? "▶  " : "❚❚  ") + (enEspanol() ? (suena ? "Sonando" : "En pausa") : suena ? "Playing" : "Paused");
-    for (const caja of estas) if (caja.getAttribute("data-sl-esta") !== texto) {
-      caja.setAttribute("data-sl-esta", texto);
-      buscar(AUTOR, caja)?.setAttribute("data-sl-dice", texto);
-    }
+    // Se mira cada vez, porque SoundCloud vuelve a pintar la fila al empezar. Va delante del artista o, si la playlist es toda del mismo y no lo pone, en su sitio
+    const poner = (el, dato) => { if (el && el.getAttribute(dato) !== texto) el.setAttribute(dato, texto); };
+    for (const caja of estas) { poner(caja, "data-sl-esta"); poner(buscar(AUTOR, caja) || buscar(".trackItem__content", caja), "data-sl-dice"); }
   }, 400);
   const parar = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 
@@ -119,8 +118,8 @@ if (EN_LA_PRINCIPAL) {
       const respuesta = !!suyo && c.timestamp === suyo.timestamp && cuando(c) > cuando(suyo);
       if (!respuesta) suyo = c;
       // «@alguien-123456 hola»: la mención va aparte, para enseñar su nombre de verdad y no traducirla
-      const [, mencion, resto] = c.body.match(/^\s*@([\w-]+)\s+(\S.*)$/s) || [, "", c.body];
-      return { c, respuesta, mencion, a: mencion && (nombres.get(mencion) || mencion.replace(/-\d{5,}$/, "")), texto: resto.trim(), fecha: cuando(c) };
+      const [, antes, mencion, resto] = c.body.match(/^(\s*@([\w-]+)[:,]?\s+)(\S.*)$/s) || [, "", "", c.body];
+      return { c, respuesta, antes, a: mencion && (nombres.get(mencion) || mencion.replace(/-\d{5,}$/, "")), texto: resto.trim(), fecha: cuando(c) };
     });
   }
   const cualEs = (ruta, parte) => { const datos = parte("sound"); return { ruta, datos, clave: ruta.match(/\/(s-[^/]+)$/)?.[1] || "", id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id }; };
