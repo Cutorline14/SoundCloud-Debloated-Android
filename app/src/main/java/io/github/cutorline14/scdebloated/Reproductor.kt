@@ -32,6 +32,11 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     private val titulo = etiqueta(20f, Paleta.texto).apply { background = Dibujo.redondo(ETIQUETA, dp(10)); paint.isFakeBoldText = true; maxLines = 2 }
     private val artista = etiqueta(15f, Paleta.suave)
     private val pagina = etiqueta(13f, Paleta.suave)
+    private val playlist = etiqueta(13f, Paleta.texto).apply { // de dónde sale la canción: tocarla vuelve allí
+        val dibujo = pantalla.getDrawable(R.drawable.i_listas)!!.mutate().apply { setTint(Paleta.texto); setBounds(0, 0, dp(16), dp(16)) }
+        setCompoundDrawablesRelative(dibujo, null, null, null)
+        compoundDrawablePadding = dp(6)
+    }
     private val sombra = View(pantalla).apply { setBackgroundColor(0xFF000000.toInt()); alpha = 0f }
     private var arrastrando = false
     private var pasando = false // has deslizado y la canción nueva aún no ha llegado
@@ -41,7 +46,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     private val aleatorio = boton(R.drawable.i_aleatorio, R.string.aleatorio) { Motor.orden("aleatorio") }
     private val repetir = boton(R.drawable.i_repetir, R.string.repetir) { Motor.orden("repetir") }
     private val gusta = Corazon(pantalla, Paleta.texto) { Motor.alternarGusta() }
-    val comentarios = Comentarios(pantalla)
+    val comentarios = Comentarios(pantalla, alVerPerfil = { cerrar(); Motor.ir(it) })
     private val cuantos = TextView(pantalla).apply { textSize = 11f; setTextColor(Paleta.texto); setPadding(dp(3), 0, 0, 0) }
     private val verComentarios = LinearLayout(pantalla).apply {
         gravity = Gravity.CENTER
@@ -132,7 +137,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
 
         letras.apply {
             orientation = LinearLayout.VERTICAL
-            for (linea in listOf(titulo, artista, pagina)) addView(linea, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
+            for (linea in listOf(titulo, artista, playlist, pagina)) addView(linea, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { bottomMargin = dp(6) })
         }
         val redondos = LinearLayout(pantalla).apply {
             orientation = LinearLayout.VERTICAL
@@ -201,6 +206,11 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         val local = estado.optBoolean("local")
         for (b in listOf(menu, anadir, cola, gusta, verComentarios)) b.visibility = if (local) GONE else VISIBLE // son cosas de SoundCloud
         if (local) comentarios.visibility = GONE
+        val lista = estado.optJSONObject("lista").takeIf { !local }
+        val ruta = lista?.optString("ruta").orEmpty()
+        playlist.text = if (ruta == Listas.LIKES) pantalla.getString(R.string.likes) else lista?.optString("nombre").orEmpty()
+        playlist.visibility = if (playlist.text.isEmpty()) GONE else VISIBLE
+        playlist.setOnClickListener { cerrar(); Motor.ir(ruta) }
         pagina.isClickable = !local
         pagina.text = if (local) pantalla.getString(R.string.en_el_movil) else pantalla.getString(R.string.sobre_cancion, if (estado.optBoolean("youtube")) "YouTube" else "SoundCloud")
         suena = estado.optBoolean("suena")

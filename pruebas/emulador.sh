@@ -37,6 +37,11 @@ for n in 1 2 3; do cual | grep -q "Sullivan" && break; toca 72 513 8; done
 toca 150 1005 4; toca 63 1077 5; foto barajada; echo "ALEATORIO $(cual)"
 for n in $(seq 14); do adb shell input keyevent 87; sleep 4; echo "PASO $n $(cual)"; done
 adb logcat -d | grep -a "Aviso baraja" | tail -4 | cut -c1-200
+# De un comentario al perfil de quien lo escribe, y del reproductor a la playlist
+donde(){ echo "DONDE $1 $(adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -oE '"(ruta|lista)":("[^"]*"|\{[^}]*\}|null)' | tr '\n' ' ')"; }
+donde antes; toca 312 1077 6; foto comentarios_lista; toca 42 471 10; foto perfil; donde perfil
+toca 150 1005 4; foto con_playlist; toca 120 172 9; donde playlist
+adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -qE '"ruta":"[^"]*sets' || { toca 150 1005 4; toca 120 203 9; donde playlist2; }; foto en_playlist
 echo "TODAS $(adb logcat -d -s SCD:I | grep Estado | grep '"aleatorio":true' | grep -oP '"titulo":"\K[^"]*' | uniq | tr '\n' '|')"
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0

@@ -126,6 +126,7 @@
         ruta: location.pathname,
         listo,
         pintada: pintada(),
+        lista: JSON.parse(document.documentElement.dataset.slLista || "null"), // la playlist de la que sale
         autor: rutaDe(ficha && uno(".playbackSoundBadge__lightLink", ficha)),
         idioma: document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || "",
         ventana: !!uno(".modal__closeButton") && !document.documentElement.hasAttribute("data-sl-discreto"),

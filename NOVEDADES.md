@@ -1,4 +1,4 @@
-Instala **SC-Debloated-0.5.10.apk** encima de la anterior: no se pierde la sesión.
+Instala **SC-Debloated-0.5.11.apk** encima de la anterior: no se pierde la sesión.
 
-- **Aleatorio:** ahora no se sale de la playlist. Suenan todas sus canciones, normales y de YouTube, sin repetir ninguna. Al acabar, si tienes puesto repetir la lista, se baraja otra vez; si no, sigue con canciones parecidas.
-- **Página de la canción:** el corazón ya no sale difuminado.
+- **Reproductor:** debajo del artista sale la playlist de la que viene la canción. Al tocarla, vuelves a ella. Con las de Me gusta, igual.
+- **Comentarios:** al tocar la foto o el nombre de alguien, se abre su perfil.

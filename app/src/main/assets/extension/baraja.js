@@ -206,8 +206,27 @@ if (!EN_MARCO) (() => {
   seguir = () => { if (cola.some((p) => !p.tras) || !dentro() || !pasar(1)) suyas.seguir(); };
   volverAtras = () => { if (yt.deCola || !dentro() || !pasar(-1)) suyas.volverAtras(); };
 
+  /* De qué playlist sale lo que suena, para el botón que lleva a ella. puente.js lo lee de la página */
+  const nombres = new Map(); // playlist → su nombre
+  function apuntarLista() {
+    const actual = laQueSuena(), modelo = !yt && pm.getCurrentQueueItem()?.originalModel;
+    const suya = /playlist/.test(modelo?.resource_type) && modelo.get("permalink_url") ? soloRuta(modelo.get("permalink_url")) : "";
+    let ruta = !actual ? "" : manda() ? (baraja.otras ? "" : baraja.ruta) : suya || (lugarDe(actual) >= 0 ? lista.ruta : "");
+    if (!/\/sets\/|^\/you\/likes$/.test(ruta)) ruta = "";
+    const cual = sinClave(ruta);
+    if (suya) nombres.set(sinClave(suya), modelo.get("title"));
+    else if (ruta.includes("/sets/") && !nombres.has(cual)) {
+      const aqui = sinClave(location.pathname) === cual && uno(".fullHero .soundTitle__title")?.textContent.trim();
+      nombres.set(cual, aqui || "");
+      if (!aqui) COMUN.deTuCuenta("resolve?url=" + encodeURIComponent(location.origin + ruta)).then(({ title }) => nombres.set(cual, title)).catch(() => {});
+    }
+    const texto = ruta ? JSON.stringify({ ruta, nombre: nombres.get(cual) || "" }) : "";
+    if (RAIZ.dataset.slLista !== texto) RAIZ.dataset.slLista = texto;
+  }
+
   setInterval(() => {
     if (!buscarGestor()) return;
+    apuntarLista();
     if (!encendido()) return void (baraja = null); // al volver a encenderlo se baraja de nuevo
     if (!dentro()) return;
     // SoundCloud apaga su botón de siguiente cuando se le acaba la cola, y aún quedan canciones

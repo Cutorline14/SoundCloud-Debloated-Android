@@ -40,6 +40,7 @@ import java.util.concurrent.Executors
 class Comentario(datos: JSONObject) {
     val id: String = datos.optString("id")
     val nombre: String = datos.optString("nombre")
+    val perfil: String = datos.optString("perfil") // la dirección de quien lo escribe
     val foto: String = datos.optString("foto")
     val texto: String = datos.optString("texto")
     val segundo = datos.optInt("segundo", -1)
@@ -65,10 +66,10 @@ class DeCancion(val cancion: String, val total: Int, val lista: List<Comentario>
 
 /**
  * Los comentarios de lo que suena: una hoja que sube dentro del reproductor. Tocar el minuto de uno lleva a ese momento.
- * Se escriben aquí mismo, en el minuto por el que va la canción, y se pueden traducir o ver al ritmo de la canción.
+ * y tocar la foto o el nombre, al perfil de quien lo escribe. Se escriben aquí mismo, en el minuto por el que va la canción, y se pueden traducir o ver al ritmo de la canción.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
-class Comentarios(private val pantalla: Activity) : FrameLayout(pantalla) {
+class Comentarios(private val pantalla: Activity, private val alVerPerfil: (String) -> Unit) : FrameLayout(pantalla) {
     private var datos: DeCancion? = null
     private var cancion = ""
     private var duracion = 0
@@ -350,7 +351,7 @@ class Comentarios(private val pantalla: Activity) : FrameLayout(pantalla) {
             clipToOutline = true
             outlineProvider = object : ViewOutlineProvider() { override fun getOutline(view: View, outline: Outline) = outline.setOval(0, 0, view.width, view.height) }
         }
-        private val nombre = letras(13f, Paleta.suave).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END }
+        private val nombre = letras(13f, Paleta.suave).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END; setPadding(0, dp(4), dp(8), dp(4)); background = Dibujo.pulsable(0, dp(10)) }
         private val minuto = letras(13f, Paleta.gusta).apply { typeface = Typeface.DEFAULT_BOLD; setPadding(dp(8), dp(4), dp(8), dp(4)); background = Dibujo.pulsable(0, dp(10)) }
         private val texto = letras(15f, Paleta.texto)
         private val fecha = letras(12f, Paleta.suave)
@@ -366,7 +367,8 @@ class Comentarios(private val pantalla: Activity) : FrameLayout(pantalla) {
                 orientation = VERTICAL
                 addView(LinearLayout(pantalla).apply {
                     gravity = Gravity.CENTER_VERTICAL
-                    addView(nombre, LayoutParams(0, WRAP_CONTENT, 1f))
+                    // El nombre ocupa solo lo suyo: el hueco de al lado no lleva a ningún sitio
+                    addView(FrameLayout(pantalla).apply { addView(nombre, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)) }, LayoutParams(0, WRAP_CONTENT, 1f))
                     addView(minuto)
                 })
                 addView(texto)
@@ -385,6 +387,10 @@ class Comentarios(private val pantalla: Activity) : FrameLayout(pantalla) {
 
         fun poner(c: Comentario) {
             nombre.text = c.nombre
+            for (quien in listOf(nombre, foto)) {
+                quien.setOnClickListener { soltarTeclado(); alVerPerfil(c.perfil) }
+                quien.isClickable = c.perfil.isNotEmpty()
+            }
             suyo = c
             background = if (siguiendo && c.segundo >= 0 && c.segundo == ahora) Dibujo.redondo(Paleta.tarjeta, dp(16)) else null
             // Tocar uno traducido enseña el original, y al revés
