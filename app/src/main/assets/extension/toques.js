@@ -153,8 +153,8 @@ if (EN_LA_PRINCIPAL) {
     }
     return pedir(`${API}${ruta.replace("{yo}", cuenta.id)}&client_id=${cuenta.cliente}`, "GET", undefined, true);
   }
-  const fichaDe = ({ permalink_url, title, user, artwork_url, tracks }) => ({
-    ruta: new URL(permalink_url).pathname, titulo: title || "", detalle: user?.username || "",
+  const fichaDe = ({ permalink_url, title, user, artwork_url, tracks, publisher_metadata }) => ({
+    ruta: new URL(permalink_url).pathname, titulo: title || "", detalle: publisher_metadata?.artist || user?.username || "",
     foto: (artwork_url || tracks?.find((t) => t.artwork_url)?.artwork_url || user?.avatar_url || "").replace("-large.", "-t300x300.")
   });
   async function listaDelCoche(cual) {

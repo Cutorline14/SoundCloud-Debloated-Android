@@ -11,10 +11,36 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
   const decir = (sl, datos) => window.parent.postMessage(JSON.stringify({ sl, ...datos }), location.origin);
   let sonando = {}; // lo que cuenta la página principal de la canción de YouTube
 
+  // La fila del play y los botones de me gusta, compartir… Nada en ella tiene nombre propio y los botones pueden venir
+  // sueltos, envueltos o dentro de una tira que se desliza: se reconoce porque el primer botón comparte una fila baja con otros tres o más.
+  function ordenarBotones(principal) {
+    const conDibujo = (el) => [...el.querySelectorAll("a, button")].filter((b) => seVe(b) && b.querySelector("svg"));
+    for (const play of conDibujo(principal)) {
+      let fila = play.parentElement;
+      while (fila !== principal && conDibujo(fila).length < 5 && fila.offsetHeight < 140) fila = fila.parentElement;
+      const parte = [...fila.children].find((el) => el.contains(play)), resto = conDibujo(fila).filter((b) => !parte.contains(b));
+      if (fila === principal || fila.offsetHeight >= 140 || resto.length < 3 || conDibujo(parte).length > 1) continue;
+      // El grupo es lo más pequeño que tiene dentro todos los demás. Lo que lo envuelve se estira y deja de deslizarse
+      let grupo = resto[0].parentElement;
+      while (!resto.every((b) => grupo.contains(b))) grupo = grupo.parentElement;
+      if (grupo.contains(play)) continue;
+      fila.setAttribute("data-sl-fila", "");
+      play.setAttribute("data-sl-grande", "");
+      for (let el = grupo.parentElement; el !== fila; el = el.parentElement) el.setAttribute("data-sl-tramo", "");
+      grupo.setAttribute("data-sl-botones", "");
+      for (const hueco of grupo.children) {
+        hueco.toggleAttribute("data-sl-con-letras", !!hueco.textContent.trim());
+        for (const boton of hueco.querySelectorAll("a, button")) boton.setAttribute("data-sl-dentro", "");
+      }
+      return;
+    }
+  }
+
   function arreglar() {
     const principal = [...document.querySelectorAll("main")].find(seVe);
     if (!principal || !document.documentElement.dataset.sl?.includes("youtube")) return;
     for (const el of principal.querySelectorAll('div[aria-label*="Go+" i]:not(:has(h1))')) el.setAttribute("data-sl-insignia", "");
+    ordenarBotones(principal);
     for (const enlace of principal.querySelectorAll("a, button")) {
       if (!enlace.matches("[data-sl-play-app]") && !esGo(enlace)) continue;
       if (!enlace.querySelector("svg")) { enlace.parentElement.setAttribute("data-sl-fuera", ""); continue; } // «Listen with Go+»

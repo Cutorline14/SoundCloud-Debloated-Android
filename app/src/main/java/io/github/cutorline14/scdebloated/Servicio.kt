@@ -40,6 +40,8 @@ private const val PORTADA = "portada"
 private const val LOCAL = "local"
 private const val SEGUIR = "seguir"
 private const val GUSTA = "gusta"
+private const val ALEATORIO = "aleatorio"
+private const val REPETIR = "repetir"
 private const val ESPERA_MAXIMA = 40_000L
 // Así se le dice a Android Auto cómo enseñar cada apartado
 private const val ESTILO = "android.media.browse.CONTENT_STYLE_PLAYABLE_HINT"
@@ -136,7 +138,9 @@ class Servicio : MediaBrowserService() {
         if (suena) pedidoHasta = 0
         val cargando = SystemClock.elapsedRealtime() < pedidoHasta
         val gusta = estado.optString("gusta")
-        val mandosAhora = "$cargando $gusta"
+        val aleatorio = estado.optBoolean(ALEATORIO)
+        val repetir = estado.optString(REPETIR)
+        val mandosAhora = "$cargando $gusta $aleatorio $repetir"
         if (cambia || suena != sonaba || mandosAhora != mandosPuestos || abs(previsto - tiempo) > 2) {
             mandosPuestos = mandosAhora
             ultimoTiempo = tiempo
@@ -146,6 +150,9 @@ class Servicio : MediaBrowserService() {
                     PlaybackState.ACTION_SKIP_TO_NEXT or PlaybackState.ACTION_SKIP_TO_PREVIOUS or PlaybackState.ACTION_SEEK_TO or
                     PlaybackState.ACTION_PLAY_FROM_MEDIA_ID or PlaybackState.ACTION_PLAY_FROM_SEARCH)
                 .setState(when { suena -> PlaybackState.STATE_PLAYING; cargando -> PlaybackState.STATE_BUFFERING; else -> PlaybackState.STATE_PAUSED }, tiempo * 1000L, 1f)
+                // Los encendidos llevan un punto debajo: el coche pinta todos los iconos del mismo color
+                .addCustomAction(ALEATORIO, getString(R.string.aleatorio), if (aleatorio) R.drawable.i_aleatorio_si else R.drawable.i_aleatorio)
+                .addCustomAction(REPETIR, getString(R.string.repetir), when (repetir) { "todas" -> R.drawable.i_repetir_si; "una" -> R.drawable.i_repetir_una_si; else -> R.drawable.i_repetir })
                 // El corazón. En las de YouTube no sale, porque no se sabe si ya te gustan
                 .apply { if (gusta.isNotEmpty()) addCustomAction(GUSTA, getString(R.string.me_gusta), if (gusta == "si") R.drawable.i_likes else R.drawable.i_likes_borde) }
                 .build())
@@ -243,7 +250,7 @@ class Servicio : MediaBrowserService() {
         override fun onPlayFromSearch(query: String?, extras: Bundle?) = pedir {
             if (query.isNullOrBlank()) Motor.reproducir() else Motor.poner("/search/sounds?q=${Uri.encode(query)}")
         }
-        override fun onCustomAction(action: String, extras: Bundle?) { if (action == GUSTA) Motor.alternarGusta() }
+        override fun onCustomAction(action: String, extras: Bundle?) { if (action == GUSTA) Motor.alternarGusta() else Motor.orden(action) }
     }
 
     private fun pedir(que: () -> Unit) {
@@ -294,12 +301,14 @@ class Servicio : MediaBrowserService() {
         }
     }
 
-    /** Arriba, el botón de actualizar; debajo, las playlists o las canciones. La flecha de volver la pone el coche. */
+    /** Arriba, ponerla entera y actualizar; debajo, las playlists o las canciones. La flecha de volver la pone el coche. */
     private fun filas(cual: String, fichas: List<Listas.Ficha>?) = mutableListOf(
         // Es una carpeta con la misma lista recién pedida: el coche no deja poner otra clase de botón aquí
         carpeta("fresca${++vecesFresca}:$cual", getString(R.string.refrescar), Fichas.direccion(this, "refrescar"),
             when { fichas == null -> getString(R.string.sin_cargar); fichas.isEmpty() -> getString(R.string.vacia); else -> "" })
     ).apply {
+        val primera = fichas?.firstOrNull()
+        if (primera != null && cual != Listas.PLAYLISTS) add(0, cancion("$CANCION$cual ${primera.ruta} ", getString(R.string.reproducir), "", Fichas.direccion(this@Servicio, "seguir")))
         for (ficha in fichas.orEmpty()) {
             val foto = Fichas.foto(this@Servicio, ficha.foto)
             add(if (cual == Listas.PLAYLISTS) carpeta(ficha.ruta, ficha.titulo, foto, ficha.detalle) else cancion("$CANCION$cual ${ficha.ruta}", ficha.titulo, ficha.detalle, foto))
