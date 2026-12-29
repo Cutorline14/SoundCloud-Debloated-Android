@@ -1,29 +1,20 @@
-// Los comentarios en la página de móvil de una canción, y las respuestas tal como las manda SoundCloud
-const { firefox } = require("playwright");
+// Traducir los comentarios en la página de una canción: la app de mentira contesta con el texto entre « »
+const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.readFileSync("ext/" + f, "utf8");
+const g = leer("guion.user.js"), fin = g.lastIndexOf("})();");
+const codigo = `(() => { const ASPECTO = "", ASPECTO_CANCION = "", VERSION = "1.1.5";\n${leer("entorno.js")}\n${leer("toques.js")}\n${leer("traducir.js")}\n${leer("cancion.js")}\n${g.slice(0, fin)}${leer("baraja.js")}${g.slice(fin)}\n})();`;
 (async () => {
-  const nav = await firefox.launch(), p = await (await nav.newContext({ viewport: { width: 412, height: 900 } })).newPage(), di = (...x) => console.log("MIRA", ...x);
-  p.on("request", (r) => /comment|graphql/i.test(r.url() + (r.postData() || "")) && di("PIDE", r.method(), r.url().slice(0, 260), (r.postData() || "").replace(/\s+/g, " ").slice(0, 1500)));
-  await p.goto("https://soundcloud.com/monstercat/sullivan-king-thrones-of-blood", { waitUntil: "domcontentloaded" });
-  const datos = await p.evaluate(async () => {
-    const partes = async (r) => { const d = JSON.parse((await (await fetch(r)).text()).match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]); return (c) => d.find((x) => x.hydratable === c)?.data; };
-    const salida = [];
-    for (const ruta of ["/octobersveryown/drake-hotline-bling", "/marshmellomusic/alone", "/monstercat/sullivan-king-thrones-of-blood"]) try {
-      const q = await partes(ruta), id = q("sound").id, c = q("apiClient").id;
-      for (const mas of ["&threaded=1&filter_replies=0", "&threaded=0&filter_replies=0", "&threaded=1&filter_replies=1"]) {
-        const l = (await (await fetch(`https://api-v2.soundcloud.com/tracks/${id}/comments?client_id=${c}${mas}&limit=60&offset=0`)).json()).collection;
-        salida.push([ruta, mas, l.length, l.slice(0, 26).map((x) => `${x.id}/${x.timestamp}/${x.created_at.slice(2, 16)}/${x.user?.permalink}: ${x.body.slice(0, 40)}`), Object.keys(l[0] || {}), JSON.stringify(l.find((x) => x.body.startsWith("@")) || {}).slice(0, 900)]);
-      }
-    } catch (e) { salida.push([ruta, String(e)]); }
-    return salida;
-  });
-  for (const d of datos) { di("API", d[0], d[1], d[2], (d[4] || []).join()); for (const l of d[3] || []) di("   ", l); di("  RESP", d[5]); }
-  await p.goto("https://soundcloud.com/n/monstercat/sullivan-king-thrones-of-blood", { waitUntil: "domcontentloaded" }); await p.waitForTimeout(8000);
-  di("PAGINA", p.url(), await p.evaluate(() => document.body.innerText.replace(/\s+/g, " ").slice(0, 1500)));
-  const botones = () => p.evaluate(() => JSON.stringify([...document.querySelectorAll("button, a")].filter((b) => b.getClientRects().length && /omment|view all|see all/i.test(b.textContent + b.getAttribute("aria-label") + b.getAttribute("href"))).map((b) => b.outerHTML.replace(/<svg.*?<\/svg>/gs, "SVG").slice(0, 260))));
-  di("BOTONES", await botones());
-  for (let i = 0; i < 4; i++) { await p.mouse.wheel(0, 700); await p.waitForTimeout(1200); }
-  const b = await p.evaluateHandle(() => [...document.querySelectorAll("button, a")].find((b) => b.getClientRects().length && /omment/i.test(b.textContent + b.getAttribute("aria-label"))));
-  await b.asElement()?.click().catch((e) => di("NO SE PULSA", String(e).slice(0, 200))); await p.waitForTimeout(6000);
-  di("TRAS PULSAR", p.url(), await p.evaluate(() => { const m = document.querySelector(".MuiModal-root, [role=dialog]"); return m ? "VENTANA " + m.outerHTML.replace(/<svg.*?<\/svg>/gs, "SVG").replace(/\s+/g, " ").slice(0, 9000) : "SIN VENTANA " + document.querySelector("main")?.outerHTML.replace(/<svg.*?<\/svg>/gs, "SVG").replace(/\s+/g, " ").slice(-6000); }));
+  const nav = await firefox.launch(), ctx = await nav.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: "block", bypassCSP: true }), p = await ctx.newPage(), di = (...x) => console.log("MIRA", ...x);
+  p.on("pageerror", (e) => !/aditude|NetworkError/.test(String(e.stack)) && di("ERROR", String(e.stack || e).slice(0, 300).replace(/\n/g, " ")));
+  await ctx.route((u) => u.hostname === "soundcloud.com" && /^\/(marshmellomusic\/alone|monstercat)$/.test(u.pathname), async (r) => { if (r.request().resourceType() !== "document") return r.continue(); const res = await r.fetch(), h = { ...res.headers() }; for (const k of ["content-security-policy", "content-length", "content-encoding"]) delete h[k]; await r.fulfill({ status: res.status(), headers: h, body: (await res.text()).replace(/<head[^>]*>/i, (m) => m + "<script>window.pedidos = []; document.addEventListener('sl-app-avisa', ({ detail }) => { if (detail.startsWith('pagina:')) window.pedidos.push(JSON.parse(detail.slice(7))); });</" + "script><script>" + codigo.replace(/<\/script/gi, "<\\/script") + "</" + "script>") }); });
+  await p.goto("https://soundcloud.com/marshmellomusic/alone", { waitUntil: "domcontentloaded" }); await p.waitForTimeout(9000);
+  di("PEDIDO", await p.evaluate(() => JSON.stringify(window.pedidos.map((x) => [x.ruta, x.textos?.length, x.textos?.slice(0, 12)]))));
+  for (let i = 0; i < 5; i++) { await p.mouse.wheel(0, 700); await p.waitForTimeout(1200); }
+  const ver = () => p.evaluate(() => [...document.querySelectorAll(".commentItem__body")].slice(0, 12).map((x) => x.innerText.trim()).join(" | "));
+  const manda = (f) => p.evaluate((f) => { const { ruta, textos } = window.pedidos.at(-1); document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "traducidos:" + JSON.stringify({ ruta, textos: f ? Object.fromEntries(textos.map((t) => [t, f + t + "»"])) : {} }) })); }, f);
+  di("ANTES", await ver()); await manda("es«"); await p.waitForTimeout(800); di("TRADUCIDOS", await ver());
+  for (let i = 0; i < 5; i++) { await p.mouse.wheel(0, 1500); await p.waitForTimeout(1500); }
+  di("AL BAJAR", await p.evaluate(() => { const t = [...document.querySelectorAll(".commentItem__body")].map((x) => x.innerText.trim()); return t.length + " puestos, traducidos " + t.filter((x) => x.includes("es«")).length + "; sin traducir: " + t.filter((x) => !x.includes("es«")).slice(0, 6).join(" | "); }));
+  await manda("fr«"); await p.waitForTimeout(800); di("OTRO IDIOMA", await ver()); await manda(""); await p.waitForTimeout(800); di("APAGADO", await ver());
+  await p.evaluate(() => { const a = document.createElement("a"); a.href = "/monstercat"; document.body.append(a); a.click(); }); await p.waitForTimeout(3000); di("AL SALIR", await p.evaluate(() => location.pathname + " " + JSON.stringify(window.pedidos.at(-1)).slice(0, 80)));
   await nav.close();
 })().catch((e) => { console.log("MIRA ROTO", String(e.stack).slice(0, 600)); process.exit(0); });
