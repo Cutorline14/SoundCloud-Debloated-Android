@@ -66,7 +66,7 @@ object Gemini {
                 if (codigo == 200) return JSONObject(conexion.inputStream.use { it.readBytes().decodeToString() })
                 val detalle = conexion.errorStream?.use { it.readBytes().decodeToString() }.orEmpty()
                 val malaClave = codigo == 401 || codigo == 403 || "API_KEY_INVALID" in detalle || "API key not valid" in detalle
-                ultimo = Fallo(if (malaClave) R.string.ia_clave_mal else if (codigo == 429) R.string.ia_sin_cupo else R.string.ia_no_contesta, "$codigo ${detalle.take(200)}")
+                ultimo = Fallo(if (malaClave) R.string.ia_clave_mal else if (codigo == 429) R.string.ia_sin_cupo else R.string.ia_no_contesta, "$codigo ${detalle.replace(Regex("\\s+"), " ").take(300)}")
                 if (malaClave) throw ultimo
             } finally { conexion.disconnect() }
         }

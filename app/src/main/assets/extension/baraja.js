@@ -323,7 +323,7 @@ if (!EN_MARCO) (() => {
     if (!pm) return;
     if (detail === "gusta-esta") return darGusta();
     const [, que, datos] = detail.match(/^cola-(\w+):(.*)$/) || [];
-    if (!enLaCola[que]) return;
+    if (!enLaCola[que] || (que !== "mirar" && !laQueSuena())) return;
     if (que !== "mirar") quedarmela();
     enLaCola[que](datos);
     contarCola();

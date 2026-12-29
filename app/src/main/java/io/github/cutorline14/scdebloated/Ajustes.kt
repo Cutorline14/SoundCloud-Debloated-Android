@@ -140,7 +140,9 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
 
     private fun guardarClave(clave: String) {
         Gemini.guardar(pantalla, clave)
+        val y = posicion
         rellenar()
+        rollo.post { rollo.scrollTo(0, y) }
         if (clave.isEmpty()) return
         val decir = { que: String -> pantalla.runOnUiThread { Toast.makeText(pantalla, que, Toast.LENGTH_LONG).show() } }
         decir(pantalla.getString(R.string.probando_clave))
