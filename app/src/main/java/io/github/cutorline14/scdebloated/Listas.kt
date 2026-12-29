@@ -32,6 +32,9 @@ object Listas {
         Motor.pedirLista(cual)
     }
 
+    /** Al cerrar la sesión: eran de esa cuenta. */
+    fun olvidar() = guardadas.clear()
+
     fun llegar(mensaje: JSONObject) {
         val cual = mensaje.getString("cual")
         val fichas = mensaje.optJSONArray("lista")?.let { lista ->

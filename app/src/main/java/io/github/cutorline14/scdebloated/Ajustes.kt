@@ -26,7 +26,7 @@ import kotlin.concurrent.thread
 
 /** Los ajustes de la app: el color, el script, uBlock Origin y las versiones. */
 @SuppressLint("ViewConstructor")
-class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, private val alPedirCarpeta: () -> Unit) : LinearLayout(pantalla) {
+class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, private val alPedirCarpeta: () -> Unit, private val alSalir: () -> Unit) : LinearLayout(pantalla) {
     private val contenido = LinearLayout(pantalla).apply { orientation = VERTICAL; setPadding(dp(16), 0, dp(16), dp(24)) }
 
     private val rollo = ScrollView(pantalla).apply { addView(contenido); isVerticalScrollBarEnabled = false }
@@ -107,6 +107,7 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
             contenido.addView(tarjeta().apply {
                 addView(entrada(pantalla.getString(R.string.perfil), "", R.string.que_perfil) { cerrar(); Motor.ir(perfil) })
                 addView(entrada(pantalla.getString(R.string.ajustes_cuenta), "", R.string.que_cuenta) { cerrar(); Motor.ir("/settings") })
+                addView(entrada(pantalla.getString(R.string.salir), "", R.string.que_salir) { preguntarSalir() })
             })
         }
 
@@ -120,6 +121,12 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
             }, LayoutParams(MATCH_PARENT, dp(48)).apply { setMargins(dp(8), dp(4), dp(8), dp(8)) })
         })
     }
+
+    private fun preguntarSalir() = AlertDialog.Builder(pantalla, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        .setMessage(R.string.seguro_salir)
+        .setPositiveButton(R.string.salir) { _, _ -> cerrar(); alSalir() }
+        .setNegativeButton(R.string.cancelar, null)
+        .show()
 
     /** A qué idioma se traducen los comentarios. No cambia el de la app. */
     private fun elegirIdioma() {

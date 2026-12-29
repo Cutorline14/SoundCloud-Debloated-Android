@@ -390,6 +390,10 @@ if (!EN_MARCO) (() => {
 
   document.addEventListener("sl-app-orden", ({ detail }) => {
     if (!pm) return;
+    if (detail === "salir") { // la app borra después las cookies
+      for (const clave of ["sl-lista", "sl-app-ultima"]) localStorage.removeItem(clave);
+      return void sesion?.logout?.();
+    }
     if (detail === "gusta-esta") return darGusta();
     const [, que, datos] = detail.match(/^cola-(\w+):(.*)$/) || [];
     if (!enLaCola[que] || (que !== "mirar" && !laQueSuena())) return;

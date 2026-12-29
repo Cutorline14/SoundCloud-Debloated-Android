@@ -15,6 +15,7 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate
 import org.mozilla.geckoview.GeckoSession.PermissionDelegate.ContentPermission
 import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebExtension
 import org.mozilla.geckoview.WebExtensionController
 import java.io.File
@@ -170,6 +171,26 @@ object Motor {
         if (EN_EMULADOR) progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(session: GeckoSession, url: String) { Log.i("SCD", "Carga $url") }
         }
+    }
+
+    /** Cierra la sesión: en SoundCloud y aquí, sin tocar tus opciones. Se vuelve a la bienvenida. */
+    fun salir() {
+        if (Local.activa) Local.soltar()
+        orden("pausar")
+        orden("salir")
+        Listas.olvidar()
+        Portadas.olvidarFoto(contexto)
+        reloj.postDelayed({ // un momento para que SoundCloud se entere
+            val volver = { _: Any? ->
+                deLaWeb = JSONObject()
+                publicar()
+                pendiente = "$WEB/discover"
+                abrirPagina()
+                // El idioma de la web también iba en una cookie
+                esperarA(null, { puerto != null && estado.optString("sesion") == "no" }) { Idioma.elegido(contexto).ifEmpty { null }?.let(::hablar) }
+            }
+            runtime.storageController.clearDataFromBaseDomain("soundcloud.com", StorageController.ClearFlags.COOKIES or StorageController.ClearFlags.AUTH_SESSIONS).accept({ volver(it) }, { volver(it) })
+        }, 1500)
     }
 
     private fun abrirPagina() {

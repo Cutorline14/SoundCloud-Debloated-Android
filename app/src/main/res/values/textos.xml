@@ -129,4 +129,7 @@
     <string name="traducir_a">Translate into</string>
     <string name="que_traducir_a">It can be different from the app language</string>
     <string name="el_de_la_app">Same as the app (%1$s)</string>
+    <string name="salir">Log out</string>
+    <string name="que_salir">Leaves your SoundCloud account in this app</string>
+    <string name="seguro_salir">Log out? You will need to sign in again to use the app.</string>
 </resources>

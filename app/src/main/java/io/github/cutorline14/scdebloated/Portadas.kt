@@ -57,6 +57,12 @@ object Portadas {
 
     private fun tuFoto(contexto: Context) = memoria(contexto).takeIf { it.exists() }?.readBytes()
 
+    fun olvidarFoto(contexto: Context) {
+        memoria(contexto).delete()
+        ajustes(contexto).edit().remove("foto").apply()
+        bajando = ""
+    }
+
     /** Se llama con cada dato de la web: solo hace algo si has cambiado de foto. */
     fun apuntarFoto(contexto: Context, direccion: String, alCambiar: () -> Unit) {
         if (!direccion.startsWith("https://") || direccion == ajustes(contexto).getString("foto", "") || direccion == bajando) return

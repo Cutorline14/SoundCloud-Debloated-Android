@@ -20,6 +20,7 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; foto bienvenida; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 1; foto estreno_cargando; sleep 25; foto estreno_continuar; pulsa "Continue"; sleep 1; foto inicio
 toca 475 1100 3; adb shell input swipe 270 900 270 300 300; sleep 2; foto opciones; atras 2; foto tras_opciones
+adb shell am start -W -n $P/.MainActivity --ez salir true >/dev/null; sleep 1; foto saliendo; sleep 22; foto fuera; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 3
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto buscar
 toca 200 262 4; suene; sleep 6; estado "suena la primera"; toca 150 1005 5; foto grande
 adb shell input motionevent DOWN 270 400; sleep 1; foto pulsada; adb shell input motionevent UP 270 400; sleep 3; estado "en pausa"; foto pausa

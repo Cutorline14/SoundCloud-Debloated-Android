@@ -103,6 +103,7 @@ class MainActivity : Activity(), Motor.Oyente {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (EN_EMULADOR && intent.getBooleanExtra("sin_cuenta", false)) { sinCuenta = true; Motor.orden("sin-cuenta"); alCambiar(Motor.estado) }
+        if (EN_EMULADOR && intent.getBooleanExtra("salir", false)) salir()
         rutaDe(intent)?.let(Motor::ir)
     }
 
@@ -195,6 +196,15 @@ class MainActivity : Activity(), Motor.Oyente {
         entrandoHasta = System.currentTimeMillis() + 10_000 // mientras se abre, se ve la espera
         Motor.orden("entrar")
         alCambiar(Motor.estado)
+    }
+
+    /** Cierra la sesión. La bienvenida tapa la web desde ya. */
+    private fun salir() {
+        sinCuenta = false
+        sesionVista = false
+        enLocal = false
+        if (reproductor.visibility == View.VISIBLE) reproductor.cerrar()
+        Motor.salir()
     }
 
     /** Sin sesión solo se ve la bienvenida o la página de entrar, nunca la web a medias. */
@@ -481,7 +491,7 @@ class MainActivity : Activity(), Motor.Oyente {
         WindowCompat.setDecorFitsSystemWindows(window, false) // la portada del reproductor va también por detrás de ellas
         foto = null
         reproductor = Reproductor(this, alPedirMenu = { hoja.abrir(cancionActual(), deFila = false) })
-        ajustes = Ajustes(this, alPintar = ::repintar, alPedirCarpeta = ::pedirCarpeta)
+        ajustes = Ajustes(this, alPintar = ::repintar, alPedirCarpeta = ::pedirCarpeta, alSalir = ::salir)
         hoja = Hoja(this, alIrse = { if (reproductor.visibility == View.VISIBLE) reproductor.cerrar() })
         bienvenida = Bienvenida(this,
             alEntrar = ::entrar,
