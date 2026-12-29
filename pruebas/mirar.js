@@ -20,7 +20,9 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   await p.goto("https://soundcloud.com/search/sounds?q=nino%20bravo", { waitUntil: "domcontentloaded" }); await esp(9);
   await p.locator(".searchList .sound .sc-artwork").first().click({ timeout: 8000 }).catch((e) => console.log("MARCA click", String(e).slice(0, 200))); await esp(9);
   const ver = async (n) => console.log("MARCA", n, JSON.stringify(await p.evaluate(() => window.avisos.splice(0).filter((a) => /^(comentarios|hecho)/.test(a)).map((a) => a.slice(0, 900)))));
-  if (!await p.evaluate(() => window.avisos.some((a) => /^comentarios/.test(a)))) { await p.evaluate(() => document.querySelector(".searchList .sound .sc-button-play, .sound .sc-button-play")?.click()); await esp(10); }
+  // Aquí no suena nada: se pone a mano la ficha de la canción
+  await p.evaluate(() => { let b = document.querySelector(".playControls"); if (!b) { b = document.createElement("div"); b.className = "playControls"; document.body.append(b); }
+    b.insertAdjacentHTML("beforeend", '<div class="playControls__soundBadge"><a class="playbackSoundBadge__titleLink" href="/juan-alvarez-131/un-beso-y-una-flor-nino-bravo">x</a></div>'); }); await esp(6);
   console.log("MARCA barra", await p.evaluate(() => document.querySelector(".playControls .playbackSoundBadge__titleLink")?.getAttribute("href") + " " + document.querySelectorAll(".sound").length + " " + window.avisos.map((a) => a.slice(0, 40)).join("|")));
   await foto("pag"); await ver("lista");
   // Las escrituras no salen: se interceptan y solo se mira qué se habría mandado, con una sesión inventada
