@@ -65,5 +65,8 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
 
   document.addEventListener("DOMContentLoaded", () => decir("hola"));
   let pendiente = 0;
-  new MutationObserver(() => { pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); oscurecerComentarios(); }, 120); }).observe(document, { childList: true, subtree: true });
+  new MutationObserver(() => {
+    if (document.querySelector(".MuiModal-root")) oscurecerComentarios(); // sin esperar, para que no se vea ni un momento en gris
+    pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); oscurecerComentarios(); }, 120);
+  }).observe(document, { childList: true, subtree: true });
 }
