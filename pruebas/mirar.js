@@ -26,18 +26,13 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   console.log("MARCA barra", await p.evaluate(() => document.querySelector(".playControls .playbackSoundBadge__titleLink")?.getAttribute("href") + " " + document.querySelectorAll(".sound").length + " " + window.avisos.map((a) => a.slice(0, 40)).join("|")));
   console.log("MARCA mira", JSON.stringify(await p.evaluate(async () => { const r = await fetch("/juan-alvarez-131/un-beso-y-una-flor-nino-bravo"), h = await r.text(); let m; try { m = JSON.parse(h.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]).map((d) => d.hydratable); } catch (e) { m = String(e); }
     return [r.status, h.length, m, h.slice(0, 200), document.querySelectorAll(".playControls").length, document.querySelectorAll(".playControls__soundBadge").length, document.documentElement.className, window.avisos.length]; })));
-  await foto("pag"); await ver("lista");
-  // Las escrituras no salen: se interceptan y solo se mira qué se habría mandado, con una sesión inventada
-  await c.addCookies([{ name: "oauth_token", value: "INVENTADA", domain: ".soundcloud.com", path: "/", secure: true }]);
-  await p.route(/api-v2\.soundcloud\.com\/(tracks\/\d+\/comments|comments\/)|graph\.soundcloud\.com/, (r) => { const q = r.request(), cuerpo = q.postData() || "";
-    if (q.method() === "OPTIONS" || q.method() === "GET" || /query UserInteractions/.test(cuerpo)) return r.continue();
-    if (!/body|nteraction/.test(cuerpo) && q.method() !== "DELETE") return r.continue();
-    console.log("MARCA saldría", q.method(), q.url().replace(/client_id=\w+/, "client_id=X"), q.headers().authorization, cuerpo.slice(0, 500));
-    return r.fulfill({ status: 200, headers: { "access-control-allow-origin": "https://soundcloud.com" }, contentType: "application/json", body: JSON.stringify({ data: { ok: 1 } }) }); });
-  const cancion = "/juan-alvarez-131/un-beso-y-una-flor-nino-bravo", orden = (que, d) => p.evaluate((x) => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: x })), que + ":" + JSON.stringify(d));
-  await orden("comentar", { cancion, texto: "hola: \"qué tal\"\n😀", segundo: 72 }); await esp(4); await ver("comentar");
-  await orden("comentario-gusta", { cancion, id: "123", si: true }); await esp(2); await orden("comentario-gusta", { cancion, id: "123", si: false }); await esp(2); await ver("gusta");
-  await orden("comentario-borrar", { cancion, id: "123" }); await esp(4); await ver("borrar");
-  await orden("comentar", { cancion: "/otra/cancion", texto: "no", segundo: 1 }); await esp(3); await ver("otra");
+  console.log("MARCA gustos", JSON.stringify(await p.evaluate(async () => {
+    const h = await (await fetch("/juan-alvarez-131/un-beso-y-una-flor-nino-bravo")).text(), pa = JSON.parse(h.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]), cli = pa.find((d) => d.hydratable === "apiClient").data.id, s = pa.find((d) => d.hydratable === "sound").data;
+    const com = await (await fetch(`https://api-v2.soundcloud.com/tracks/${s.id}/comments?client_id=${cli}&threaded=1&limit=5&offset=0`)).json();
+    const r = [com.collection[0].user, com.collection[0].self, s.user_id];
+    const Q = "query UserInteractions($parentUrn: String!, $interactionTypeUrn: String!, $targetUrns: [String!]!) { user: userInteractions(parentUrn: $parentUrn, interactionTypeUrn: $interactionTypeUrn, targetUrns: $targetUrns) { interactionCounts { count interactionTypeValueUrn } interactionTypeUrn targetUrn userInteraction } }";
+    const V = { parentUrn: "soundcloud:tracks:" + s.id, interactionTypeUrn: "sc:interactiontype:reaction", targetUrns: com.collection.map((c) => "soundcloud:comments:" + c.id) };
+    for (const cab of [{}, { "apollographql-client-name": "v2" }]) { try { const x = await fetch("https://graph.soundcloud.com/graphql?client_id=" + cli, { method: "POST", headers: { "Content-Type": "application/json", ...cab }, body: JSON.stringify({ operationName: "UserInteractions", query: Q, variables: V }) }); r.push([x.status, (await x.text()).slice(0, 900)]); } catch (e) { r.push(String(e)); } }
+    return r; })));
   await b.close();
 })();
