@@ -24,6 +24,8 @@ window.addEventListener("storage", ({ key, newValue }) => {
   if (key?.startsWith(GUARDADO) && newValue) cambiarFuera(key.slice(GUARDADO.length), leerValor(newValue, {}));
 });
 
+const COMUN = {}; // lo que toques.js le presta a baraja.js
+
 /* La paleta elegida en la app. Se guarda para pintar la página desde el primer momento */
 const PINTURA = GUARDADO + "pintura";
 const pintura = GM_addStyle("");

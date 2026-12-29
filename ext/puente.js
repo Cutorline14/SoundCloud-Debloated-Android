@@ -1,0 +1,352 @@
+"use strict";
+// Mete el script en la página antes de que cargue y hace de mensajero entre la página y la app.
+{
+  const meter = document.createElement("script");
+  meter.textContent = globalThis.codigoDelGuion;
+  (document.head || document.documentElement).append(meter);
+  meter.remove();
+  delete globalThis.codigoDelGuion;
+
+  document.addEventListener("sl-app-pide", async ({ detail }) => {
+    const { id, ...peticion } = JSON.parse(detail);
+    const respuesta = await browser.runtime.sendMessage({ tipo: "pedir", navegador: navigator.userAgent, ...peticion }).catch((e) => ({ error: String(e) }));
+    document.dispatchEvent(new CustomEvent("sl-app-responde", { detail: JSON.stringify({ id, ...respuesta }) }));
+  });
+
+  if (window.top === window.self) {
+    const uno = (selector, dentro = document) => dentro.querySelector(selector);
+    const app = browser.runtime.connect();
+
+    // El script marca la página al arrancar. Si no está la marca, no ha arrancado.
+    document.addEventListener("DOMContentLoaded", () => {
+      if (!document.documentElement.hasAttribute("data-sl")) browser.runtime.sendMessage({ tipo: "guion-fallo", version: document.documentElement.dataset.slVersion || "" });
+    });
+
+    // Si YouTube no deja poner un vídeo, queda apuntado el motivo para las pruebas
+    window.addEventListener("message", ({ origin, data }) => {
+      if (origin === "https://www.youtube.com" && typeof data === "string" && data.includes('"onError"')) browser.runtime.sendMessage({ tipo: "registro", texto: "YouTube " + data.slice(0, 200) });
+    });
+
+    /* Qué suena: se lee de la barra de SoundCloud, que el script también usa para YouTube */
+    const segundos = (el) => (el?.textContent.match(/(\d+(?::\d+)+)\s*$/)?.[1] || "").split(":").reduce((s, n) => s * 60 + (+n || 0), 0);
+    const pieza = (selector) => {
+      const barra = uno(".playControls");
+      return barra && uno(selector + (barra.classList.contains("sl-con-yt") ? ".sl-yt" : ":not(.sl-yt)"), barra);
+    };
+    const textoDe = (el) => el?.title || el?.lastElementChild?.textContent.trim() || el?.textContent.trim() || "";
+
+    const rutaDe = (enlace) => { const href = enlace?.getAttribute("href"); return href ? new URL(href, location.origin).pathname : ""; };
+
+    const ENTRAR = ".header .loginButton, .header__loginMenu, .header .signupButton";
+
+    const CUADRO = ".webAuthContainerWrapper:not(.hidden)"; // la página de entrar, encima de la web
+
+    // Con el cuadro viene un velo gris que tapa toda la web. Al entrar se deja liso; si sigues sin cuenta, se quita.
+    const velos = new Set();
+    setInterval(() => {
+      if (!uno(CUADRO)) return void velos.clear();
+      const sinCuenta = document.documentElement.hasAttribute("data-sl-sin-cuenta");
+      // Lo que haya encima de la web en una esquina y no sea la web ni el cuadro
+      for (const el of document.elementsFromPoint(4, innerHeight - 4)) {
+        if (el.closest("#app, .webAuthContainerWrapper, .playControls, [id^=sl-]") || el === document.body || el === document.documentElement || velos.has(el)) continue;
+        velos.add(el);
+        browser.runtime.sendMessage({ tipo: "registro", texto: "Velo: " + el.cloneNode(false).outerHTML.slice(0, 300) });
+      }
+      for (const el of velos) {
+        el.style.setProperty("background", "#121212", "important");
+        if (sinCuenta) {
+          uno(".modal__closeButton", el)?.click(); // si solo se escondiera, SoundCloud no pondría la canción hasta cerrarlo
+          el.style.setProperty("display", "none", "important");
+        }
+        else el.style.removeProperty("display");
+      }
+    }, 300);
+
+    /* La última de YouTube. Si Android cierra la app o la página, SoundCloud vuelve con otra canción, la normal que
+       tenía preparada: en su lugar se enseña la de YouTube, en pausa y por donde iba, hasta que suene algo. */
+    const ULTIMA = "sl-app-ultima";
+    let ultima = null, apuntada = 0;
+    try { ultima = JSON.parse(localStorage.getItem(ULTIMA)); } catch { /* no hay */ }
+    function recordar(ahora) {
+      if (ahora.suena || ahora.youtube) ultima = null;
+      if (ahora.youtube && ahora.titulo && ahora.tiempo) {
+        if (Math.abs(ahora.tiempo - apuntada) < 5) return;
+        apuntada = ahora.tiempo;
+        const { titulo, artista, portada, tiempo, duracion, cancion, autor } = ahora;
+        localStorage.setItem(ULTIMA, JSON.stringify({ titulo, artista, portada, tiempo, duracion, cancion, autor }));
+      } else if (ahora.suena && !ahora.youtube && ahora.tiempo > 2) { localStorage.removeItem(ULTIMA); apuntada = 0; }
+    }
+    // El script la pone por ese punto, como cuando pulsas en la onda de su página
+    function retomar() {
+      const { titulo, artista, portada, tiempo, duracion, cancion, autor } = ultima;
+      const pista = { titulo, artista, url: cancion, urlArtista: autor, portada: portada ? `url("${portada}")` : "", go: true, apagada: true, duracion };
+      window.postMessage(JSON.stringify({ sl: "saltar", pista, parte: duracion ? tiempo / duracion : 0 }), location.origin);
+      ultima = null;
+    }
+
+    // Las portadas de los lados, para verlas al deslizar. Salen de la lista que guarda el script; en aleatorio no se sabe
+    const enGrande = (fondo) => fondo?.match(/url\("?([^")]+)/)?.[1].replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1") || "";
+    let lados = { clave: "", portadaAnterior: "", portadaSiguiente: "" };
+    function vecinas(cancion, aleatorio) {
+      const guardada = localStorage.getItem("sl-lista") || "", clave = cancion + aleatorio + guardada.length;
+      if (clave === lados.clave && (lados.portadaSiguiente || Date.now() - lados.cuando < 5000)) return lados;
+      let pistas = [];
+      try { pistas = JSON.parse(guardada).pistas || []; } catch { /* no hay */ }
+      const url = cancion.replace(/\/s-[^/]+$/, ""), i = aleatorio || !url ? -1 : pistas.findIndex((p) => p.url === url);
+      const deLado = (pista) => {
+        if (i < 0 || !pista) return "";
+        const enPagina = document.querySelector(`#content a[href^="${CSS.escape(pista.url).replace(/\\([/])/g, "$1")}"]`)?.closest(".sound, .playableTile, .trackItem, .soundBadge");
+        return enGrande(pista.portada) || enGrande(enPagina?.querySelector('[style*="background-image"]')?.style.backgroundImage);
+      };
+      return lados = { clave, cuando: Date.now(), portadaAnterior: deLado(pistas[i - 1]), portadaSiguiente: deLado(pistas[i + 1]) };
+    }
+
+    function estado() {
+      const ficha = pieza(".playControls__soundBadge"), linea = pieza(".playControls__timeline");
+      const portada = ficha && uno(".playbackSoundBadge__avatar span", ficha)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
+      const gusta = ficha && uno(".playbackSoundBadge__like", ficha);
+      const cancion = rutaDe(ficha && uno(".playbackSoundBadge__titleLink", ficha)), aleatorio = !!uno(".shuffleControl.m-shuffling");
+      const { portadaAnterior, portadaSiguiente } = vecinas(cancion, aleatorio);
+      return {
+        portadaAnterior, portadaSiguiente, cancion, aleatorio,
+        titulo: ficha ? textoDe(uno(".playbackSoundBadge__titleLink", ficha)) : "",
+        artista: ficha ? textoDe(uno(".playbackSoundBadge__lightLink", ficha)) : "",
+        portada: portada?.replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1") || "",
+        repetir: uno(".repeatControl.m-one") ? "una" : uno(".repeatControl.m-all") ? "todas" : "",
+        cola: !!uno(".playControls.m-queueVisible"),
+        suena: !!pieza(".playControls__play")?.classList.contains("playing"),
+        youtube: !!uno(".playControls.sl-con-yt"),
+        gusta: gusta ? (gusta.classList.contains("sc-button-selected") ? "si" : "no") : "",
+        tiempo: linea ? segundos(uno(".playbackTimeline__timePassed", linea)) : 0,
+        duracion: linea ? segundos(uno(".playbackTimeline__duration", linea)) : 0,
+        sesion: uno(".header__userNavUsernameButton") ? "si" : uno(ENTRAR) ? "no" : "",
+        entrando: !document.documentElement.hasAttribute("data-sl-sin-cuenta") && !!uno(CUADRO),
+        perfil: uno(".header__userNavUsernameButton")?.getAttribute("href") || "",
+        avatar: enGrande(uno('.header__userNavUsernameButton [style*="background-image"]')?.style.backgroundImage),
+        ruta: location.pathname,
+        listo,
+        pintada: pintada(),
+        autor: rutaDe(ficha && uno(".playbackSoundBadge__lightLink", ficha)),
+        idioma: document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || "",
+        ventana: !!uno(".modal__closeButton") && !document.documentElement.hasAttribute("data-sl-discreto"),
+        panel: !!uno("#sl-panel[open]")
+      };
+    }
+    let ultimo = "";
+    setInterval(() => {
+      if (document.documentElement.hasAttribute("data-sl-reintento")) return;
+      let ahora = estado();
+      recordar(ahora);
+      if (ultima) ahora = { ...ahora, ...ultima, youtube: true, gusta: "" };
+      const texto = JSON.stringify(ahora);
+      if (texto !== ultimo) app.postMessage(ahora);
+      ultimo = texto;
+    }, 500);
+
+    document.addEventListener("sl-app-avisa", ({ detail }) => browser.runtime.sendMessage({ tipo: "aviso", texto: detail }));
+
+    /* Primera carga */
+    // SoundCloud baja cada sección la primera vez que se abre. Se abren todas mientras la app enseña su icono, y se
+    // termina en la que tocaba: cuando ves algo, ya está cargado. Si tarda demasiado, no se espera más.
+    let listo = false;
+    const hasta = async (mirar, limite) => {
+      for (const fin = Date.now() + limite; Date.now() < fin && !listo;) {
+        if (mirar()) return true;
+        await new Promise((sigue) => setTimeout(sigue, 60));
+      }
+    };
+    const aLaVista = (selector) => !!uno(selector)?.getClientRects().length;
+    // Si la sección que está abierta ya tiene algo que enseñar
+    function pintada() {
+      const { pathname } = location;
+      if (pathname.startsWith("/search")) return aLaVista(".searchOptions__navigationItem");
+      if (pathname.startsWith("/you/")) return aLaVista("#content :is(.playableTile, .soundList__item, .collectionSection__top)");
+      if (!/^\/(discover)?$/.test(pathname)) return true;
+      const marco = uno(".homeSduiEmbed iframe"); // Inicio va en un marco
+      if (marco) {
+        // Las portadas se bajan todas ya, no al llegar a ellas, y se espera a las que se ven
+        const fotos = [...marco.contentDocument?.images || []];
+        for (const foto of fotos) if (foto.loading === "lazy") foto.loading = "eager";
+        const deArriba = fotos.filter((foto) => foto.getBoundingClientRect().top < innerHeight);
+        return deArriba.length > 3 && deArriba.every((foto) => foto.complete && foto.naturalWidth);
+      }
+      return aLaVista("#content :is(.mixedSelectionModule, .selectionModule)");
+    }
+    // SoundCloud tiene dos Inicios. Si al arrancar tarda en saber cuál toca, pone el antiguo: se vuelve a abrir hasta
+    // que sale el nuevo. A quien no lo tiene en su cuenta solo se le intenta una vez.
+    const VISTO = "sl-app-inicio-nuevo";
+    async function traerInicio(pathname) {
+      const nuevo = () => location.pathname === pathname && !!uno(".homeSduiEmbed iframe"), antiguo = () => location.pathname === pathname && aLaVista("#content .mixedSelectionModule");
+      for (let van = localStorage.getItem(VISTO) ? 5 : 1; ; van--) {
+        await hasta(() => nuevo() || antiguo(), 5000);
+        if (nuevo() || !van || listo) break;
+        ir("/you/likes");
+        await hasta(() => location.pathname === "/you/likes" && !uno("#content .mixedSelectionModule"), 1500);
+        await hasta(() => false, 700);
+        ir(pathname);
+        await hasta(() => location.pathname === pathname, 1500);
+      }
+      if (nuevo()) localStorage.setItem(VISTO, "si");
+      await hasta(pintada, 6000);
+    }
+    async function precargar() {
+      const destino = location.pathname + location.search;
+      await hasta(() => uno(ENTRAR) || uno(".header__userNavUsernameButton"), 15000);
+      if (uno(ENTRAR) && !uno(".header__userNavUsernameButton")) return void (listo = true); // sin sesión no hay nada que preparar
+      const { pathname } = new URL(destino, location.origin);
+      // Si vienes de un enlace a una canción, se enseña esa cuanto antes
+      if (/^\/$|^\/(discover|search|you)(\/|$)/.test(pathname)) for (const [ruta, senal] of [["/you/likes", "#content .playableTile"], ["/search", ".searchOptions__navigationItem"], ["/you/sets", "#content .playableTile"]]) {
+        if (listo) return;
+        ir(ruta);
+        await hasta(() => location.pathname === ruta && aLaVista(senal), 4000);
+      }
+      if (listo) return;
+      if (location.pathname !== pathname) { ir(destino); await hasta(() => location.pathname === pathname, 1500); }
+      if (/^\/(discover)?$/.test(pathname)) await traerInicio(pathname);
+      else await hasta(() => location.pathname === pathname && aLaVista("#content .playableTile, #content .sound, #content .trackItem, #content .settingsMain, iframe.webiIframe:not(.sc-hidden), #content iframe"), 4000);
+      await hasta(() => false, 500); // para que termine de pintarse
+      listo = true;
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", precargar);
+    else precargar();
+
+    /* Botones de la app */
+    // SoundCloud abre los enlaces de su web sin recargar, así la música no se corta
+    function ir(ruta) {
+      const enlace = document.createElement("a");
+      enlace.href = ruta;
+      document.body.append(enlace);
+      enlace.click();
+      enlace.remove();
+      scrollTo(0, 0);
+    }
+    // Recién cargada, SoundCloud a veces no hace caso: si sigues en la misma página, se repite
+    let pedida = "";
+    function irSeguro(ruta, veces = 3) {
+      const antes = location.pathname, { pathname } = new URL(ruta, location.origin);
+      pedida = ruta;
+      ir(ruta);
+      if (veces && pathname !== antes) setTimeout(() => { if (pedida === ruta && location.pathname === antes) irSeguro(ruta, veces - 1); }, 1200);
+    }
+    // Abre una lista y pone su primera canción, o la que se diga detrás: «/you/likes /artista/cancion». Las que están más
+    // abajo van apareciendo solas; se espera hasta 40 segundos.
+    const CANCIONES = "#content :is(.playableTile, .trackItem, .soundTitle)", PLAY = ".sc-button-play:not(.sc-button-disabled)";
+    const sinClave = (camino) => camino.replace(/\/s-[^/]+$/, "");
+    let pidiendo = 0;
+    function poner(ruta, veces = 80, turno = ++pidiendo) {
+      if (turno !== pidiendo) return; // has pedido otra cosa
+      const [lista, cual] = ruta.split(" ");
+      if (veces === 80) ir(lista);
+      // En una búsqueda se espera un poco: al principio aún están los resultados de la anterior
+      const { pathname, search } = new URL(lista, location.origin), llegado = location.pathname === pathname && (!search || veces < 77);
+      const esEsa = (caja) => !cual || [...caja.querySelectorAll("a")].some((a) => sinClave(rutaDe(a)) === sinClave(cual));
+      const caja = llegado ? [...document.querySelectorAll(CANCIONES)].find((c) => uno(PLAY, c) && esEsa(c)) : null, boton = caja && uno(PLAY, caja);
+      if (boton?.classList.contains("sc-button-pause") && sonando()) return; // ya suena: pulsar la pararía
+      if (boton) boton.click();
+      else if (veces) setTimeout(poner, 500, ruta, veces - 1, turno);
+    }
+    const pulsar = {
+      play: () => pieza(".playControls__play")?.click(),
+      siguiente() {
+        const antes = estado();
+        pieza(".playControls__next")?.click();
+        // Alguna vez SoundCloud no hace caso al primer toque: si sigue la misma, se repite una vez
+        setTimeout(() => {
+          const ahora = estado();
+          if (!antes.youtube && !ahora.youtube && ahora.titulo === antes.titulo && ahora.tiempo > antes.tiempo) pieza(".playControls__next")?.click();
+        }, 2000);
+      },
+      // Al deslizar se quiere la de antes, no empezar esta de nuevo
+      "anterior-ya"() {
+        document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "saltar:0" }));
+        setTimeout(() => pieza(".playControls__prev")?.click(), 200);
+      },
+      "sin-cuenta": () => document.documentElement.setAttribute("data-sl-sin-cuenta", ""),
+      entrar() {
+        document.documentElement.removeAttribute("data-sl-sin-cuenta");
+        const boton = uno(".header .loginButton") || uno(".header__loginMenu a, .header__loginMenu button");
+        if (boton) boton.click();
+        else ir("/signin");
+      },
+      anterior: () => pieza(".playControls__prev")?.click(),
+      gusta: () => uno(".playbackSoundBadge__like", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
+      cancion: () => uno(".playbackSoundBadge__titleLink", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
+      aleatorio: () => uno(".shuffleControl")?.click(),
+      repetir: () => uno(".repeatControl")?.click(),
+      cola: () => uno(".playbackSoundBadge__showQueue", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
+      "cerrar-cola": () => uno(".playControls.m-queueVisible .queue__hide")?.click(),
+      "cerrar-panel": () => uno("#sl-panel")?.close()
+    };
+    const sonando = () => !!pieza(".playControls__play")?.classList.contains("playing");
+let fondo = false;
+
+app.onMessage.addListener(({ orden, ruta, parte }) => {
+
+  if (orden === "fondo" || orden === "frente")
+    fondo = orden === "fondo";
+
+  // Permitir pausar y reproducir también en segundo plano.
+  if (orden === "pausar")
+    return void (sonando() && pulsar.play());
+
+  if (orden === "seguir")
+    return void (!sonando() && pulsar.play());
+
+  const youtube = !!ultima ||
+    !!uno(".playControls.sl-con-yt");
+
+  if (ultima && ["play", "siguiente"].includes(orden)) {
+    retomar();
+
+    if (orden === "siguiente")
+      setTimeout(pulsar.siguiente, 600);
+
+    return;
+  }
+
+  if (youtube && orden === "play")
+    document.dispatchEvent(
+      new CustomEvent("sl-app-orden", { detail: "tocada" })
+    );
+
+  if (["ir", "poner"].includes(orden)) {
+    listo = true;
+    ultimo = "";
+  }
+
+  if (orden === "ir")
+    irSeguro(ruta);
+  else if (orden === "poner")
+    poner(ruta);
+  else if (ultima && orden === "saltar")
+    ultima.tiempo = Math.round(parte * ultima.duracion);
+  else if (
+    ["playlists", "idioma", "coche", "comentar",
+     "comentario-gusta", "comentario-borrar"].includes(orden)
+  )
+    document.dispatchEvent(
+      new CustomEvent("sl-app-orden", {
+        detail: `${orden}:${ruta}`
+      })
+    );
+  else if (orden === "colores")
+    document.dispatchEvent(
+      new CustomEvent("sl-app-orden", {
+        detail: "colores:" + ruta
+      })
+    );
+  else if (orden === "saltar")
+    document.dispatchEvent(
+      new CustomEvent("sl-app-orden", {
+        detail: "saltar:" + parte
+      })
+    );
+  else if (pulsar[orden])
+    pulsar[orden]();
+  else
+    document.dispatchEvent(
+      new CustomEvent("sl-app-orden", { detail: orden })
+    );
+});
+  }
+}
