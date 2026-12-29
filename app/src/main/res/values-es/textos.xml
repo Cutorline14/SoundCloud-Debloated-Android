@@ -105,4 +105,24 @@
     <string name="refrescar">Actualizar</string>
     <string name="sin_cargar">No se ha podido cargar. Toca para probar otra vez</string>
     <string name="vacia">Aquí no hay nada todavía</string>
+    <string name="nada_mas">No hay más canciones detrás</string>
+    <string name="sonando">Sonando</string>
+    <string name="en_pausa">En pausa</string>
+    <string name="mover">Mover</string>
+    <string name="traducido_ia">Traducido con IA</string>
+    <string name="traduciendo_ia">Traduciendo con IA…</string>
+    <string name="ia_clave_mal">La clave de la IA no vale</string>
+    <string name="ia_sin_cupo">IA sin cupo por ahora</string>
+    <string name="ia_no_contesta">La IA no contesta</string>
+    <string name="traduccion">Traducción</string>
+    <string name="ia">Traducir con IA</string>
+    <string name="que_ia">Entiende la jerga de los comentarios. Con una clave gratuita de Google</string>
+    <string name="sin_clave">Sin clave</string>
+    <string name="puesta">Puesta</string>
+    <string name="pega_clave">Pega aquí tu clave</string>
+    <string name="como_ia">1. Toca «Conseguir clave» y entra con tu cuenta de Google.\n2. Crea una clave y cópiala.\n3. Vuelve aquí y pégala.\n\nSe guarda solo en este móvil. El texto de los comentarios se manda a Google para traducirlo.</string>
+    <string name="conseguir_clave">Conseguir clave</string>
+    <string name="guardar">Guardar</string>
+    <string name="probando_clave">Probando la clave…</string>
+    <string name="clave_bien">Funciona: «%1$s»</string>
 </resources>

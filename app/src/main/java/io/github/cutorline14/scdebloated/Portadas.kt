@@ -7,6 +7,8 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.util.LruCache
+import android.widget.ImageView
 import java.io.File
 import java.net.URL
 import java.util.concurrent.Executors
@@ -24,6 +26,30 @@ object Portadas {
             (suya ?: tuFoto(contexto))?.let { reducida(it, lado) }
         }
     }.getOrNull()
+
+    /* ---------- Las pequeñas de las listas ---------- */
+    private val pequenas = LruCache<String, Bitmap>(200)
+    private val esperan = mutableMapOf<String, MutableSet<ImageView>>() // dirección → quién la quiere: la misma puede salir en varias filas
+    private val descargas = Executors.newFixedThreadPool(3)
+    private val alaVista = Handler(Looper.getMainLooper())
+
+    /** La pone en [vista], ahora o cuando llegue, salvo que para entonces ya enseñe otra. Se llama desde la pantalla. */
+    fun ponerEn(vista: ImageView, direccion: String) {
+        if (vista.tag == direccion && vista.drawable != null) return
+        vista.tag = direccion
+        vista.setImageBitmap(pequenas[direccion])
+        if (pequenas[direccion] != null || !sirve(direccion)) return
+        esperan[direccion]?.let { it += vista; return }
+        esperan[direccion] = mutableSetOf(vista)
+        val contexto = vista.context.applicationContext
+        descargas.execute {
+            val foto = cargar(contexto, direccion, 200)?.let { if (it.width > 240) Bitmap.createScaledBitmap(it, 200, 200 * it.height / it.width, true) else it }
+            alaVista.post {
+                if (foto != null) pequenas.put(direccion, foto)
+                for (v in esperan.remove(direccion).orEmpty()) if (v.tag == direccion) v.setImageBitmap(foto)
+            }
+        }
+    }
 
     /* ---------- Tu foto de SoundCloud, para las canciones del móvil que no traen ---------- */
     private fun memoria(contexto: Context) = File(contexto.filesDir, "perfil.jpg") // guardada, para que salga también sin conexión

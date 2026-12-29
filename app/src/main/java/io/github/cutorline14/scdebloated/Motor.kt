@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import org.json.JSONArray
 import org.json.JSONObject
 import org.mozilla.geckoview.AllowOrDeny
 import org.mozilla.geckoview.GeckoResult
@@ -332,6 +333,9 @@ object Motor {
     fun comentariosDe(cancion: String) = comentarios?.takeIf { it.cancion == cancion }
     private var comentarios: DeCancion? = null
 
+    /** Las canciones que vienen, mientras se están mirando. */
+    var alLlegarCola: ((List<EnCola>) -> Unit)? = null
+
     private var deLaWeb = JSONObject()
     private var callando = false // se acaba de pedir a la web que pare
 
@@ -358,7 +362,8 @@ object Motor {
             } else if (que.startsWith("comentarios:")) {
                 comentarios = DeCancion.leer(JSONObject(que.substring(12)))
                 contar()
-            } else if (que.startsWith("coche:")) Listas.llegar(JSONObject(que.substring(6)))
+            } else if (que.startsWith("cola:")) alLlegarCola?.invoke(EnCola.leer(JSONArray(que.substring(5))))
+            else if (que.startsWith("coche:")) Listas.llegar(JSONObject(que.substring(6)))
             else if (que.startsWith("hecho:")) {
                 val (cual, bien) = que.substring(6).split(" ")
                 oyente?.alHacer(cual, bien == "si")

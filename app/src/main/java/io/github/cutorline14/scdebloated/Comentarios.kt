@@ -3,7 +3,6 @@ package io.github.cutorline14.scdebloated
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
-import android.graphics.Bitmap
 import android.graphics.Outline
 import android.graphics.Typeface
 import android.icu.text.RelativeDateTimeFormatter
@@ -15,7 +14,6 @@ import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
 import android.text.TextWatcher
-import android.util.LruCache
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -33,8 +31,6 @@ import android.widget.ListView
 import android.widget.TextView
 import android.widget.Toast
 import org.json.JSONObject
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
 
 /** Un comentario. [segundo] es -1 si no va con ningún momento de la canción. [mio]: lo has escrito tú y puedes borrarlo. */
 class Comentario(datos: JSONObject) {
@@ -257,7 +253,7 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
         progreso.text = ""
         filas.notifyDataSetChanged()
         val textos = datos?.lista?.map { it.texto }.orEmpty()
-        if (traduciendo && textos.isNotEmpty()) Traductor.traducir(textos, idioma) { que ->
+        if (traduciendo && textos.isNotEmpty()) Traductor.traducir(pantalla, textos, idioma) { que ->
             if (que == 0) progreso.text = "" else progreso.setText(que)
             filas.notifyDataSetChanged()
         }
@@ -398,7 +394,7 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
             texto.text = if (traducido == null || c.original) c.texto else traducido
             if (traducido == null) { texto.setOnClickListener(null); texto.isClickable = false }
             else texto.setOnClickListener { c.original = !c.original; filas.notifyDataSetChanged() }
-            fecha.text = listOfNotNull(hace(c.fecha).ifEmpty { null }, traducido?.let { pantalla.getString(if (c.original) R.string.original else R.string.traducido) }).joinToString("  ·  ")
+            fecha.text = listOfNotNull(hace(c.fecha).ifEmpty { null }, traducido?.let { pantalla.getString(if (c.original) R.string.original else if (Traductor.conIA(c.texto, idioma)) R.string.traducido_ia else R.string.traducido) }).joinToString("  ·  ")
             borrar.visibility = if (c.mio) VISIBLE else GONE
             borrar.setOnClickListener { borrar(c) }
             gusta.poner(if (c.gusta) "si" else "no", c.id)
@@ -406,13 +402,7 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
             minuto.visibility = if (c.segundo < 0) GONE else VISIBLE
             minuto.text = reloj(c.segundo)
             minuto.setOnClickListener { if (duracion > 0) Motor.orden("saltar", parte = (c.segundo / duracion.toFloat()).coerceIn(0f, 1f)) }
-            foto.tag = c.foto
-            foto.setImageBitmap(fotos[c.foto])
-            if (fotos[c.foto] == null && Portadas.sirve(c.foto) && pedidas.add(c.foto)) descargas.execute {
-                val nueva = Portadas.cargar(pantalla, c.foto)
-                // Al llegar se repasan todas las filas: la misma persona puede salir en varias
-                pantalla.runOnUiThread { pedidas.remove(c.foto); if (nueva != null) { fotos.put(c.foto, nueva); if (isAttachedToWindow && foto.tag == c.foto) foto.setImageBitmap(nueva) else filas.notifyDataSetChanged() } }
-            }
+            Portadas.ponerEn(foto, c.foto)
         }
     }
 
@@ -433,10 +423,4 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
     private fun letras(tamano: Float, color: Int) = TextView(pantalla).apply { textSize = tamano; setTextColor(color) }
 
     private fun dp(medida: Int) = (medida * resources.displayMetrics.density).toInt()
-
-    private companion object {
-        val fotos = LruCache<String, Bitmap>(120)
-        val pedidas = mutableSetOf<String>()
-        val descargas: ExecutorService = Executors.newFixedThreadPool(3)
-    }
 }

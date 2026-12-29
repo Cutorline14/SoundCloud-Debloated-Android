@@ -46,6 +46,7 @@ android {
 
 dependencies {
     implementation("androidx.core:core:1.19.1")
+    implementation("androidx.recyclerview:recyclerview:1.4.0") // arrastrar las canciones de «A continuación»
     implementation("com.google.mlkit:translate:17.0.3") // traducir comentarios, dentro del móvil
     implementation("com.google.mlkit:language-id:17.0.6")
     implementation("org.mozilla.geckoview:geckoview:162.0.20261218144139")

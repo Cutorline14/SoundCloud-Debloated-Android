@@ -153,7 +153,7 @@ class Servicio : MediaBrowserService() {
                 // Los encendidos llevan un punto debajo: el coche pinta todos los iconos del mismo color
                 .addCustomAction(ALEATORIO, getString(R.string.aleatorio), if (aleatorio) R.drawable.i_aleatorio_si else R.drawable.i_aleatorio)
                 .addCustomAction(REPETIR, getString(R.string.repetir), when (repetir) { "todas" -> R.drawable.i_repetir_si; "una" -> R.drawable.i_repetir_una_si; else -> R.drawable.i_repetir })
-                // El corazón. En las de YouTube no sale, porque no se sabe si ya te gustan
+                // El corazón, en cuanto se sabe si ya te gusta
                 .apply { if (gusta.isNotEmpty()) addCustomAction(GUSTA, getString(R.string.me_gusta), if (gusta == "si") R.drawable.i_likes else R.drawable.i_likes_borde) }
                 .build())
         }

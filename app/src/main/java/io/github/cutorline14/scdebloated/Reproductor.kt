@@ -58,7 +58,8 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     }
     private val menu = boton(R.drawable.i_mas, R.string.mas) { alPedirMenu() }
     private val anadir = boton(R.drawable.i_anadir, R.string.playlists_de) { cerrar(); Motor.orden("playlists", Motor.estado.optString("cancion")) }
-    private val cola = boton(R.drawable.i_listas, R.string.cola) { cerrar(); Motor.orden("cola") }
+    private val cola = Cola(pantalla, alPedirMenu)
+    private val verCola = boton(R.drawable.i_listas, R.string.cola) { cola.abrir() }
     private val contenido = LinearLayout(pantalla).apply { orientation = LinearLayout.VERTICAL }
 
     /* ---------- Pasar de canción ---------- */
@@ -156,7 +157,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
             boton(R.drawable.i_anterior, R.string.anterior) { Motor.orden("anterior") }.apply { background = Dibujo.pulsable(ETIQUETA, dp(28)) },
             play,
             boton(R.drawable.i_siguiente, R.string.siguiente) { Motor.orden("siguiente") }.apply { background = Dibujo.pulsable(ETIQUETA, dp(28)) })
-        val extras = fila(46, aleatorio, repetir, gusta, verComentarios, anadir, cola)
+        val extras = fila(46, aleatorio, repetir, gusta, verComentarios, anadir, verCola)
             .apply { background = Dibujo.redondo(ETIQUETA, dp(28)); setPadding(dp(6), dp(6), dp(6), dp(6)) }
 
         contenido.addView(arriba)
@@ -174,16 +175,18 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         }, LayoutParams(MATCH_PARENT, dp(320), Gravity.BOTTOM))
         addView(contenido, LayoutParams(MATCH_PARENT, MATCH_PARENT))
         addView(comentarios, LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        addView(cola, LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
     /** La portada llega hasta los bordes; lo demás se aparta de las barras de Android. */
     fun bordes(izquierda: Int, arriba: Int, derecha: Int, abajo: Int, conTeclado: Int) {
         contenido.setPadding(izquierda, arriba, derecha, abajo)
+        cola.setPadding(izquierda, arriba, derecha, abajo)
         comentarios.bordes(izquierda, derecha, conTeclado) // al escribir, la hoja sube con el teclado
     }
 
-    /** Primero se cierran los comentarios y después el reproductor. */
-    fun atras() = if (comentarios.abierta) comentarios.cerrar() else cerrar()
+    /** Primero se cierra lo que haya encima y después el reproductor. */
+    fun atras() = if (cola.abierta) cola.cerrar() else if (comentarios.abierta) comentarios.cerrar() else cerrar()
 
     fun abrir() {
         visibility = VISIBLE
@@ -192,6 +195,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     }
 
     fun cerrar() {
+        cola.cerrar()
         animate().translationY(height.toFloat()).setDuration(180).withEndAction { visibility = GONE; translationY = 0f; comentarios.visibility = GONE }.start()
     }
 
@@ -204,8 +208,9 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         artista.visibility = if (artista.text.isEmpty()) GONE else VISIBLE
         artista.setOnClickListener { estado.optString("autor").ifEmpty { null }?.let { autor -> cerrar(); Motor.ir(autor) } }
         val local = estado.optBoolean("local")
-        for (b in listOf(menu, anadir, cola, gusta, verComentarios)) b.visibility = if (local) GONE else VISIBLE // son cosas de SoundCloud
-        if (local) comentarios.visibility = GONE
+        for (b in listOf(menu, anadir, verCola, gusta, verComentarios)) b.visibility = if (local) GONE else VISIBLE // son cosas de SoundCloud
+        if (local) { comentarios.visibility = GONE; cola.cerrar() }
+        cola.alCambiar(estado)
         val lista = estado.optJSONObject("lista").takeIf { !local }
         val ruta = lista?.optString("ruta").orEmpty()
         playlist.text = if (ruta == Listas.LIKES) pantalla.getString(R.string.likes) else lista?.optString("nombre").orEmpty()
@@ -221,7 +226,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         encender(aleatorio, estado.optBoolean("aleatorio"))
         repetir.setImageResource(if (estado.optString("repetir") == "una") R.drawable.i_repetir_una else R.drawable.i_repetir)
         encender(repetir, estado.optString("repetir").isNotEmpty())
-        gusta.poner(estado.optString("gusta"), estado.optString("cancion")) // en las de YouTube no se puede saber: sale apagado
+        gusta.poner(estado.optString("gusta"), estado.optString("cancion")) // apagado mientras no se sepa
         val suyos = Motor.comentariosDe(estado.optString("cancion"))
         comentarios.poner(suyos, estado)
         cuantos.text = suyos?.total?.let { if (it >= 1000) "${it / 1000}k" else if (it > 0) "$it" else "" }.orEmpty()

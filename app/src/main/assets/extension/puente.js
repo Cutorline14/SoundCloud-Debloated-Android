@@ -35,6 +35,7 @@
     };
     const textoDe = (el) => el?.title || el?.lastElementChild?.textContent.trim() || el?.textContent.trim() || "";
 
+    const sinClave = (camino) => camino.replace(/\/s-[^/]+$/, "");
     const rutaDe = (enlace) => { const href = enlace?.getAttribute("href"); return href ? new URL(href, location.origin).pathname : ""; };
 
     const ENTRAR = ".header .loginButton, .header__loginMenu, .header .signupButton";
@@ -105,6 +106,8 @@
       const ficha = pieza(".playControls__soundBadge"), linea = pieza(".playControls__timeline");
       const portada = ficha && uno(".playbackSoundBadge__avatar span", ficha)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
       const gusta = ficha && uno(".playbackSoundBadge__like", ficha);
+      // Las de YouTube no llevan el corazón de SoundCloud: baraja.js apunta aquí si te gustan, como «canción si»
+      const [deCual, apuntado] = (document.documentElement.dataset.slGusta || "").split(" ");
       const cancion = rutaDe(ficha && uno(".playbackSoundBadge__titleLink", ficha)), aleatorio = !!uno(".shuffleControl.m-shuffling");
       const { portadaAnterior, portadaSiguiente } = vecinas(cancion, aleatorio);
       return {
@@ -113,10 +116,9 @@
         artista: ficha ? textoDe(uno(".playbackSoundBadge__lightLink", ficha)) : "",
         portada: portada?.replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1") || "",
         repetir: uno(".repeatControl.m-one") ? "una" : uno(".repeatControl.m-all") ? "todas" : "",
-        cola: !!uno(".playControls.m-queueVisible"),
         suena: !!pieza(".playControls__play")?.classList.contains("playing"),
         youtube: !!uno(".playControls.sl-con-yt"),
-        gusta: gusta ? (gusta.classList.contains("sc-button-selected") ? "si" : "no") : "",
+        gusta: gusta ? (gusta.classList.contains("sc-button-selected") ? "si" : "no") : deCual && deCual === sinClave(cancion) ? apuntado : "",
         tiempo: linea ? segundos(uno(".playbackTimeline__timePassed", linea)) : 0,
         duracion: linea ? segundos(uno(".playbackTimeline__duration", linea)) : 0,
         sesion: uno(".header__userNavUsernameButton") ? "si" : uno(ENTRAR) ? "no" : "",
@@ -232,7 +234,6 @@
     // Abre una lista y pone su primera canción, o la que se diga detrás: «/you/likes /artista/cancion». Las que están más
     // abajo van apareciendo solas; se espera hasta 40 segundos.
     const CANCIONES = "#content :is(.playableTile, .trackItem, .soundTitle)", PLAY = ".sc-button-play:not(.sc-button-disabled)";
-    const sinClave = (camino) => camino.replace(/\/s-[^/]+$/, "");
     let pidiendo = 0;
     function poner(ruta, veces = 80, turno = ++pidiendo) {
       if (turno !== pidiendo) return; // has pedido otra cosa
@@ -270,12 +271,14 @@
         else ir("/signin");
       },
       anterior: () => pieza(".playControls__prev")?.click(),
-      gusta: () => uno(".playbackSoundBadge__like", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
+      gusta() {
+        const suyo = uno(".playbackSoundBadge__like", pieza(".playControls__soundBadge") || document.createElement("i"));
+        if (suyo) suyo.click();
+        else document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "gusta-esta" }));
+      },
       cancion: () => uno(".playbackSoundBadge__titleLink", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
       aleatorio: () => uno(".shuffleControl")?.click(),
       repetir: () => uno(".repeatControl")?.click(),
-      cola: () => uno(".playbackSoundBadge__showQueue", pieza(".playControls__soundBadge") || document.createElement("i"))?.click(),
-      "cerrar-cola": () => uno(".playControls.m-queueVisible .queue__hide")?.click(),
       "cerrar-panel": () => uno("#sl-panel")?.close()
     };
     const sonando = () => !!pieza(".playControls__play")?.classList.contains("playing");
@@ -323,7 +326,8 @@ app.onMessage.addListener(({ orden, ruta, parte }) => {
     ultima.tiempo = Math.round(parte * ultima.duracion);
   else if (
     ["playlists", "idioma", "coche", "comentar",
-     "comentario-gusta", "comentario-borrar"].includes(orden)
+     "comentario-gusta", "comentario-borrar",
+     "cola-mirar", "cola-poner", "cola-mover", "cola-quitar"].includes(orden)
   )
     document.dispatchEvent(
       new CustomEvent("sl-app-orden", {

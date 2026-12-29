@@ -15,12 +15,18 @@ import java.util.concurrent.TimeUnit
 
 private const val IDIOMAS_DE_UNA_VEZ = 3 // cada idioma nuevo son unos 30 MB: no se baja uno por un comentario suelto
 
+private const val TANDA = 80 // comentarios que se le mandan a la IA de una vez
+
 private const val DUDA = "?"
 private val CON_OTRAS_LETRAS = setOf("ru", "uk", "be", "bg", "mk", "ar", "fa", "ur", "he", "el", "hi", "mr", "bn", "gu", "ta", "te", "kn", "th", "ka", "ja", "ko", "zh")
 
-/** Traduce los comentarios dentro del móvil, con el traductor sin conexión de Google. Los textos no salen de aquí. */
+/**
+ * Traduce los comentarios. Con tu clave de [Gemini] puesta, con inteligencia artificial; sin ella, o si falla, dentro del
+ * móvil con el traductor sin conexión de Google, que se pierde con la jerga pero no manda nada fuera.
+ */
 object Traductor {
     private val hechas = LruCache<String, String>(3000)
+    private val hechasConIA = LruCache<String, String>(3000)
     private val fondo = Executors.newSingleThreadExecutor()
     private val pantalla = Handler(Looper.getMainLooper())
     @Volatile private var vuelta = 0
@@ -29,13 +35,29 @@ object Traductor {
     fun encendido(contexto: Context) = guardado(contexto).getBoolean("traducir", false)
     fun encender(contexto: Context, si: Boolean) { guardado(contexto).edit().putBoolean("traducir", si).apply(); if (!si) vuelta++ }
 
-    fun hecha(texto: String, a: String): String? = hechas[a + texto]
+    fun conIA(texto: String, a: String) = hechasConIA[a + texto] != null
+    fun hecha(texto: String, a: String): String? = hechasConIA[a + texto] ?: hechas[a + texto]
 
     /** [alAvanzar] recibe lo que está pasando, o cero cuando ha terminado. Pedir otra cosa corta lo anterior. */
-    fun traducir(textos: List<String>, a: String, alAvanzar: (Int) -> Unit) {
+    fun traducir(contexto: Context, textos: List<String>, a: String, alAvanzar: (Int) -> Unit) {
         val esta = ++vuelta
         fun contar(que: Int) = pantalla.post { if (esta == vuelta) alAvanzar(que) }
+        val clave = Gemini.clave(contexto)
         fondo.execute {
+            var aviso = 0
+            if (clave.isNotEmpty()) try {
+                contar(R.string.traduciendo_ia)
+                for (tanda in textos.distinct().filter { !conIA(it, a) && it.count(Char::isLetter) > 1 }.chunked(TANDA)) {
+                    if (esta != vuelta) return@execute
+                    for ((texto, traducido) in Gemini.traducir(clave, tanda, a)) hechasConIA.put(a + texto, traducido)
+                    contar(R.string.traduciendo_ia)
+                }
+                contar(0)
+                return@execute
+            } catch (e: Exception) { // sin IA esta vez: se hace con el del móvil
+                Motor.probar("Gemini: $e")
+                aviso = (e as? Gemini.Fallo)?.aviso ?: R.string.ia_no_contesta
+            }
             val fallo = runCatching {
                 val vistos = textos.distinct().associateWith(::idiomaDe)
                 // Los muy cortos no se reconocen solos: se toman por el idioma en el que habla la mayoría en esa canción
@@ -57,7 +79,7 @@ object Traductor {
                 }
             }.exceptionOrNull()
             if (fallo != null) Motor.probar("Traductor: $fallo")
-            contar(if (fallo == null) 0 else R.string.no_traducido)
+            contar(if (fallo == null) aviso else R.string.no_traducido)
         }
     }
 

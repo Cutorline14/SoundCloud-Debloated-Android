@@ -105,4 +105,24 @@
     <string name="refrescar">Refresh</string>
     <string name="sin_cargar">Couldn’t load. Tap to try again</string>
     <string name="vacia">Nothing here yet</string>
+    <string name="nada_mas">Nothing else up next</string>
+    <string name="sonando">Playing</string>
+    <string name="en_pausa">Paused</string>
+    <string name="mover">Move</string>
+    <string name="traducido_ia">Translated with AI</string>
+    <string name="traduciendo_ia">Translating with AI…</string>
+    <string name="ia_clave_mal">The AI key is not valid</string>
+    <string name="ia_sin_cupo">AI quota used up for now</string>
+    <string name="ia_no_contesta">The AI is not answering</string>
+    <string name="traduccion">Translation</string>
+    <string name="ia">Translate with AI</string>
+    <string name="que_ia">Understands the slang in comments. Needs a free Google key</string>
+    <string name="sin_clave">No key</string>
+    <string name="puesta">On</string>
+    <string name="pega_clave">Paste your key here</string>
+    <string name="como_ia">1. Tap “Get a key” and sign in with your Google account.\n2. Create a key and copy it.\n3. Come back and paste it here.\n\nIt is only stored on this phone. The text of the comments is sent to Google to translate it.</string>
+    <string name="conseguir_clave">Get a key</string>
+    <string name="guardar">Save</string>
+    <string name="probando_clave">Testing the key…</string>
+    <string name="clave_bien">It works: “%1$s”</string>
 </resources>

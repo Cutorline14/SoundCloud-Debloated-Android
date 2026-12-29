@@ -2,12 +2,18 @@ package io.github.cutorline14.scdebloated
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.text.InputType
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.GridLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
@@ -16,6 +22,7 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import kotlin.concurrent.thread
 
 /** Los ajustes de la app: el color, el script, uBlock Origin y las versiones. */
 @SuppressLint("ViewConstructor")
@@ -81,6 +88,11 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
         titulo(R.string.idioma)
         contenido.addView(tarjeta().apply { addView(idiomas()) })
 
+        titulo(R.string.traduccion)
+        contenido.addView(tarjeta().apply {
+            addView(entrada(pantalla.getString(R.string.ia), pantalla.getString(if (Gemini.clave(pantalla).isEmpty()) R.string.sin_clave else R.string.puesta), R.string.que_ia) { pedirClave() })
+        })
+
         titulo(R.string.extensiones)
         contenido.addView(tarjeta().apply {
             addView(entrada("SoundCloud Debloated", Motor.versionGuion + if (Motor.guionNuevo.isEmpty()) "" else " → ${Motor.guionNuevo}", R.string.que_guion) { cerrar(); Motor.orden("opciones") })
@@ -110,6 +122,33 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
                 setOnClickListener { actualizar() }
             }, LayoutParams(MATCH_PARENT, dp(48)).apply { setMargins(dp(8), dp(4), dp(8), dp(8)) })
         })
+    }
+
+    /** Tu clave de Gemini. Al guardarla se prueba con una frase, para saber ya si vale. */
+    private fun pedirClave() {
+        val puesta = Gemini.clave(pantalla)
+        val campo = EditText(pantalla).apply { setText(puesta); setHint(R.string.pega_clave); setSingleLine(); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD }
+        AlertDialog.Builder(pantalla, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+            .setTitle(R.string.ia)
+            .setMessage(R.string.como_ia)
+            .setView(FrameLayout(pantalla).apply { setPadding(dp(20), 0, dp(20), 0); addView(campo) })
+            .setPositiveButton(R.string.guardar) { _, _ -> guardarClave(campo.text.toString().trim()) }
+            .setNeutralButton(R.string.conseguir_clave) { _, _ -> runCatching { pantalla.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Gemini.PEDIR_CLAVE))) } }
+            .setNegativeButton(R.string.cancelar, null)
+            .show()
+    }
+
+    private fun guardarClave(clave: String) {
+        Gemini.guardar(pantalla, clave)
+        rellenar()
+        if (clave.isEmpty()) return
+        val decir = { que: String -> pantalla.runOnUiThread { Toast.makeText(pantalla, que, Toast.LENGTH_LONG).show() } }
+        decir(pantalla.getString(R.string.probando_clave))
+        thread {
+            val prueba = "yo this drop goes crazy fr fr, absolute banger"
+            decir(runCatching { pantalla.getString(R.string.clave_bien, Gemini.traducir(clave, listOf(prueba), Idioma.actual(pantalla)).values.first()) }
+                .getOrElse { Motor.probar("Gemini: $it"); pantalla.getString((it as? Gemini.Fallo)?.aviso ?: R.string.ia_no_contesta) })
+        }
     }
 
     /** Revisa las tres cosas: uBlock Origin y el script se ponen solos; la app la instala Android si aceptas. */

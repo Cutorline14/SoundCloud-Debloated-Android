@@ -140,7 +140,6 @@ class MainActivity : Activity(), Motor.Oyente {
             bienvenida.visibility == View.VISIBLE -> moveTaskToBack(true)
             enLocal -> { enLocal = false; pintarArriba() }
             Motor.estado.optBoolean("ventana") -> Motor.orden("cerrar-ventana")
-            Motor.estado.optBoolean("cola") -> Motor.orden("cerrar-cola")
             Motor.estado.optBoolean("panel") -> Motor.orden("cerrar-panel")
             ruta.isEmpty() || ruta == "/" || ruta == INICIO -> moveTaskToBack(true) // sin cerrar, para que la música siga
             else -> paginaAnterior()
