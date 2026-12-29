@@ -35,6 +35,9 @@
         <receiver android:name=".Botones" android:exported="false" />
         <receiver android:name=".AlInstalar" android:exported="false" />
 
+        <!-- Los dibujos de los botones del coche -->
+        <provider android:name=".Fichas" android:authorities="io.github.cutorline14.scdebloated.fichas" android:exported="true" />
+
         <!-- La notificación con controles, los auriculares y Android Auto -->
         <service
             android:name=".Servicio"
