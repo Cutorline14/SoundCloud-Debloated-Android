@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SoundCloud Debloated
 // @namespace    soundcloud-limpio
-// @version      1.1.5
+// @version      1.1.1
 // @description  Oculta lo que sobra en SoundCloud: promociones, herramientas de artista, enlaces legales y más. Tú eliges qué.
 // @author       Cutor
 // @icon         data:image/webp;base64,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
@@ -850,21 +850,12 @@ html[data-sl~="youtube"] :is(.playableTile, .soundBadge) ${INSIGNIA}, html[data-
 .sl-suena-yt :is(.playableTile, .soundBadge, .sound, .trackItem) .sc-button-pause svg path { d: path("${ICONO_PLAY_24}"); }
 /* También su círculo de carga, que gira y usa un dibujo de 38 px en vez de 24: quieto y a su tamaño. Donde toque pausa, lo cambian las otras reglas */
 .sl-suena-yt :where(.sl-hero, .playableTile, .soundBadge, .sound, .trackItem) .sc-icons-loading-spinner path { d: path("${ICONO_PLAY_24}"); animation: none; transform-origin: 0 0; transform: scale(1.58333); }
-/* Con !important: SoundCloud carga su estilo después y, si empatan, ganaría el suyo */
-.sl-suena-yt .trackItem.active:not([data-sl-suena]) {
-  .trackItem__trackTitle { color: var(--primary-color) !important; }
-  :is(.trackItem__content, .trackItem__username, .trackItem__number, .trackItem__separator) { color: var(--secondary-color) !important; }
-  &:not(:hover) :is(.trackItem__play, .trackItem__actions) { display: none !important; }
-  &:not(:hover) .trackItem__playCount { display: block !important; }
-  &:not(:hover) .trackItem__additional { right: auto !important; }
+.sl-suena-yt .trackItem.active {
+  .trackItem__trackTitle { color: var(--primary-color); }
+  :is(.trackItem__username, .trackItem__number, .trackItem__separator) { color: var(--secondary-color); }
+  &:not(:hover) .trackItem__play { display: none; }
+  &:not(:hover) .trackItem__playCount { display: inline-flex; }
 }
-/* La de YouTube que suena enseña sus botones siempre, como las de SoundCloud, en vez de las reproducciones */
-.trackItem[data-sl-suena] {
-  .trackItem__actions { display: block !important; }
-  :is(.trackItem__playCount, .trackItem__privateIcon, .trackItem__relativeUploadTime, .trackItem__tierIndicator) { display: none !important; }
-}
-/* SoundCloud pone en gris la flecha de siguiente cuando se acaba su cola, y también le toca a la copia */
-.playControls__control.sl-yt:is(.playControls__next, .playControls__prev) { opacity: 1 !important; cursor: pointer !important; }
 /* La que suena, marcada en su lista como las demás */
 [data-sl-suena] :is(.trackItem__trackTitle, .trackItem__username, .trackItem__number, .trackItem__separator, .playableTile__mainHeading, .soundTitle__title) { color: var(--special-color) !important; }
 [data-sl-suena] :is(.trackItem__play, .playableTile__playButton, .soundBadge__playButton) { display: block !important; opacity: 1 !important; visibility: visible !important; }
@@ -970,7 +961,7 @@ const enReloj = (s) => {
 /* ---------- No saltarse las Go+ ---------- */
 // SoundCloud se salta las Go+. Cuando cambia de canción se mira si había alguna en medio y se pone;
 // al acabar, sigue con la que SoundCloud ya tenía preparada.
-let ultimaCancion = ""; // la que tiene puesta SoundCloud
+let ultimaCancion = "", desdeCuando = 0; // la que tiene puesta SoundCloud y desde qué momento
 let ancla = ""; // por dónde va la lista: no cambia si en medio suena algo añadido a Next up
 const resueltas = new Set(); // canciones cuyas Go+ de detrás has ordenado o quitado: manda tu orden
 
@@ -1040,6 +1031,7 @@ function deLista(base) {
 // Pausar o seguir la que ya suena no es elegir otra.
 function elegir(url) {
   if (url === (yt ? yt.pista.url : cancionDeSoundCloud())) return;
+  olvidarReintento();
   turnos.length = 0; // las flechas que aún esperaban su turno ya no cuentan
   ancla = url;
   reparto = null;
@@ -1068,15 +1060,23 @@ function apuntarClic(target) {
   // En Next up solo cuenta pulsar una de SoundCloud para ponerla, no sus botones ni las de YouTube.
   const enCola = target.closest(".queueItemView") && !target.closest(".sl-fila, button, a");
   if ((enFila || enCola || target.closest(".sc-button-play:not(.queueItemView *), .waveform")) && !target.closest(".playControls__play")) ultimoClic = { sentido: 0, cuando: Date.now() };
-  else if (target.closest(".playControls__next")) ultimoClic = { sentido: 1, cuando: Date.now() };
-  else if (target.closest(".playControls__prev")) ultimoClic = { sentido: -1, cuando: Date.now() };
+  else if (target.closest(".playControls__next")) ultimoClic = { sentido: 1, cuando: Date.now(), conYoutube: !!yt };
+  else if (target.closest(".playControls__prev")) ultimoClic = { sentido: -1, cuando: Date.now(), conYoutube: !!yt };
 }
 
 function vigilarCancion() {
   const ahora = cancionDeSoundCloud();
   if (!ahora || ahora === ultimaCancion) return;
-  const antes = ultimaCancion, primera = !antes;
+  // ¿Ha saltado SoundCloud por su cuenta? Las flechas pulsadas mientras sonaba YouTube no eran para pasar esta.
+  const antes = ultimaCancion, primera = !antes, saltada = ultimoClic.cuando <= desdeCuando || ultimoClic.conYoutube;
   ultimaCancion = ahora;
+  desdeCuando = Date.now();
+  if (reintento) return void (ahora === reintento.url && acabarReintento(true));
+  if (saltada && reintentar(antes)) return;
+  alCambiarSoundCloud(antes, ahora, primera);
+}
+
+function alCambiarSoundCloud(antes, ahora, primera) {
   if (primera && !yt) ancla = ahora;
   if (yt) {
     // Ya se sabe cuál prepara SoundCloud para después (o ha pasado a otra porque esa no se podía poner).
@@ -1087,7 +1087,6 @@ function vigilarCancion() {
   const sentido = Date.now() - ultimoClic.cuando < 3000 ? ultimoClic.sentido : 1;
   if (sentido && intercalar(antes, ahora, sentido)) return;
   if (!sentido || lugarDe(ahora) >= 0) ancla = ahora;
-  if (!sentido) ultimoClic = { sentido: 1, cuando: 0 }; // ya está puesta la que elegiste: lo que venga después no lo has elegido
   if (lugarDe(ahora) >= 0) return;
   const caja = todos(PISTA).find((c) => rutaDe(c) === ahora);
   if (!caja) return;
@@ -1096,41 +1095,61 @@ function vigilarCancion() {
 }
 
 /* ---------- Cuando SoundCloud no puede poner una canción ---------- */
-// Las canciones protegidas necesitan un permiso, y a veces no llega: SoundCloud la apaga 30 segundos, la pone en gris
-// y salta a la siguiente. Aquí se le perdona al momento, antes de que lo haga: así se queda puesta, la lista no se
-// mueve, y se vuelve a pedir cada vez con más calma, porque insistir muy seguido lo empeora.
-let reintento = 0;           // el temporizador del próximo intento
+// Las canciones protegidas necesitan un permiso, y a veces no llega: SoundCloud la apaga 30 segundos y salta a la
+// siguiente. Aquí se le quita el castigo enseguida y se vuelve a pedir, cada vez con más calma, porque insistir muy
+// seguido lo empeora. Mientras suena YouTube hay tiempo de sobra; si no, son unos segundos de silencio como mucho.
+let reintento = null;        // { url, reloj }
 const fallos = new Map();    // canción → { veces: fallos seguidos, cuando }
 const ESPERAS = [600, 1500, 3000], ESPERAS_CON_YOUTUBE = [600, 2000, 4000, 8000, 8000, 8000];
 const esperaDe = (veces) => (yt ? ESPERAS_CON_YOUTUBE : ESPERAS)[veces - 1] || 0; // 0: ya no se intenta más
 
-// Acaba de fallar la que tiene puesta SoundCloud. Devuelve si se va a volver a intentar.
-function perdonarFallo() {
-  const url = cancionDeSoundCloud(), antes = fallos.get(url);
-  const veces = antes && Date.now() - antes.cuando < 30000 ? antes.veces + 1 : 1, espera = esperaDe(veces);
-  if (!activa("reintentar") || !url || !espera) return false;
+const estaApagada = (url) => todos(PISTA).some((c) => rutaDe(c) === url && uno(".sc-button-play.sc-button-disabled", c) && !uno(INSIGNIA, c));
+
+function reintentar(url) {
+  if (!activa("reintentar") || !url || !estaApagada(url)) return false;
+  const antes = fallos.get(url), veces = antes && Date.now() - antes.cuando < 60000 ? antes.veces + 1 : 1;
   fallos.set(url, { veces, cuando: Date.now() });
+  const espera = esperaDe(veces), desde = Date.now();
+  if (!espera) return false;
+  silenciar(true);
   for (const aviso of todos(".gritter-item-wrapper.error")) aviso.remove();
-  clearTimeout(reintento);
-  reintento = setTimeout(() => {
-    if (cancionDeSoundCloud() !== url || suenaSoundCloud()) return; // has puesto otra, o ya le has dado tú
+  reintento = { url, reloj: setInterval(() => {
+    const van = Date.now() - desde;
+    if (van > espera + 4000) return acabarReintento(false);
+    if (reintento.pedida || van < espera || estaApagada(url)) return;
+    reintento.pedida = true;
     cebando = true;
-    playSoundCloud()?.click();
+    (botonNormal(url) || uno(".playControls__prev:not(.sl-yt)"))?.click();
     cebando = false;
-  }, espera);
+  }, 100) };
   return true;
 }
 
-// SoundCloud la apaga con un temporizador de 30 segundos para volver a encenderla: se le hace encenderla ya.
-// Cuando no se va a intentar más se le deja, para que siga con la siguiente.
+// Ya está puesta, o no ha habido manera y se sigue con la que haya elegido SoundCloud.
+function acabarReintento(bien) {
+  const { url, reloj } = reintento;
+  clearInterval(reloj);
+  reintento = null;
+  silenciar(!!yt);
+  if (!bien) return alCambiarSoundCloud(url, cancionDeSoundCloud(), false);
+  if (yt) yt.espera = url;
+  else if (lugarDe(url) >= 0) ancla = url;
+}
+
+function olvidarReintento() {
+  if (!reintento) return;
+  clearInterval(reintento.reloj);
+  reintento = null;
+  silenciar(!!yt);
+}
+
+// SoundCloud apaga la canción con un temporizador de 30 segundos: se acorta solo ese.
+// Cuando ya no se va a intentar más se deja como está, para poder pasar de largo una canción que no va de ninguna manera.
 if (!EN_MARCO && typeof unsafeWindow === "object" && GM_info?.injectInto !== "content") {
   const { setTimeout: original } = unsafeWindow;
   unsafeWindow.setTimeout = function (accion, ms, ...resto) {
     const castigo = ms === 30000 && typeof accion === "function" && String(accion).includes("_temporarilyUnavailable");
-    if (castigo && perdonarFallo()) {
-      accion();
-      return 0;
-    }
+    if (castigo && activa("reintentar") && esperaDe((fallos.get(cancionDeSoundCloud())?.veces || 0) + 1)) ms = 500;
     return original.call(unsafeWindow, accion, ms, ...resto);
   };
 }
@@ -1154,7 +1173,7 @@ const turnos = [];
 const cambiaSoundCloud = () => { cambiando = { url: cancionDeSoundCloud(), hasta: Date.now() + 500 }; };
 const estaCambiando = () => {
   if (cambiando && (cancionDeSoundCloud() !== cambiando.url || Date.now() > cambiando.hasta)) cambiando = null;
-  return !!cambiando;
+  return !!cambiando || (!!reintento && !yt);
 };
 
 function esperarTurno(selector) {
@@ -1265,30 +1284,10 @@ function entrarATiempo(url) {
   }, Math.max(0, falta * 1000 - 120));
 }
 
-/* ---------- Siguiente y anterior desde las teclas y los auriculares ---------- */
-// Mayús + flecha, las teclas de música del teclado y los botones de los auriculares no pasan por la barra: le llegan
-// directos a SoundCloud, que salta a su siguiente normal antes de que se pueda poner la de YouTube. Aquí hacen lo
-// mismo que pulsar la flecha de la barra.
-function pulsarPaso(sentido) {
-  const boton = todos(sentido > 0 ? ".playControls__next" : ".playControls__prev").find((b) => b.getClientRects().length);
-  if (!activa("youtube") || !boton || boton.disabled) return false;
-  boton.click();
-  return true;
-}
-
-if (!EN_MARCO && typeof unsafeWindow === "object" && GM_info?.injectInto !== "content" && unsafeWindow.MediaSession) {
-  const sesion = unsafeWindow.MediaSession.prototype, { setActionHandler: original } = sesion;
-  sesion.setActionHandler = function (accion, hacer) {
-    const sentido = { nexttrack: 1, previoustrack: -1 }[accion];
-    const propio = sentido && hacer ? (detalles) => { if (!pulsarPaso(sentido)) hacer(detalles); } : hacer;
-    return original.call(this, accion, propio);
-  };
-}
-
 function vigilarFinal() {
   const suena = suenaSoundCloud(), actual = cancionDeSoundCloud();
-  // Lleva un rato sonando: si más tarde falla otra vez, se empieza a contar de nuevo.
-  if (!yt && suena && Date.now() - fallos.get(actual)?.cuando > 5000) fallos.delete(actual);
+  // Lleva un rato puesta y no ha fallado: si más tarde falla otra vez, se empieza a contar de nuevo.
+  if (!reintento && fallos.has(actual) && Date.now() - desdeCuando > 6000 && !estaApagada(actual)) fallos.delete(actual);
   if (!yt && activa("youtube") && actual) {
     const quedan = cola.some((p) => !p.tras || p.tras === actual) || deLista(lugarDe(actual) >= 0 ? actual : ancla).length;
     const boton = quedan && uno(".playControls__next:not(.sl-yt)");
@@ -2115,7 +2114,7 @@ function cerrarYoutube() {
   yt.barra.classList.remove("sl-con-yt");
   RAIZ.classList.remove("sl-suena-yt");
   yt = null;
-  silenciar(false);
+  silenciar(!!reintento);
   avisarCambio();
 }
 
@@ -2149,8 +2148,8 @@ function seguir() {
   if (espera || (esperando && cancionDeSoundCloud() !== esperando)) return darPasoASoundCloud();
   const normal = normalTras(lugarDe(ancla));
   if (normal && tocarSoundCloud(normal)) return;
-  if (esperando) cerrarYoutube();
-  else cambiarYCerrar(() => pulsarEnSoundCloud(".playControls__next"));
+  cerrarYoutube();
+  if (!esperando) pulsarEnSoundCloud(".playControls__next");
 }
 
 function volverAtras() {
@@ -2170,21 +2169,8 @@ function volverAtras() {
   if (pistas[lugar] && tocarSoundCloud(pistas[lugar].url)) return;
   // No está a mano en la página: SoundCloud tiene puesta la de después, así que la suya de antes es la que toca.
   if (!pistas[lugar] || !espera) return irA(yt.inicio);
-  cambiarYCerrar(() => pulsarEnSoundCloud(".playControls__prev"));
-}
-
-// Cuando SoundCloud tiene puesta otra canción que no es la que toca, primero se le cambia y luego se quita YouTube:
-// al revés, esa otra asomaría un instante en la barra.
-function cambiarYCerrar(cambiar) {
-  const esta = yt, antes = cancionDeSoundCloud(), desde = Date.now();
-  mandar("pauseVideo");
-  cambiar();
-  esperar(() => {
-    if (yt !== esta) return true;
-    if (cancionDeSoundCloud() === antes && Date.now() - desde < 500) return false;
-    cerrarYoutube();
-    return true;
-  }, 200, 10);
+  cerrarYoutube();
+  pulsarEnSoundCloud(".playControls__prev");
 }
 
 // Le da a un botón de la barra de SoundCloud sin que cuente como pulsado por ti.
@@ -2197,13 +2183,12 @@ function pulsarEnSoundCloud(selector) {
 
 // SoundCloud sigue con la que tenía preparada. Si justo ahora está cambiando, se le espera un momento.
 function darPasoASoundCloud() {
-  const url = yt.espera || cancionDeSoundCloud();
-  fallos.delete(url); // le toca sonar: se le dan todos los intentos
+  const url = reintento?.url || yt.espera || cancionDeSoundCloud();
   if (lugarDe(url) >= 0) ancla = url;
   cerrarYoutube();
   const quieto = Date.now();
   esperar(() => {
-    if (yt || suenaSoundCloud()) return true;
+    if (yt || reintento || suenaSoundCloud()) return true;
     if (Date.now() - quieto < 120 && cancionDeSoundCloud() !== url) return false;
     playSoundCloud()?.click();
     return true;
@@ -2218,16 +2203,11 @@ const botonNormal = (url) => {
 function tocarSoundCloud(url) {
   const boton = cancionDeSoundCloud() === url ? playSoundCloud() : botonNormal(url);
   if (!boton) return false;
+  olvidarReintento();
   ancla = url;
-  if (cancionDeSoundCloud() === url) {
-    cerrarYoutube();
-    boton.click();
-  } else {
-    cambiarYCerrar(() => {
-      cambiaSoundCloud();
-      boton.click();
-    });
-  }
+  cerrarYoutube();
+  if (cancionDeSoundCloud() !== url) cambiaSoundCloud();
+  boton.click();
   return true;
 }
 
@@ -2859,22 +2839,14 @@ function clicConYoutube(e) {
       alternarYoutube();
     } else ponerGo(caja);
   } else if (paso.matches(".playControls__next")) pasarCancion(1);
-  else pasarCancion(-1); // a la anterior directamente, sin empezar antes esta de nuevo
+  else if (yt.tiempo > yt.inicio + 3) irA(yt.inicio);
+  else pasarCancion(-1);
   return true;
 }
 
 function teclaConYoutube(e) {
-  if (e.target.closest?.("input, textarea, [contenteditable], dialog")) return;
-  const sentido = e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey && { ArrowRight: 1, ArrowLeft: -1 }[e.code];
-  if (sentido && activa("youtube")) {
-    // Con la tecla mantenida solo cuenta la primera vez.
-    if (EN_MARCO && !e.repeat) avisarArriba("paso", { sentido });
-    else if (!e.repeat && !pulsarPaso(sentido)) return;
-    e.preventDefault();
-    return e.stopImmediatePropagation();
-  }
   const suena = EN_MARCO ? pagina.estado.url : yt;
-  if (!suena || e.code !== "Space") return;
+  if (!suena || e.code !== "Space" || e.target.closest?.("input, textarea, [contenteditable], dialog")) return;
   e.preventDefault();
   e.stopImmediatePropagation();
   if (e.repeat) return;
@@ -2907,7 +2879,6 @@ function alHablarPagina({ origin, data }) {
   if (orden === "hola") contarAPagina();
   else if (orden === "elegida") ultimoClic = { sentido: 0, cuando: Date.now() };
   else if (orden === "alternar") { if (yt) alternarYoutube(); }
-  else if (orden === "paso") pulsarPaso(datos.sentido);
   else if (!activa("youtube") || !pista) return;
   else if (orden === "preparar") { prepararReserva(); prepararPista(pista); }
   else if (yt?.pista.url !== pista.url) ponerYoutube(pista, lugarDe(pista.url), "", { parte: orden === "saltar" ? parte : 0 });
