@@ -84,5 +84,5 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/embeds/home")) {
     for (const el of document.body.querySelectorAll("div, main, section"))
       if (el.offsetWidth >= innerWidth * .9 && getComputedStyle(el).backgroundColor === "rgb(18, 18, 18)") el.style.setProperty("background-color", "rgb(var(--sl-fondo, 18,18,18))", "important");
   };
-  new MutationObserver(() => { espera ||= setTimeout(igualar, 300); }).observe(document.documentElement, { subtree: true, childList: true });
+  new MutationObserver(() => { espera ||= setTimeout(igualar, 300); }).observe(document, { subtree: true, childList: true }); // el documento, porque su página puede rehacer todo lo de dentro
 }

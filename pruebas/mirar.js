@@ -1,20 +1,34 @@
-// Qué contesta SoundCloud a lo que necesita la pantalla del coche: me gusta, playlists y canciones de una
-const { firefox } = require("playwright");
+// Prueba el marco de Inicio: mete la extensión y un marco como el de SoundCloud, y mide márgenes y colores
+const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.readFileSync("ext/" + f, "utf8");
 (async () => {
-  const nav = await firefox.launch(), p = await (await nav.newContext({ viewport: { width: 412, height: 800 } })).newPage();
-  await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" }); await p.waitForTimeout(3000);
-  for (const perfil of ["/djcapde", "/soundcloud", "/nino-bravo-official", "/monstercat"]) console.log("COCHE", perfil, JSON.stringify(await p.evaluate(async (perfil) => {
-    const html = await (await fetch(perfil)).text(), partes = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]);
-    const parte = (c) => partes.find((d) => d.hydratable === c)?.data, id = parte("user")?.id, c = parte("apiClient")?.id, API = "https://api-v2.soundcloud.com/";
-    const ver = async (ruta) => { const r = await fetch(API + ruta + (ruta.includes("?") ? "&" : "?") + "client_id=" + c); return { estado: r.status, d: await r.json().catch(() => null) }; };
-    const sal = { id, hidratado: partes.map((x) => x.hydratable) };
-    for (const [n, r] of Object.entries({ likes: `users/${id}/track_likes?limit=100&linked_partitioning=1`, ambas: `users/${id}/playlists/liked_and_owned?limit=50&linked_partitioning=1`, suyas: `users/${id}/playlists_without_albums?limit=50`, me: "me/library/all?limit=10" })) {
-      const { estado, d } = await ver(r), l = d?.collection || []; sal[n] = { estado, cuantos: l.length, claves: Object.keys(l[0] || {}).slice(0, 12), sigue: !!d?.next_href, fechas: l.slice(0, 3).map((x) => x.created_at) };
-      if (n === "likes" && l[0]) sal.cancion = (({ permalink_url, title, artwork_url, user, policy }) => ({ permalink_url, title, artwork_url, autor: user.username, foto: user.avatar_url, policy }))(l[0].track);
-      const lista = l.map((x) => x.playlist || (x.kind === "playlist" && x)).filter(Boolean).sort((a, b) => b.track_count - a.track_count)[0];
-      if (lista && !sal.lista) { const { estado, d } = await ver("resolve?url=" + encodeURIComponent(lista.permalink_url)); const ids = (d?.tracks || []).filter((t) => !t.title).map((t) => t.id).slice(0, 50); const m = await ver("tracks?ids=" + ids.join()); sal.lista = { url: lista.permalink_url, estado, dice: lista.track_count, trae: d?.tracks?.length, conTitulo: d?.tracks?.filter((t) => t.title).length, resto: [m.estado, ids.length, m.d?.length], foto: lista.artwork_url, foto2: d?.tracks?.[0]?.artwork_url }; }
-    }
-    return sal;
-  }, perfil).catch(String)));
+  const nav = await firefox.launch();
+  for (const conArreglo of [false, true]) {
+    const ctx = await nav.newContext({ viewport: { width: 412, height: 800 }, colorScheme: "dark", bypassCSP: true, userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0" });
+    let [entorno, movil, cancion] = ["entorno.js", "movil.css", "cancion.js"].map(leer);
+    if (!conArreglo) { movil = movil.replace(/.*homeSduiEmbed.*\n/, ""); entorno = entorno.replace(/.*mui-theme-dark.*\n/, ""); cancion = cancion.slice(0, cancion.indexOf("/* ---------- El marco de Inicio")); }
+    await ctx.addInitScript(`const arrancar = () => { if (location.hostname === "soundcloud.com") { localStorage.setItem("sl-app-pintura", JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta: "48,48,48", sobre: "18,18,18" }));
+globalThis.corrio = [String(document.documentElement), location.pathname]; addEventListener("error", (e) => (globalThis.fallos ||= []).push(e.message)); (() => { const ASPECTO = ${JSON.stringify(movil)}, ASPECTO_CANCION = ${JSON.stringify(leer("cancion.css"))}, VERSION = "1.1.5";\n${entorno}\n${leer("toques.js")}\n${cancion}\n${leer("guion.user.js")}\n})(); } };
+// La extensión entra cuando ya hay documento
+if (document.documentElement) arrancar(); else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); arrancar(); } }).observe(document, { childList: true });`);
+    const p = await ctx.newPage();
+    p.on("pageerror", (e) => console.log("ERROR", String(e).slice(0, 200)));
+    await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" });
+    await p.waitForTimeout(7000);
+    const m = await p.evaluate(async () => {
+      const donde = document.querySelector(".l-main") || document.querySelector("#content");
+      const caja = document.createElement("div"); caja.className = "homeSduiEmbed";
+      const suyo = document.createElement("style"); suyo.textContent = ".homeSduiEmbed{margin:-16px -16px -16px 0}"; document.head.prepend(suyo);
+      const marco = document.createElement("iframe"); marco.src = "/n/embeds/home-sdui"; marco.style.cssText = "border:0;width:100%;height:700px;display:block";
+      caja.append(marco); donde.replaceChildren(caja);
+      await new Promise((f) => marco.onload = f); await new Promise((f) => setTimeout(f, 3000));
+      const d = marco.contentDocument;
+      d.body.insertAdjacentHTML("afterbegin", '<div id="a" style="background:var(--mui-palette-background-default);height:100px"></div><div id="b" style="background:#121212;height:100px"></div><div id="ficha" style="background:#121212;width:150px;height:60px"></div>');
+      await new Promise((f) => setTimeout(f, 1200));
+      const color = (id) => marco.contentWindow.getComputedStyle(d.getElementById(id)).backgroundColor, r = marco.getBoundingClientRect();
+      return { corrio: marco.contentWindow.corrio, fallos: marco.contentWindow.fallos, variable: marco.contentWindow.getComputedStyle(d.documentElement).getPropertyValue("--sl-fondo"), estilos: [...d.querySelectorAll("style")].filter((e) => e.textContent.includes("--sl-fondo")).length, html: d.documentElement.className, guardado: marco.contentWindow.localStorage.getItem("sl-app-pintura"), version: d.documentElement.dataset.slVersion, cuerpo: marco.contentWindow.getComputedStyle(d.body).backgroundColor, donde: donde.className, izquierda: r.left, derecha: r.right, ancho: innerWidth, fondoApp: getComputedStyle(document.body).backgroundColor, porVariable: color("a"), fijo: color("b"), ficha: color("ficha"), seSale: document.documentElement.scrollWidth };
+    });
+    console.log("MEDIDA", conArreglo ? "CON" : "SIN", JSON.stringify(m));
+    await ctx.close();
+  }
   await nav.close();
 })();
