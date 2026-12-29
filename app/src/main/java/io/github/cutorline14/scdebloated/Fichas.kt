@@ -43,7 +43,7 @@ class Fichas : ContentProvider() {
     override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?) = 0
 
     companion object {
-        private val ICONOS = mapOf("seguir" to R.drawable.i_play, "likes" to R.drawable.i_likes, "playlists" to R.drawable.i_listas, "refrescar" to R.drawable.i_repetir)
+        private val ICONOS = mapOf("seguir" to R.drawable.i_play, "likes" to R.drawable.i_likes, "playlists" to R.drawable.i_listas, "refrescar" to R.drawable.i_refrescar)
         private fun esDeSoundCloud(direccion: String) = Uri.parse(direccion).run { scheme == "https" && host.orEmpty().endsWith(".sndcdn.com") }
 
         fun foto(contexto: Context, direccion: String): Uri? = if (!esDeSoundCloud(direccion)) null else
