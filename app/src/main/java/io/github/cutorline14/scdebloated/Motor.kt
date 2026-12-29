@@ -232,17 +232,24 @@ object Motor {
     /** Otra app ha terminado de usar el sonido: se sigue con la misma canción, o con ninguna. */
     fun seguir() = orden("seguir")
 
-    /** Pone la primera canción de una lista. */
+    /** Pone la primera canción de una lista, o la que se diga detrás de un espacio. */
     fun poner(ruta: String) = cuandoCargue({ estado.length() > 0 }) { orden("poner", ruta) }
 
     /** Lo hace ya o, si la app acaba de arrancar (desde el coche, por ejemplo), en cuanto se pueda. Vale lo último que pidas. */
     private fun cuandoCargue(lista: () -> Boolean, hacer: () -> Unit) {
         reloj.removeCallbacksAndMessages(PEDIDO)
+        esperarA(PEDIDO, { Local.activa || (puerto != null && lista()) }, hacer)
+    }
+
+    /** Le pide a la web una lista para el coche, en cuanto se sepa quién eres. */
+    fun pedirLista(cual: String) = esperarA(null, { puerto != null && estado.optString("perfil").isNotEmpty() }) { orden("coche", cual) }
+
+    private fun esperarA(marca: Any?, lista: () -> Boolean, hacer: () -> Unit) {
         var veces = 40
         val mirar = object : Runnable {
             override fun run() {
-                if (Local.activa || (puerto != null && lista())) hacer()
-                else if (veces-- > 0) reloj.postDelayed(this, PEDIDO, 500)
+                if (lista()) hacer()
+                else if (veces-- > 0) reloj.postDelayed(this, marca, 500)
             }
         }
         mirar.run()
@@ -351,7 +358,8 @@ object Motor {
             } else if (que.startsWith("comentarios:")) {
                 comentarios = DeCancion.leer(JSONObject(que.substring(12)))
                 contar()
-            } else if (que.startsWith("hecho:")) {
+            } else if (que.startsWith("coche:")) Listas.llegar(JSONObject(que.substring(6)))
+            else if (que.startsWith("hecho:")) {
                 val (cual, bien) = que.substring(6).split(" ")
                 oyente?.alHacer(cual, bien == "si")
             } else if (que.startsWith("foto:")) oyente?.alPedirFoto(que.substring(5))

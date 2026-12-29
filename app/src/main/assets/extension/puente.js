@@ -228,15 +228,22 @@
       ir(ruta);
       if (veces && pathname !== antes) setTimeout(() => { if (pedida === ruta && location.pathname === antes) irSeguro(ruta, veces - 1); }, 1200);
     }
-    // Abre una lista y pone su primera canción, en cuanto SoundCloud la ha cargado
-    function poner(ruta, veces = 40) {
-      if (veces === 40) ir(ruta);
+    // Abre una lista y pone su primera canción, o la que se diga detrás: «/you/likes /artista/cancion». Las que están más
+    // abajo van apareciendo solas; se espera hasta 40 segundos.
+    const CANCIONES = "#content :is(.playableTile, .trackItem, .soundTitle)", PLAY = ".sc-button-play:not(.sc-button-disabled)";
+    const sinClave = (camino) => camino.replace(/\/s-[^/]+$/, "");
+    let pidiendo = 0;
+    function poner(ruta, veces = 80, turno = ++pidiendo) {
+      if (turno !== pidiendo) return; // has pedido otra cosa
+      const [lista, cual] = ruta.split(" ");
+      if (veces === 80) ir(lista);
       // En una búsqueda se espera un poco: al principio aún están los resultados de la anterior
-      const { pathname, search } = new URL(ruta, location.origin), llegado = location.pathname === pathname && (!search || veces < 37);
-      const boton = llegado ? uno("#content :is(.playableTile, .trackItem, .soundTitle) .sc-button-play:not(.sc-button-disabled)") : null;
+      const { pathname, search } = new URL(lista, location.origin), llegado = location.pathname === pathname && (!search || veces < 77);
+      const esEsa = (caja) => !cual || [...caja.querySelectorAll("a")].some((a) => sinClave(rutaDe(a)) === sinClave(cual));
+      const caja = llegado ? [...document.querySelectorAll(CANCIONES)].find((c) => uno(PLAY, c) && esEsa(c)) : null, boton = caja && uno(PLAY, caja);
       if (boton?.classList.contains("sc-button-pause") && sonando()) return; // ya suena: pulsar la pararía
       if (boton) boton.click();
-      else if (veces) setTimeout(poner, 500, ruta, veces - 1);
+      else if (veces) setTimeout(poner, 500, ruta, veces - 1, turno);
     }
     const pulsar = {
       play: () => pieza(".playControls__play")?.click(),
@@ -314,7 +321,7 @@ app.onMessage.addListener(({ orden, ruta, parte }) => {
   else if (ultima && orden === "saltar")
     ultima.tiempo = Math.round(parte * ultima.duracion);
   else if (
-    ["playlists", "idioma", "comentar",
+    ["playlists", "idioma", "coche", "comentar",
      "comentario-gusta", "comentario-borrar"].includes(orden)
   )
     document.dispatchEvent(

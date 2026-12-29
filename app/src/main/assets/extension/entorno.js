@@ -41,6 +41,8 @@ function pintar() {
       background-color: rgb(${fondo}) !important;
     }
     :root { --sl-acento: ${acento}; --sl-sobre: ${sobre}; --sl-fondo: ${fondo}; }
+    /* Los marcos (Inicio, la página de una canción) usan otros nombres para lo mismo */
+    :root.mui-theme-dark, .mui-theme-dark { --mui-palette-background-default: rgb(${fondo}) !important; --mui-palette-background-paper: rgb(${fondo}) !important; }
     html, html body, .header { background-color: rgb(${fondo}) !important; }
     .sc-button-play:not(.playControls *) svg path { fill: rgb(${sobre}); }
     .soundTitle__playButton .sc-button-play, .playableTile__playButton .sc-button-play { background-color: rgb(${acento}) !important; border-radius: 50%; }

@@ -62,13 +62,18 @@ if (EN_LA_PRINCIPAL) {
   /* ---------- Los comentarios de la que suena ---------- */
   // Salen del mismo sitio del que los saca SoundCloud, y se escriben, se borran y se les da me gusta como lo hace él, con tu sesión
   const API = "https://api-v2.soundcloud.com/", ME_GUSTA = { interactionTypeUrn: "sc:interactiontype:reaction" };
-  async function pedir(url, metodo = "GET", datos) {
+  async function pedir(url, metodo = "GET", datos, conSesion = metodo !== "GET") {
     const sesion = document.cookie.match(/(?:^|; )oauth_token=([^;]+)/)?.[1], headers = {};
-    if (sesion && !(metodo === "GET")) headers.Authorization = "OAuth " + decodeURIComponent(sesion);
+    if (sesion && conSesion) headers.Authorization = "OAuth " + decodeURIComponent(sesion);
     if (datos) headers["Content-Type"] = "application/json";
     const respuesta = await fetch(url, { method: metodo, headers, body: datos && JSON.stringify(datos) });
     if (!respuesta.ok) throw new Error(respuesta.status);
     return respuesta.json().catch(() => null); // al borrar no contesta nada
+  }
+  // Cada página de SoundCloud trae sus datos dentro
+  async function datosDe(ruta) {
+    const html = await (await fetch(ruta)).text(), partes = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]);
+    return (cual) => partes.find((d) => d.hydratable === cual)?.data;
   }
   const direccion = ({ id, clave, cliente }, mas = "") => `${API}tracks/${id}/comments?client_id=${cliente}${clave && "&secret_token=" + clave}${mas}`;
   async function graph(operationName, query, variables) {
@@ -127,9 +132,7 @@ if (EN_LA_PRINCIPAL) {
     if (ruta === "/" || ruta === conOnda) return;
     conOnda = ruta;
     try {
-      const html = await (await fetch(ruta)).text();
-      const partes = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]), parte = (cual) => partes.find((d) => d.hydratable === cual)?.data;
-      const datos = parte("sound");
+      const parte = await datosDe(ruta), datos = parte("sound");
       comentada = { ruta, clave: ruta.match(/\/(s-[^/]+)$/)?.[1] || "", id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id };
       traerComentarios();
       const { samples } = await (await fetch(datos.waveform_url, { credentials: "omit" })).json();
@@ -138,6 +141,39 @@ if (EN_LA_PRINCIPAL) {
       avisarApp(`onda:${ruta} ${alturas.join()}`);
     } catch { /* sin onda: la app la dibuja lisa */ }
   }, 500);
+
+  /* ---------- Las listas del coche ---------- */
+  // Tus me gusta (los últimos primero), tus playlists y las canciones de una. Solo se leen
+  const TOPE_COCHE = 300;
+  let cuenta = null;
+  async function deTuCuenta(ruta) {
+    if (!cuenta) {
+      const parte = await datosDe(camino(buscar(".header__userNavUsernameButton")));
+      cuenta = { id: parte("user").id, cliente: parte("apiClient").id };
+    }
+    return pedir(`${API}${ruta.replace("{yo}", cuenta.id)}&client_id=${cuenta.cliente}`, "GET", undefined, true);
+  }
+  const fichaDe = ({ permalink_url, title, user, artwork_url, tracks }) => ({
+    ruta: new URL(permalink_url).pathname, titulo: title || "", detalle: user?.username || "",
+    foto: (artwork_url || tracks?.find((t) => t.artwork_url)?.artwork_url || user?.avatar_url || "").replace("-large.", "-t300x300.")
+  });
+  async function listaDelCoche(cual) {
+    if (cual === "/you/likes") return (await deTuCuenta("users/{yo}/track_likes?limit=100&linked_partitioning=1")).collection.map((c) => c.track);
+    if (cual === "playlists") {
+      const { collection } = await deTuCuenta("users/{yo}/playlists/liked_and_owned?limit=100&linked_partitioning=1").catch(() => deTuCuenta("users/{yo}/playlists_without_albums?limit=100"));
+      return collection.map((c) => c.playlist || c);
+    }
+    // De una playlist solo vienen con datos las primeras: las demás se piden de 50 en 50
+    const { tracks } = await deTuCuenta("resolve?url=" + encodeURIComponent(location.origin + cual)), todas = tracks.slice(0, TOPE_COCHE);
+    const faltan = todas.filter((t) => !t.title).map((t) => t.id), trozos = [];
+    for (let i = 0; i < faltan.length; i += 50) trozos.push(deTuCuenta("tracks?ids=" + faltan.slice(i, i + 50).join()));
+    const llegadas = new Map((await Promise.all(trozos)).flat().map((t) => [t.id, t]));
+    return todas.map((t) => (t.title ? t : llegadas.get(t.id)));
+  }
+  async function contarAlCoche(cual) {
+    const lista = await listaDelCoche(cual).then((l) => l.filter((x) => x?.permalink_url).map(fichaDe)).catch(() => { cuenta = null; return null; });
+    avisarApp("coche:" + JSON.stringify({ cual, lista }));
+  }
 
   /* ---------- Tocar ---------- */
   // En cualquier parte de una canción se pone; si es la que suena, se abre en grande. Los clics del script no se tocan.
@@ -244,6 +280,7 @@ if (EN_LA_PRINCIPAL) {
   document.addEventListener("sl-app-orden", async ({ detail }) => {
     const [, que, datos] = detail.match(/^(comentar|comentario-\w+):(.*)$/s) || [];
     if (que) enComentarios(que, JSON.parse(datos));
+    else if (detail.startsWith("coche:")) contarAlCoche(detail.slice(6));
     else if (detail === "comentarios") traerComentarios();
     else if (detail === "menu-gusta") buscar(".sc-button-like", elegida?.caja)?.click();
     else if (detail === "menu-siguiente") ponerDespues(elegida);

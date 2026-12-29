@@ -19,7 +19,6 @@
     <string name="pagina">Song page</string>
     <string name="bajar">Minimize</string>
     <string name="canal">Now playing</string>
-    <string name="seguir">Continue listening</string>
     <string name="color">Color</string>
     <string name="color_normal">SoundCloud</string>
     <string name="color_mono">Mono</string>
@@ -103,4 +102,7 @@
     <string name="borrado">Comment deleted</string>
     <string name="borrar_comentario">Delete your comment?</string>
     <string name="cancelar">Cancel</string>
+    <string name="refrescar">Refresh</string>
+    <string name="sin_cargar">Couldn’t load. Tap to try again</string>
+    <string name="vacia">Nothing here yet</string>
 </resources>
