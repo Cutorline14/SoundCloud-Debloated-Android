@@ -21,7 +21,8 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   for (const u of ["https://soundcloud.com/juan-alvarez-131/un-beso-y-una-flor-nino-bravo", "https://soundcloud.com/n/juan-alvarez-131/un-beso-y-una-flor-nino-bravo"]) { await p.goto(u, { waitUntil: "domcontentloaded" }).catch(() => {}); await esp(14); console.log("PAGINA", p.url(), p.frames().map((f) => f.url().slice(0, 120)).join(" | ")); }
   await Promise.all(tareas);
   console.log("JS", js.size);
-  for (const [u, s] of js) for (const re of [/isLikedByMeUser/g, /toggleLike:function/g, /addComment|commentCreate/g, /commentDelete"/g, /"OAuth "|OAuth \$|OAuth "/g, /removeInteraction|createInteraction|addInteraction/gi, /oauth_token/g]) { let n = 0; for (const x of s.matchAll(re)) { if (n++ > 7) break; console.log("COD", u.split("/").pop().slice(0, 40), x.index, "[" + x[0] + "]", s.slice(Math.max(0, x.index - 700), x.index + 900).replace(/\s+/g, " ")); } }
+  for (const [u, s] of js) for (const re of [/callGraphQl[:=]/g, /"commentCreate"/g, /interactionCounts/g, /,251:function|[,{]251:function/g, /graph\.soundcloud|graphqlQuery:/g, /\.reportAsSpam|reportAsSpam:/g, /datadome-clientid/gi]) { let n = 0; for (const x of s.matchAll(re)) { if (n++ > 3) break; console.log("COD", u.split("/").pop().slice(0, 40), x.index, "[" + x[0] + "]", s.slice(Math.max(0, x.index - 900), x.index + 1500).replace(/\s+/g, " ")); } }
+  await p.goto("https://soundcloud.com/juan-alvarez-131/un-beso-y-una-flor-nino-bravo", { waitUntil: "domcontentloaded" }); await esp(8);
   console.log("PACK", JSON.stringify(await p.evaluate(() => Object.keys(window).filter((k) => /webpack/i.test(k)).map((k) => [k, window[k]?.length]))));
   await b.close();
 })();
