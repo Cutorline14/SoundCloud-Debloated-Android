@@ -26,6 +26,21 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
     }
   }
 
+  // La ventana de comentarios: alrededor de la caja de escribir SoundCloud deja una franja gris clara. Es la pieza más
+  // grande que rodea la caja, a todo lo ancho, sin llegar a ser la ventana entera.
+  function oscurecerComentarios() {
+    for (const caja of document.querySelectorAll("form, .MuiTextField-root")) {
+      if (!seVe(caja) || !caja.querySelector("input, textarea")) continue;
+      let franja = null, encima = false;
+      for (let el = caja; el && el !== document.body; el = el.parentElement) {
+        const { width, height } = el.getBoundingClientRect();
+        if (height < 140 && width > innerWidth * .9) franja = el;
+        encima ||= ["fixed", "sticky"].includes(getComputedStyle(el).position) || el.matches('[role="dialog"], .MuiModal-root');
+      }
+      if (encima) franja?.setAttribute("data-sl-franja", "");
+    }
+  }
+
   window.addEventListener("message", ({ origin, data }) => {
     if (origin !== location.origin || typeof data !== "string" || !data.startsWith('{"sl":"estado"')) return;
     sonando = JSON.parse(data);
@@ -50,5 +65,5 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
 
   document.addEventListener("DOMContentLoaded", () => decir("hola"));
   let pendiente = 0;
-  new MutationObserver(() => { pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); }, 120); }).observe(document, { childList: true, subtree: true });
+  new MutationObserver(() => { pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); oscurecerComentarios(); }, 120); }).observe(document, { childList: true, subtree: true });
 }
