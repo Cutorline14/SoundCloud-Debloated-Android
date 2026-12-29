@@ -99,7 +99,7 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
                 alArrastrar(true)
             }
             MotionEvent.ACTION_MOVE -> { base = tras(toque.x - dedo); dedo = toque.x }
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { velocidad.computeCurrentVelocity(1000); frenar(velocidad.xVelocity) }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> { base = tras(toque.x - dedo); velocidad.computeCurrentVelocity(1000); frenar(velocidad.xVelocity) }
         }
         invalidate()
         return true
