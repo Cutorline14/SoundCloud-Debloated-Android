@@ -19,7 +19,9 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   await p.goto("https://soundcloud.com/robots.txt"); 
   await p.evaluate(() => { document.documentElement.innerHTML = '<body style="margin:0;background:#141414"><iframe class="webiIframe" style="border:0;width:411px;height:640px" src="/n/juan-alvarez-131/un-beso-y-una-flor-nino-bravo?theme=dark&v2_layout=true&embedded=crossfade&webi_embed_id=aaaaaaaa-1111-2222-3333-444444444444"></iframe>'; });
   await esp(10); const m = p.frames().find((f) => f.url().includes("/n/"));
-  await foto("sin");
+  console.log("DENTRO", JSON.stringify(await m.evaluate(() => [location.pathname, document.documentElement.dataset.slVersion || "no estaba"])));
+  if (await m.evaluate(() => !document.documentElement.dataset.slVersion)) await m.addScriptTag({ content: codigo });
+  await esp(2); await foto("sin");
   for (const [n, franja] of [["clara", "rgba(255,255,255,.4)"], ["transparente", "transparent"]]) {
     await m.evaluate(([franja]) => { document.querySelector("#falsa")?.remove(); const d = document.createElement("div"); d.id = "falsa"; d.className = "MuiDrawer-root MuiModal-root"; d.style = "position:fixed;inset:0;z-index:1300";
       d.innerHTML = `<div class="MuiBackdrop-root MuiModal-backdrop" style="position:fixed;inset:0;background:rgba(150,150,150,.75)"></div><div class="MuiPaper-root" style="position:fixed;left:0;right:0;bottom:64px;height:480px;background:#121212;color:#fff;border-radius:12px 12px 0 0"><h2>31 Comments</h2><p>Hola</p></div><div style="position:fixed;bottom:0;left:0;right:0"><div style="background:${franja};padding:12px"><form><div class="MuiFormControl-root MuiTextField-root"><div class="MuiInputBase-root" style="background:#494949;border:1px solid #888;border-radius:24px;height:40px"><input placeholder="Comment at 0:11" style="background:none;border:0;color:#fff"></div></div></form></div></div>`; document.body.append(d); }, [franja]);
