@@ -10,7 +10,7 @@ delante(){ echo "DELANTE $1: $(adb shell dumpsys activity activities | grep -m1 
 toca(){ adb shell input tap $1 $2; sleep ${3:-2}; }
 atras(){ adb shell input keyevent 4; sleep ${1:-3}; }
 # Espera a que suene algo, hasta 90 segundos
-suene(){ for n in $(seq 45); do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && return; sleep 2; done; }
+suene(){ for n in $(seq 45); do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && return; sleep 2; [ $((n % 6)) = 0 ] && toca 200 262; done; }
 adb logcat -G 8M
 adb shell settings put global hide_error_dialogs 1; adb shell wm size 540x1200; adb shell wm density 210 # el emulador va muy justo y se queja
 timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
