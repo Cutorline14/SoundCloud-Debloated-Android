@@ -35,17 +35,15 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   await p.evaluate(() => { const pm = window.mirarBaraja().pm; window.apuntes = []; const ver = (x) => x && x.get("title").slice(0, 30) + " pl=" + x.isPlayable() + " t=" + Math.round(x.currentTime() / 1000) + "/" + Math.round(x.duration() / 1000); const o = pm.playNext; pm.playNext = function (c) { window.apuntes.push((c?.userInitiated ? "TU " : "SOLO ") + ver(pm.getCurrentSound())); return o.call(this, c); }; });
   const deLista = new Set(await p.evaluate(() => window.mirarBaraja().orden)), vistas = [e0.suena];
   const paso = async (como, espera = 3500) => { await siguiente(); await p.waitForTimeout(espera); const e = await estado(); vistas.push(e.suena); di(como, JSON.stringify([e.suena, e.enBarra, e.yt ? "YT" : "SC", e.activo, e.seg + "s", e.va + "/" + e.cuantas, e.otras ? "OTRAS" : "", deLista.has(e.suena) ? "dentro" : "FUERA"])); return e; };
-  for (let i = 1; i < e0.cuantas; i++) await paso("PASO");
-  di("RESUMEN sonaron", vistas.length, "distintas", new Set(vistas).size, "de", deLista.size, "fuera", vistas.filter((u) => !deLista.has(u)).length);
   // Las de YouTube que se acaban solas, y las normales que se acaban solas
   await p.evaluate(() => { window.mirarBaraja().pm.setRepeatMode("all"); document.querySelector(".shuffleControl").click(); }); await p.waitForTimeout(1500); await p.evaluate(() => document.querySelector(".shuffleControl").click()); await p.waitForTimeout(3500);
   const orden = []; for (let i = 0; i < e0.cuantas; i++) {
     const e = await estado(); orden.push(e.suena);
-    if (e.yt) await p.evaluate(() => window.acabaYt()); else await p.evaluate(() => { const x = window.mirarBaraja().pm.getCurrentSound(); x.seek(x.duration() - 1500); });
-    await p.waitForTimeout(e.yt ? 4500 : 6500); const d = await estado(); di("SOLA", e.yt ? "YT" : "SC", "->", d.yt ? "YT" : "SC", d.suena, d.enBarra, "activo", d.activo, d.seg + "s", d.va + "/" + d.cuantas, deLista.has(d.suena) ? "dentro" : "FUERA");
+    if (e.yt) await p.evaluate(() => window.acabaYt()); else await p.evaluate(() => { const x = window.mirarBaraja().pm.getCurrentSound(); x.seek(x.duration() - 4000); });
+    for (let n = 0; n < 40 && (await estado()).suena === e.suena; n++) await p.waitForTimeout(500); await p.waitForTimeout(3500); const d = await estado(); di("SOLA", e.yt ? "YT" : "SC", "->", d.yt ? "YT" : "SC", d.suena, d.enBarra, "activo", d.activo, d.seg + "s", d.va + "/" + d.cuantas, deLista.has(d.suena) ? "dentro" : "FUERA");
   }
   di("RESUMEN solas: distintas", new Set(orden).size, "de", e0.cuantas);
-  const ant = await estado(); await siguiente(); await p.waitForTimeout(4000); await p.evaluate(() => { const b = window.mirarBaraja(); if (!window.ytAhora()) b.pm.getCurrentSound()?.seek(0); [...document.querySelectorAll(".playControls__prev")].find((b) => b.getClientRects().length)?.click(); }); await p.waitForTimeout(4000); di("ANTERIOR", (await estado()).suena === ant.suena);
+  const ant = await estado(); await siguiente(); await p.waitForTimeout(3000); await p.evaluate(() => { const b = window.mirarBaraja(); if (!window.ytAhora()) b.pm.getCurrentSound()?.seek(0); [...document.querySelectorAll(".playControls__prev")].find((b) => b.getClientRects().length)?.click(); }); await p.waitForTimeout(4000); di("ANTERIOR", (await estado()).suena === ant.suena, JSON.stringify([ant.suena, (await estado()).suena]));
   await p.evaluate(() => document.querySelector(".shuffleControl").click()); await p.waitForTimeout(1500); const q = await estado(); await siguiente(); await p.waitForTimeout(4500); di("SIN ALEATORIO", q.suena, "->", JSON.stringify(await estado()));
   await nav.close();
 })().catch((e) => { console.log("MIRA ROTO", String(e.stack).slice(0, 600)); process.exit(0); });
