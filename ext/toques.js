@@ -104,7 +104,7 @@ if (EN_LA_PRINCIPAL) {
       const datos = (await pedir(direccion(comentada, "&threaded=1&filter_replies=0&limit=200&offset=0"))).collection.filter((c) => c.body);
       const gustos = await gustados(datos.map((c) => c.id)).catch(() => ({}));
       lista = datos.map((c) => ({
-        id: String(c.id), nombre: c.user?.username || "", foto: c.user?.avatar_url || "", texto: c.body, mio: perfil !== "/" && perfil === "/" + c.user?.permalink,
+        id: String(c.id), nombre: c.user?.username || "", perfil: c.user?.permalink ? "/" + c.user.permalink : "", foto: c.user?.avatar_url || "", texto: c.body, mio: perfil !== "/" && perfil === "/" + c.user?.permalink,
         segundo: Number.isFinite(c.timestamp) ? Math.floor(c.timestamp / 1000) : -1, fecha: Date.parse(c.created_at) || 0, ...gustos[c.id]
       }));
     } catch { /* la app dice que no se ha podido */ }
@@ -133,7 +133,7 @@ if (EN_LA_PRINCIPAL) {
     conOnda = ruta;
     try {
       const parte = await datosDe(ruta), datos = parte("sound");
-      comentada = { ruta, clave: ruta.match(/\/(s-[^/]+)$/)?.[1] || "", id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id };
+      comentada = { ruta, datos, clave: ruta.match(/\/(s-[^/]+)$/)?.[1] || "", id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id };
       traerComentarios();
       const { samples } = await (await fetch(datos.waveform_url, { credentials: "omit" })).json();
       const tope = Math.max(...samples, 1), trozo = samples.length / BARRAS;
@@ -178,7 +178,9 @@ if (EN_LA_PRINCIPAL) {
     const llegadas = new Map((await Promise.all(trozos)).flat().map((t) => [t.id, t]));
     return todas.map((t) => (t.title ? t : llegadas.get(t.id)));
   }
-  Object.assign(COMUN, { deTuCuenta, listaDelCoche });
+  // deLaQueSuena: los datos de SoundCloud de la canción puesta, también si va por YouTube
+  const deLaQueSuena = () => (comentada && sinClave(comentada.ruta) === laQueSuena() ? comentada.datos : null);
+  Object.assign(COMUN, { deTuCuenta, listaDelCoche, deLaQueSuena });
   async function contarAlCoche(cual) {
     const lista = await listaDelCoche(cual).then((l) => l.filter((x) => x?.permalink_url).map(fichaDe)).catch(() => { cuenta = null; return null; });
     avisarApp("coche:" + JSON.stringify({ cual, lista }));

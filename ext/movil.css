@@ -15,21 +15,11 @@
 :root .l-listen-hero, :root .l-user-hero { margin-top: 0 !important; }
 
 /* La barra de SoundCloud sigue ahí porque la app la usa, pero fuera de la vista: se ve la de la app */
-:root .playControls:not(.m-queueVisible) { transform: translateY(100%) !important; }
+:root .playControls:not(.sl-nada) { transform: translateY(100%) !important; }
 
 /* Aunque no se vea, su línea de tiempo tiene que medir algo: para adelantar, la app pulsa en ella */
-:root .playControls:not(.m-queueVisible) .playControls__elements { width: 1100px !important; }
-:root .playControls:not(.m-queueVisible) .playControls__timeline { min-width: 400px !important; }
-
-/* Next up, a pantalla completa. La lista se desliza con el dedo */
-:root .playControls.m-queueVisible .playControls__inner { transform: none !important; }
-:root .playControls.m-queueVisible :is(.playControls__bg, .playControls__elements) { opacity: 0 !important; pointer-events: none; }
-:root:root:root .playControls.m-queueVisible .playControls__queue { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; max-height: none !important; transform: none !important; }
-:root .playControls.m-queueVisible .queue { width: 100% !important; height: 100% !important; max-height: none !important; border: 0 !important; border-radius: 0 !important; box-sizing: border-box; }
-:root .playControls.m-queueVisible :is(.queue__panel, .queue__scrollable) { width: 100% !important; box-sizing: border-box; }
-:root .queue__scrollable { height: calc(100% - 60px) !important; }
-:root .queue__scrollableInner { width: 100% !important; height: 100% !important; }
-:root #sl-cola .sl-fila { touch-action: pan-y; }
+:root .playControls:not(.sl-nada) .playControls__elements { width: 1100px !important; }
+:root .playControls:not(.sl-nada) .playControls__timeline { min-width: 400px !important; }
 
 /* La página de la canción ocupa todo el hueco */
 :root iframe.webiIframe:not(.sc-hidden) { position: fixed !important; inset: 0 !important; width: 100% !important; height: 100% !important; }
