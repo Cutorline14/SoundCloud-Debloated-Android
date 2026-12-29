@@ -40,6 +40,7 @@ object Motor {
         fun alPedirCancion()
         fun alIr()
         fun alPedirFoto(direccion: String)
+        fun alHacer(que: String, bien: Boolean)
     }
 
     private lateinit var runtime: GeckoRuntime
@@ -334,6 +335,9 @@ object Motor {
             } else if (que.startsWith("comentarios:")) {
                 comentarios = DeCancion.leer(JSONObject(que.substring(12)))
                 contar()
+            } else if (que.startsWith("hecho:")) {
+                val (cual, bien) = que.substring(6).split(" ")
+                oyente?.alHacer(cual, bien == "si")
             } else if (que.startsWith("foto:")) oyente?.alPedirFoto(que.substring(5))
             else if (que.startsWith("menu:")) oyente?.alPedirMenu(JSONObject(que.substring(5)))
         }

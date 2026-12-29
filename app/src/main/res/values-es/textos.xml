@@ -92,5 +92,19 @@
     <string name="comentarios">Comentarios</string>
     <string name="trayendo_comentarios">Cargando comentarios…</string>
     <string name="sin_comentarios">Aún no hay comentarios</string>
-    <string name="escribir_comentario">Escribir un comentario</string>
+    <string name="traducir">Traducir</string>
+    <string name="traducido">Traducido</string>
+    <string name="original">Original</string>
+    <string name="preparando_idioma">Descargando el idioma…</string>
+    <string name="traduciendo">Traduciendo…</string>
+    <string name="no_traducido">No se ha podido traducir</string>
+    <string name="seguir_cancion">Seguir la canción</string>
+    <string name="comentar_en">Comenta en %1$s…</string>
+    <string name="publicar">Publicar</string>
+    <string name="publicado">Comentario publicado</string>
+    <string name="falta_sesion">Inicia sesión para hacerlo</string>
+    <string name="borrar">Borrar</string>
+    <string name="borrado">Comentario borrado</string>
+    <string name="borrar_comentario">¿Borrar tu comentario?</string>
+    <string name="cancelar">Cancelar</string>
 </resources>

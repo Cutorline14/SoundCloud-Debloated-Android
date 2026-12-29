@@ -92,5 +92,19 @@
     <string name="comentarios">Comments</string>
     <string name="trayendo_comentarios">Loading comments…</string>
     <string name="sin_comentarios">No comments yet</string>
-    <string name="escribir_comentario">Write a comment</string>
+    <string name="traducir">Translate</string>
+    <string name="traducido">Translated</string>
+    <string name="original">Original</string>
+    <string name="preparando_idioma">Downloading language…</string>
+    <string name="traduciendo">Translating…</string>
+    <string name="no_traducido">Could not translate</string>
+    <string name="seguir_cancion">Follow track</string>
+    <string name="comentar_en">Comment at %1$s…</string>
+    <string name="publicar">Post</string>
+    <string name="publicado">Comment posted</string>
+    <string name="falta_sesion">Sign in to do that</string>
+    <string name="borrar">Delete</string>
+    <string name="borrado">Comment deleted</string>
+    <string name="borrar_comentario">Delete your comment?</string>
+    <string name="cancelar">Cancel</string>
 </resources>

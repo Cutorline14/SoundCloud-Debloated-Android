@@ -40,8 +40,8 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     private val play = boton(R.drawable.i_play, R.string.reproducir, Paleta.sobreAcento) { Motor.alternarPlay() }
     private val aleatorio = boton(R.drawable.i_aleatorio, R.string.aleatorio) { Motor.orden("aleatorio") }
     private val repetir = boton(R.drawable.i_repetir, R.string.repetir) { Motor.orden("repetir") }
-    private val gusta = Corazon(pantalla, Paleta.texto)
-    private val comentarios = Comentarios(pantalla, alEscribir = { cerrar(); Motor.orden("cancion") })
+    private val gusta = Corazon(pantalla, Paleta.texto) { Motor.alternarGusta() }
+    val comentarios = Comentarios(pantalla)
     private val cuantos = TextView(pantalla).apply { textSize = 11f; setTextColor(Paleta.texto); setPadding(dp(3), 0, 0, 0) }
     private val verComentarios = LinearLayout(pantalla).apply {
         gravity = Gravity.CENTER
@@ -172,9 +172,9 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     }
 
     /** La portada llega hasta los bordes; lo demás se aparta de las barras de Android. */
-    fun bordes(izquierda: Int, arriba: Int, derecha: Int, abajo: Int) {
+    fun bordes(izquierda: Int, arriba: Int, derecha: Int, abajo: Int, conTeclado: Int) {
         contenido.setPadding(izquierda, arriba, derecha, abajo)
-        comentarios.bordes(izquierda, derecha, abajo)
+        comentarios.bordes(izquierda, derecha, conTeclado) // al escribir, la hoja sube con el teclado
     }
 
     /** Primero se cierran los comentarios y después el reproductor. */
@@ -213,7 +213,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         encender(repetir, estado.optString("repetir").isNotEmpty())
         gusta.poner(estado.optString("gusta"), estado.optString("cancion")) // en las de YouTube no se puede saber: sale apagado
         val suyos = Motor.comentariosDe(estado.optString("cancion"))
-        comentarios.poner(suyos, estado.optInt("duracion"))
+        comentarios.poner(suyos, estado)
         cuantos.text = suyos?.total?.let { if (it >= 1000) "${it / 1000}k" else if (it > 0) "$it" else "" }.orEmpty()
     }
 

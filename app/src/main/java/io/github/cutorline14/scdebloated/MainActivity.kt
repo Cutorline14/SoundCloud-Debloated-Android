@@ -242,6 +242,8 @@ class MainActivity : Activity(), Motor.Oyente {
 
     override fun alPedirCancion() = reproductor.abrir()
 
+    override fun alHacer(que: String, bien: Boolean) = reproductor.comentarios.alHacer(que, bien)
+
     override fun alAvisar(texto: Int, version: String) =
         Toast.makeText(this, getString(texto, version), Toast.LENGTH_LONG).show()
 
@@ -474,7 +476,8 @@ class MainActivity : Activity(), Motor.Oyente {
             // El reproductor llega hasta los bordes; lo demás se queda dentro de las barras de Android
             for (capa in listOf(columna, ajustes, bienvenida)) capa.layoutParams = (capa.layoutParams as FrameLayout.LayoutParams).apply { setMargins(libre.left, libre.top, libre.right, libre.bottom) }
             hoja.setPadding(libre.left, 0, libre.right, libre.bottom)
-            reproductor.bordes(libre.left, libre.top, libre.right, libre.bottom)
+            val barras = bordes.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            reproductor.bordes(libre.left, libre.top, libre.right, barras.bottom, conTeclado = libre.bottom)
             borde = libre
             for (ventana in ventanas) apartar(ventana.vista)
             WindowInsetsCompat.CONSUMED
@@ -508,7 +511,7 @@ class MainActivity : Activity(), Motor.Oyente {
             addView(portada, LinearLayout.LayoutParams(dp(44), dp(44)))
             addView(letras, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
         }
-        botonGusta = Corazon(this@MainActivity, Paleta.suave)
+        botonGusta = Corazon(this@MainActivity, Paleta.suave) { Motor.alternarGusta() }
         botonPlay = boton(R.drawable.i_play, R.string.reproducir) { Motor.alternarPlay() }
         val fila = LinearLayout(context).apply {
             gravity = Gravity.CENTER_VERTICAL

@@ -1,0 +1,74 @@
+package io.github.cutorline14.scdebloated
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.LruCache
+import com.google.android.gms.tasks.Tasks
+import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
+import com.google.mlkit.nl.translate.TranslateLanguage
+import com.google.mlkit.nl.translate.Translation
+import com.google.mlkit.nl.translate.TranslatorOptions
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+
+private const val IDIOMAS_DE_UNA_VEZ = 3 // cada idioma nuevo son unos 30 MB: no se baja uno por un comentario suelto
+
+/** Traduce los comentarios dentro del móvil, con el traductor sin conexión de Google. Los textos no salen de aquí. */
+object Traductor {
+    private val hechas = LruCache<String, String>(3000)
+    private val fondo = Executors.newSingleThreadExecutor()
+    private val pantalla = Handler(Looper.getMainLooper())
+    @Volatile private var vuelta = 0
+
+    private fun guardado(contexto: Context) = contexto.getSharedPreferences("aspecto", Context.MODE_PRIVATE)
+    fun encendido(contexto: Context) = guardado(contexto).getBoolean("traducir", false)
+    fun encender(contexto: Context, si: Boolean) { guardado(contexto).edit().putBoolean("traducir", si).apply(); if (!si) vuelta++ }
+
+    fun hecha(texto: String, a: String): String? = hechas[a + texto]
+
+    /** [alAvanzar] recibe lo que está pasando, o cero cuando ha terminado. Pedir otra cosa corta lo anterior. */
+    fun traducir(textos: List<String>, a: String, alAvanzar: (Int) -> Unit) {
+        val esta = ++vuelta
+        fun contar(que: Int) = pantalla.post { if (esta == vuelta) alAvanzar(que) }
+        fondo.execute {
+            val fallo = runCatching {
+                val porIdioma = textos.distinct().filter { hecha(it, a) == null }.groupBy(::idiomaDe).filterKeys { it != null && it != a }
+                for ((idioma, suyos) in porIdioma.entries.sortedByDescending { it.value.size }.take(IDIOMAS_DE_UNA_VEZ)) {
+                    if (esta != vuelta) return@execute
+                    contar(R.string.preparando_idioma)
+                    Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(idioma!!).setTargetLanguage(a).build()).use { traductor ->
+                        Tasks.await(traductor.downloadModelIfNeeded(), 5, TimeUnit.MINUTES)
+                        contar(R.string.traduciendo)
+                        for ((i, texto) in suyos.withIndex()) {
+                            if (esta != vuelta) return@execute
+                            val (a_quien, resto) = partir(texto)
+                            hechas.put(a + texto, a_quien + Tasks.await(traductor.translate(resto), 30, TimeUnit.SECONDS))
+                            if (i % 10 == 9) contar(R.string.traduciendo)
+                        }
+                    }
+                }
+            }.exceptionOrNull()
+            if (fallo != null) Motor.probar("Traductor: $fallo")
+            contar(if (fallo == null) 0 else R.string.no_traducido)
+        }
+    }
+
+    /** Separa el "@alguien" del principio, que no se traduce. */
+    private fun partir(texto: String): Pair<String, String> {
+        val a_quien = Regex("^(@\\S+\\s+)+").find(texto)?.value.orEmpty()
+        return a_quien to texto.substring(a_quien.length)
+    }
+
+    private val reconocedor by lazy { LanguageIdentification.getClient(LanguageIdentificationOptions.Builder().setConfidenceThreshold(.5f).build()) }
+
+    /** Nulo si no se sabe o no hay nada que traducir, como en los que solo llevan caritas. */
+    private fun idiomaDe(texto: String): String? {
+        val resto = partir(texto).second
+        if (resto.count(Char::isLetter) < 3) return null
+        val visto = TranslateLanguage.fromLanguageTag(Tasks.await(reconocedor.identifyLanguage(resto), 10, TimeUnit.SECONDS))
+        // Con dos palabras de jerga no lo reconoce, pero en letras rusas casi siempre es ruso
+        return visto ?: if (resto.count { it in 'а'..'я' || it in 'А'..'Я' } >= 3) TranslateLanguage.RUSSIAN else null
+    }
+}

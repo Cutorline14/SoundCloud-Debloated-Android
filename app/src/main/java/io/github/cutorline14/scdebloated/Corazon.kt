@@ -14,23 +14,23 @@ import kotlin.math.sin
 
 private const val CHISPAS = 8
 
-/** El botón de Me gusta: solo el borde si no lo has dado; relleno y de color si sí. Al darlo salta y suelta unas chispas. */
+/** El botón de Me gusta, de la canción o de un comentario: solo el borde si no lo has dado; relleno y de color si sí. Al darlo salta y suelta unas chispas. */
 @SuppressLint("ViewConstructor")
-class Corazon(contexto: Context, private val apagado: Int) : ImageButton(contexto) {
+class Corazon(contexto: Context, private val apagado: Int, alPulsar: () -> Unit) : ImageButton(contexto) {
     private val pincel = Paint(Paint.ANTI_ALIAS_FLAG)
     private var estallido = 1f // de 0 a 1; en 1 no se ve nada
-    private var puesto: Pair<String, String>? = null // canción y si gusta
+    private var puesto: Pair<String, String>? = null // de quién es y si gusta
 
     init {
         background = Dibujo.pulsable(0, (22 * resources.displayMetrics.density).toInt())
-        setOnClickListener { Motor.alternarGusta() }
+        setOnClickListener { alPulsar() }
     }
 
-    /** [gusta]: "si", "no" o vacío cuando no se puede saber. */
-    fun poner(gusta: String, cancion: String) {
-        val nuevo = cancion to gusta
+    /** [gusta]: "si", "no" o vacío cuando no se puede saber. [de]: la canción o el comentario; si cambia, no se anima. */
+    fun poner(gusta: String, de: String) {
+        val nuevo = de to gusta
         if (nuevo == puesto) return
-        val misma = puesto?.first == cancion
+        val misma = puesto?.first == de
         puesto = nuevo
         val si = gusta == "si"
         setImageResource(if (si) R.drawable.i_likes else R.drawable.i_likes_borde)

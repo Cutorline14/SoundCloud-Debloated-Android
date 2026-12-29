@@ -295,7 +295,7 @@
       if (orden === "ir") irSeguro(ruta);
       else if (orden === "poner") poner(ruta);
       else if (ultima && orden === "saltar") ultima.tiempo = Math.round(parte * ultima.duracion);
-      else if (["playlists", "idioma"].includes(orden)) document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: `${orden}:${ruta}` }));
+      else if (["playlists", "idioma", "comentar", "comentario-gusta", "comentario-borrar"].includes(orden)) document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: `${orden}:${ruta}` }));
       else if (orden === "colores") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "colores:" + ruta }));
       else if (orden === "saltar") document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "saltar:" + parte }));
       else if (pulsar[orden]) pulsar[orden]();

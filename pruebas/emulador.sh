@@ -22,8 +22,10 @@ toca 200 262 4; suene; sleep 6; estado "suena la primera"; toca 150 1005 5; foto
 adb shell input motionevent DOWN 270 400; sleep 1; foto pulsada; adb shell input motionevent UP 270 400; sleep 3; estado "en pausa"; foto pausa
 toca 270 400 4; estado "otra vez sonando"
 toca 312 1077 5; foto comentarios
-toca 490 402 3; estado "tras tocar el minuto"
+toca 85 392 5; foto siguiendo; toca 85 392 2
+toca 215 392 60; foto traducidos
+toca 200 1080 4; foto escribiendo; adb shell input text "prueba"; sleep 2; foto escrito
+atras 2; foto sin_teclado; toca 490 1080 2; foto sin_sesion
 atras 2; foto cerrados
-adb shell input tap 228 1077; sleep 1; foto corazon; sleep 5; foto corazon_vuelve
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -40
 exit 0
