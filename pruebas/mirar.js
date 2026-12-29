@@ -1,20 +1,32 @@
-// Busca el marco de Inicio de SoundCloud y mira cómo está hecho
-const { firefox } = require("playwright");
+// Prueba el marco de Inicio: mete la extensión y un marco como el de SoundCloud, y mide márgenes y colores
+const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.readFileSync("ext/" + f, "utf8");
 (async () => {
-  const nav = await firefox.launch(), ctx = await nav.newContext({ viewport: { width: 412, height: 800 }, colorScheme: "dark", userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0" });
-  const p = await ctx.newPage();
-  await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" });
-  await p.waitForTimeout(6000);
-  for (const url of ["/n/embeds/home-sdui"]) {
-    const r = await p.goto("https://soundcloud.com" + url, { waitUntil: "domcontentloaded" }).catch((e) => null);
-    await p.waitForTimeout(4000);
-    console.log("PRUEBA", url, r?.status(), p.url(), await p.evaluate(() => {
-      const filas = [];
-      const ver = (el, n) => { if (n > 16 || filas.length > 120) return; const c = getComputedStyle(el), r = el.getBoundingClientRect(); filas.push(" ".repeat(n) + `${el.tagName}.${String(el.className?.baseVal ?? el.className).slice(0, 70)}#${el.id} fondo=${c.backgroundColor} pad=${c.padding} mar=${c.margin} x=${r.left | 0}-${r.right | 0} y=${r.top | 0} ${c.overflowX}`); for (const h of el.children) if (!/SCRIPT|STYLE|LINK|HEAD|svg/.test(h.tagName) && h.id !== "onetrust-consent-sdk") ver(h, n + 1); };
-      ver(document.documentElement, 0); return "\n" + filas.join("\n");
-    }).catch(String));
+  const nav = await firefox.launch();
+  for (const conArreglo of [false, true]) {
+    const ctx = await nav.newContext({ viewport: { width: 412, height: 800 }, colorScheme: "dark", bypassCSP: true, userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0" });
+    let [entorno, movil, cancion] = ["entorno.js", "movil.css", "cancion.js"].map(leer);
+    if (!conArreglo) { movil = movil.replace(/.*homeSduiEmbed.*\n/, ""); entorno = entorno.replace(/.*mui-theme-dark.*\n/, ""); cancion = cancion.slice(0, cancion.indexOf("/* ---------- El marco de Inicio")); }
+    await ctx.addInitScript(`if (location.hostname === "soundcloud.com") { localStorage.setItem("sl-app-pintura", JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta: "48,48,48", sobre: "18,18,18" }));
+(() => { const ASPECTO = ${JSON.stringify(movil)}, ASPECTO_CANCION = ${JSON.stringify(leer("cancion.css"))}, VERSION = "1.1.5";\n${entorno}\n${leer("toques.js")}\n${cancion}\n${leer("guion.user.js")}\n})(); }`);
+    const p = await ctx.newPage();
+    p.on("pageerror", (e) => console.log("ERROR", String(e).slice(0, 200)));
+    await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" });
+    await p.waitForTimeout(7000);
+    const m = await p.evaluate(async () => {
+      const donde = document.querySelector(".l-main") || document.querySelector("#content");
+      const caja = document.createElement("div"); caja.className = "homeSduiEmbed";
+      const suyo = document.createElement("style"); suyo.textContent = ".homeSduiEmbed{margin:-16px -16px -16px 0}"; document.head.prepend(suyo);
+      const marco = document.createElement("iframe"); marco.src = "/n/embeds/home-sdui"; marco.style.cssText = "border:0;width:100%;height:700px;display:block";
+      caja.append(marco); donde.replaceChildren(caja);
+      await new Promise((f) => marco.onload = f); await new Promise((f) => setTimeout(f, 3000));
+      const d = marco.contentDocument;
+      d.body.insertAdjacentHTML("afterbegin", '<div id="a" style="background:var(--mui-palette-background-default);height:100px"></div><div id="b" style="background:#121212;height:100px"></div><div id="ficha" style="background:#121212;width:150px;height:60px"></div>');
+      await new Promise((f) => setTimeout(f, 1200));
+      const color = (id) => marco.contentWindow.getComputedStyle(d.getElementById(id)).backgroundColor, r = marco.getBoundingClientRect();
+      return { donde: donde.className, izquierda: r.left, derecha: r.right, ancho: innerWidth, fondoApp: getComputedStyle(document.body).backgroundColor, porVariable: color("a"), fijo: color("b"), ficha: color("ficha"), seSale: document.documentElement.scrollWidth };
+    });
+    console.log("MEDIDA", conArreglo ? "CON" : "SIN", JSON.stringify(m));
+    await ctx.close();
   }
-  // De dónde sale el color 18,18,18
-  console.log("REGLAS", await p.evaluate(() => { const v = []; const mirar = (reglas) => { for (const r of reglas) { if (r.cssRules?.length) mirar(r.cssRules); if (/#121212|18, ?18, ?18/i.test(r.style?.cssText || "") && /background|surface|--/.test(r.style.cssText)) v.push(r.selectorText + " { " + [...r.style].filter((n) => /#121212|18, ?18, ?18/i.test(r.style.getPropertyValue(n))).map((n) => n + ":" + r.style.getPropertyValue(n)).join("; ").slice(0, 500) + " }"); } }; for (const h of document.styleSheets) try { mirar(h.cssRules); } catch {} return "\n" + v.join("\n"); }));
   await nav.close();
 })();
