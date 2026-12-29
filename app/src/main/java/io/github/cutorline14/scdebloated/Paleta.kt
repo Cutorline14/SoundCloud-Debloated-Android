@@ -62,11 +62,6 @@ object Paleta {
     val gusta get() = if (elegida == "mono") 0xFFFF5500.toInt() else acento
     val onda get() = if (ondaNaranja) 0xFFFF5500.toInt() else if (elegida == "mono") 0xFF111111.toInt() else acento
 
-    /** Al apagar la pantalla con una de YouTube: seguir con las de SoundCloud, o esperar en pausa. */
-    var seguirSinYoutube: Boolean
-        get() = guardado.getBoolean("seguir-sin-youtube", false)
-        set(si) = guardado.edit().putBoolean("seguir-sin-youtube", si).apply()
-
     fun propio() = guardado.getInt("propio", 0xFFFF6FD8.toInt())
 
     fun elegir(contexto: Context, id: String, color: Int = propio()) {

@@ -71,7 +71,6 @@ if (EN_LA_PRINCIPAL) {
   document.addEventListener("sl-app-orden", ({ detail }) => {
     if (detail === "fondo") alSalir();
     else if (detail === "frente") alVolver();
-    else if (detail === "normal") pasarANormal();
     else if (detail === "tocada") vigilada.tuya = true;
     else if (detail.startsWith("colores:")) { localStorage.setItem(PINTURA, detail.slice(8)); pintar(); }
     else if (detail.startsWith("saltar:")) saltarA(+detail.slice(7));
@@ -91,11 +90,6 @@ function alSalir() {
 
 function alVolver() {
   // No forzar pausas ni reanudaciones al volver.
-}
-
-function pasarANormal() {
-  // No cambiar de YouTube a SoundCloud al salir.
-  // Mantener la canción actual.
 }
 
 /* ---------- Canciones de YouTube que no arrancan ---------- */
@@ -186,13 +180,4 @@ function saltarA(parte) {
   const donde = { bubbles: true, cancelable: true, view: window, button: 0, clientX: left + width * parte, clientY: top + height / 2 };
   linea.dispatchEvent(new MouseEvent("mousedown", { ...donde, buttons: 1 }));
   document.dispatchEvent(new MouseEvent("mouseup", donde));
-}
-
-// Cuando el script ha quitado YouTube, SoundCloud tiene en pausa la siguiente normal: se le da al play.
-function seguirConNormal(veces = 20) {
-  setTimeout(() => {
-    if (document.querySelector(".playControls.sl-con-yt")) return veces && seguirConNormal(veces - 1);
-    const play = document.querySelector(".playControls__play");
-    if (play && !play.classList.contains("playing")) play.click();
-  }, 250);
 }

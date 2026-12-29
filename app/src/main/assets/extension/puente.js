@@ -288,10 +288,6 @@ app.onMessage.addListener(({ orden, ruta, parte }) => {
   const youtube = !!ultima ||
     !!uno(".playControls.sl-con-yt");
 
-  // No bloquear YouTube cuando la aplicación está en segundo plano.
-  if (ultima && orden === "normal")
-    ultima = null;
-
   if (ultima && ["play", "siguiente"].includes(orden)) {
     retomar();
 

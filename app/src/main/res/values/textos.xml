@@ -47,6 +47,7 @@
     <string name="entrar_titulo">Your music, without the noise</string>
     <string name="entrar_detalle">Sign in to see your likes and playlists</string>
     <string name="entrar">Sign in</string>
+    <string name="continuar">Continue</string>
     <string name="sin_cuenta">Continue without an account</string>
     <string name="sin_video">This song could not be played with YouTube: skipping to the next one</string>
     <string name="cuenta">Account</string>
@@ -83,10 +84,6 @@
     <string name="color_onda">Song bar color</string>
     <string name="naranja">Orange</string>
     <string name="del_tema">Theme</string>
-    <string name="youtube_fuera">YouTube with the screen off</string>
-    <string name="que_youtube_fuera">YouTube doesn’t allow that. Choose what to do meanwhile</string>
-    <string name="esperar">Wait</string>
-    <string name="seguir_soundcloud">Go on with SoundCloud</string>
     <string name="abrir_youtube">Open in YouTube</string>
     <string name="comentarios">Comments</string>
     <string name="trayendo_comentarios">Loading comments…</string>
