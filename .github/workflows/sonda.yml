@@ -7,12 +7,14 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - uses: actions/cache@v4 # la misma firma en cada prueba, para poder instalar encima
+        with: { path: clave.jks, key: clave-de-prueba }
       - run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
           which convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
-          bash prueba/compilar.sh; sha256sum Prueba-YouTube.apk | sed "s/^/HUELLA /"; echo "APK $(base64 -w0 Prueba-YouTube.apk)"
+          CLAVE=clave.jks bash prueba/compilar.sh; sha256sum Prueba-YouTube.apk | sed "s/^/HUELLA /"; echo "APK $(base64 -w0 Prueba-YouTube.apk)"
       - uses: actions/upload-artifact@v4
         with: { name: prueba, path: Prueba-YouTube.apk }
       - uses: reactivecircus/android-emulator-runner@v2

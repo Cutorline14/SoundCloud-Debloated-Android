@@ -24,7 +24,7 @@ import android.util.Log;
 public class Escucha extends NotificationListenerService {
     static final String YOUTUBE = "com.google.android.youtube", MUSIC = "com.google.android.apps.youtube.music";
     static String elegida = YOUTUBE;
-    private static final String[] VIDEOS = {"dQw4w9WgXcQ", "fJ9rUzIMcZQ", "9bZkp7q19f0"};
+    private static final String[] VIDEOS = {"", "fJ9rUzIMcZQ", "9bZkp7q19f0"};
     private static final String[] ORDENES = {"parar", "pausar", "reproducir", "atrás", "anterior", "siguiente", "adelante", "valorar", "saltar", "pausar/reproducir",
         "por id", "por búsqueda", "de la cola", "POR DIRECCIÓN", "preparar", "preparar id", "preparar búsqueda", "preparar dirección"};
 
@@ -84,12 +84,39 @@ public class Escucha extends NotificationListenerService {
         if (enMarcha) return;
         enMarcha = true;
         informe.setLength(0);
-        escribir("Android " + android.os.Build.VERSION.RELEASE + " · " + android.os.Build.MODEL + (elegida.equals(MUSIC) ? " · YouTube Music " : " · YouTube ") + estado(this, elegida));
+        escribir("Android " + android.os.Build.VERSION.RELEASE + " · " + android.os.Build.MODEL);
+        escribir("YouTube: " + estado(this, YOUTUBE) + "\nYouTube Music: " + estado(this, MUSIC));
+        escribir("Esperando a que pongas una canción…");
         despierto = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "prueba:medir");
         despierto.acquire(5 * 60_000);
         registerReceiver(apagado, new IntentFilter(Intent.ACTION_SCREEN_OFF));
-        reloj.postDelayed(this::encendida, 14_000);
+        esperarCancion(120);
     }
+
+    /** Mira cada segundo qué app está sonando. Sigue si es una de las oficiales; si es otra, dice cuál y termina. */
+    private void esperarCancion(int quedan) {
+        if (!enMarcha) return;
+        for (MediaController c : getSystemService(MediaSessionManager.class).getActiveSessions(new ComponentName(this, Escucha.class))) {
+            if (!suena(c)) continue;
+            String app = c.getPackageName();
+            escribir("Suena: " + app + " · «" + titulo(c) + "»");
+            if (app.equals(YOUTUBE) || app.equals(MUSIC)) {
+                elegida = app;
+                decir("Detectada. En unos segundos cambio de canción");
+                reloj.postDelayed(this::encendida, 6000);
+            } else {
+                escribir("Esta no es la app oficial de YouTube: la prueba no sigue");
+                decir("Esa no es la app oficial de YouTube");
+                enMarcha = false;
+                terminar();
+            }
+            return;
+        }
+        if (quedan > 0) reloj.postDelayed(() -> esperarCancion(quedan - 1), 1000);
+        else { escribir("En dos minutos no ha sonado nada"); terminar(); }
+    }
+
+    private void decir(String que) { android.widget.Toast.makeText(this, que, android.widget.Toast.LENGTH_LONG).show(); }
 
     private void encendida() {
         escribir("\n— PANTALLA ENCENDIDA —");
@@ -105,6 +132,7 @@ public class Escucha extends NotificationListenerService {
             comprobar("2. Cambiar de vídeo desde fuera");
             esperandoApagado = true;
             escribir("   Ahora apaga la pantalla");
+            decir("Ahora apaga la pantalla un minuto");
             reloj.postDelayed(() -> { if (esperandoApagado) { esperandoApagado = false; escribir("No se ha apagado la pantalla: falta la mitad de la prueba"); terminar(); } }, 45_000);
         }, 10_000);
     }
@@ -139,22 +167,13 @@ public class Escucha extends NotificationListenerService {
     }
 
     private void terminar() {
-        MediaController c = youtube();
+        MediaController c = enMarcha ? youtube() : null;
         if (c != null) c.getTransportControls().pause();
         escribir("\nPrueba terminada.");
         enMarcha = false;
         try { unregisterReceiver(apagado); } catch (IllegalArgumentException e) { /* ya no estaba */ }
         if (despierto.isHeld()) despierto.release();
         alEscribir.run();
-    }
-
-    /** Las maneras de abrir el primer vídeo en la app elegida, por si alguna no vale en este móvil. */
-    static Intent[] primerVideo() {
-        String[] direcciones = elegida.equals(MUSIC) ? new String[] {direccion(0)} : new String[] {"vnd.youtube:" + VIDEOS[0], direccion(0), "https://youtu.be/" + VIDEOS[0]};
-        Intent[] maneras = new Intent[direcciones.length];
-        for (int i = 0; i < maneras.length; i++)
-            maneras[i] = new Intent(Intent.ACTION_VIEW, Uri.parse(direcciones[i])).setPackage(elegida).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        return maneras;
     }
 
     private static String direccion(int cual) { return "https://" + (elegida.equals(MUSIC) ? "music" : "www") + ".youtube.com/watch?v=" + VIDEOS[cual]; }
@@ -164,16 +183,6 @@ public class Escucha extends NotificationListenerService {
         try {
             android.content.pm.PackageInfo p = c.getPackageManager().getPackageInfo(app, 0);
             return p.versionName + (p.applicationInfo.enabled ? "" : " · DESACTIVADA");
-        } catch (Exception e) { return null; }
-    }
-
-    /** Las demás apps que abren vídeos de YouTube. Se enseñan para saber qué hay, pero la prueba es solo con las oficiales. */
-    static String otras(Context c) {
-        android.content.pm.PackageManager p = c.getPackageManager();
-        java.util.Set<String> hay = new java.util.TreeSet<>();
-        for (String d : new String[] {"vnd.youtube:x", "https://www.youtube.com/watch?v=x"})
-            for (android.content.pm.ResolveInfo r : p.queryIntentActivities(new Intent(Intent.ACTION_VIEW, Uri.parse(d)), android.content.pm.PackageManager.MATCH_ALL))
-                if (!r.activityInfo.packageName.equals(YOUTUBE) && !r.activityInfo.packageName.equals(MUSIC)) hay.add("· " + r.loadLabel(p) + " (" + r.activityInfo.packageName + ")");
-        return String.join("\n", hay);
+        } catch (Exception e) { return "no está instalada"; }
     }
 }

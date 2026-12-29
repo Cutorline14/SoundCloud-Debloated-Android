@@ -8,6 +8,7 @@ javac -source 11 -target 11 -cp $P -d $S/clases $(find prueba/src -name '*.java'
 $B/d8 --release --min-api 29 --lib $P --output $S $(find $S/clases -name '*.class')
 (cd $S && zip -q base.apk classes.dex)
 $B/zipalign -f 4 $S/base.apk $S/alineada.apk
-keytool -genkeypair -keystore $S/k.jks -storepass prueba -keypass prueba -alias p -keyalg RSA -validity 3650 -dname CN=Prueba 2>/dev/null
-$B/apksigner sign --ks $S/k.jks --ks-pass pass:prueba --out Prueba-YouTube.apk $S/alineada.apk
+K=${CLAVE:-$S/k.jks}
+[ -f $K ] || keytool -genkeypair -keystore $K -storepass prueba -keypass prueba -alias p -keyalg RSA -validity 3650 -dname CN=Prueba 2>/dev/null
+$B/apksigner sign --ks $K --ks-pass pass:prueba --out Prueba-YouTube.apk $S/alineada.apk
 ls -la Prueba-YouTube.apk

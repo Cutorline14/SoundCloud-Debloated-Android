@@ -1,7 +1,6 @@
 package io.github.cutorline14.pruebayoutube;
 
 import android.app.Activity;
-import android.content.ActivityNotFoundException;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -28,7 +27,7 @@ public class Pantalla extends Activity {
         texto.setTextSize(16);
         texto.setTextIsSelectable(true);
         permiso = boton("1. Dar permiso", () -> startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)));
-        empezar = boton("2. Elegir app y empezar", this::elegir);
+        empezar = boton("2. Empezar la prueba", this::empezar);
         copiar = boton("3. Copiar el resultado", () -> {
             getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Prueba YouTube", Escucha.informe));
             Toast.makeText(this, "Copiado", Toast.LENGTH_SHORT).show();
@@ -48,30 +47,9 @@ public class Pantalla extends Activity {
         return x;
     }
 
-    /** Enseña las apps oficiales y deja elegir con cuál se prueba. */
-    private void elegir() {
-        String[] apps = {Escucha.YOUTUBE, Escucha.MUSIC}, nombres = {"YouTube", "YouTube Music"};
-        for (int i = 0; i < apps.length; i++) {
-            String estado = Escucha.estado(this, apps[i]);
-            nombres[i] += estado == null ? "\nNo está instalada" : "\nVersión " + estado;
-        }
-        String otras = Escucha.otras(this);
-        TextView pie = new TextView(this);
-        int m = (int) (24 * getResources().getDisplayMetrics().density);
-        pie.setPadding(m, m / 2, m, 0);
-        pie.setText(otras.isEmpty() ? "" : "También abren vídeos, pero no valen para esta prueba:\n" + otras);
-        new android.app.AlertDialog.Builder(this).setTitle("¿Con qué app pruebo?").setView(pie)
-            .setItems(nombres, (d, cual) -> { Escucha.elegida = apps[cual]; empezar(); }).setNegativeButton("Cancelar", null).show();
-    }
-
     private void empezar() {
-        String fallo = "";
-        for (Intent manera : Escucha.primerVideo()) {
-            try { startActivity(manera); Escucha.viva.empezar(); return; }
-            catch (ActivityNotFoundException | SecurityException e) { fallo = e.getClass().getSimpleName(); }
-        }
-        Escucha.informe.setLength(0);
-        Escucha.escribir("No he podido abrir la app elegida (" + fallo + ")\n\nYouTube: " + Escucha.estado(this, Escucha.YOUTUBE) + "\nYouTube Music: " + Escucha.estado(this, Escucha.MUSIC) + "\nOtras:\n" + Escucha.otras(this));
+        Escucha.viva.empezar();
+        Toast.makeText(this, "Ahora abre YouTube y pon una canción", Toast.LENGTH_LONG).show();
     }
 
     @Override protected void onResume() {
@@ -89,7 +67,7 @@ public class Pantalla extends Activity {
         empezar.setEnabled(lista && !Escucha.enMarcha);
         copiar.setEnabled(Escucha.informe.length() > 0 && !Escucha.enMarcha);
         texto.setText(Escucha.informe.length() > 0 ? Escucha.informe : lista
-            ? "\nElige la app: se abre y suena un vídeo. A los 14 segundos esta app le manda otro.\n\nCuando cambie de vídeo (o a los 25 segundos, aunque no cambie), apaga la pantalla y espera un minuto. Luego vuelve aquí."
+            ? "\n1. Pulsa «Empezar la prueba».\n2. Abre tú YouTube, como siempre, y pon una canción.\n3. Esta app le cambiará la canción sola.\n4. Cuando salga el aviso «Ahora apaga la pantalla», apágala un minuto.\n5. Vuelve aquí y copia el resultado."
             : "\nHace falta un permiso para mandar en la reproducción de YouTube. Esta app no lee tus notificaciones ni usa internet.");
     }
 }
