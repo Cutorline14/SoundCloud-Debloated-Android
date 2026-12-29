@@ -16,18 +16,12 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
     return r.join("\n");
   });
   console.log("LANG");
-  await p.addInitScript(() => { window.avisos = []; document.addEventListener("sl-app-avisa", (e) => window.avisos.push(e.detail)); });
-  // Un perfil, con los botones que SoundCloud pone encima de la foto cuando es el tuyo
-  await p.goto("https://soundcloud.com/juan-alvarez-131", { waitUntil: "domcontentloaded" }); await esp(8);
-  console.log("MARCA", JSON.stringify(await p.evaluate(() => {
-    const a = document.querySelector(".profileHeaderInfo__avatar"), im = a?.querySelector(".image"); if (!im) return "sin foto";
-    const caja = document.createElement("div"); caja.className = "editImage customImage alwaysShowEditButton"; im.before(caja);
-    const sel = document.createElement("div"); sel.className = "editImage__select"; caja.append(sel); sel.append(im);
-    sel.insertAdjacentHTML("beforeend", '<div class="editImage__Overlay"></div><div class="editImage__button" style="opacity:1"><button class="imageEditDropdownButton sc-button sc-button-medium">Update image</button><button class="imageDeleteButton sc-button">Delete image</button></div>');
-    return [...a.querySelectorAll("button")].map((b) => b.getClientRects().length);
-  })));
-  await foto("perfil");
-  await p.locator(".profileHeaderInfo__avatar").click({ timeout: 5000 }).catch((e) => console.log("MARCA fallo", String(e).slice(0, 200))); await esp(1);
-  console.log("MARCA avisos", JSON.stringify(await p.evaluate(() => window.avisos)).slice(0, 600));
+  const js = new Map(), tareas = []; c.on("response", (r) => { if (/\.js(\?|$)/.test(r.url())) tareas.push(r.text().then((x) => js.set(r.url(), x)).catch(() => {})); });
+  c.on("request", (r) => { if (/api|graphql/.test(r.url()) && /omment|graphql/i.test(r.url() + (r.postData() || ""))) console.log("PIDE", r.method(), r.url().replace(/client_id=[^&]+/, "client_id=X").slice(0, 300), Object.keys(r.headers()).join(), (r.postData() || "").slice(0, 1500).replace(/\n/g, " ")); });
+  for (const u of ["https://soundcloud.com/juan-alvarez-131/un-beso-y-una-flor-nino-bravo", "https://soundcloud.com/n/juan-alvarez-131/un-beso-y-una-flor-nino-bravo"]) { await p.goto(u, { waitUntil: "domcontentloaded" }).catch(() => {}); await esp(14); console.log("PAGINA", p.url(), p.frames().map((f) => f.url().slice(0, 120)).join(" | ")); }
+  await Promise.all(tareas);
+  console.log("JS", js.size);
+  const vistos = new Set();
+  for (const [u, s] of js) for (const re of [/\/comments/g, /omment_?[lL]ike/g, /[lL]ike_?[cC]omment/g, /createComment|CreateComment|deleteComment|DeleteComment/g, /track_time|trackTime|timestamp_ms/g, /ranslateComment|comment_translat|TranslationBody/gi]) { let n = 0; for (const x of s.matchAll(re)) { if (n++ > 5) break; const q = s.slice(Math.max(0, x.index - 260), x.index + 420).replace(/\s+/g, " "); if (vistos.has(q.slice(200, 330))) continue; vistos.add(q.slice(200, 330)); console.log("COD", u.split("/").pop().slice(0, 40), "[" + x[0] + "]", q); } }
   await b.close();
 })();
