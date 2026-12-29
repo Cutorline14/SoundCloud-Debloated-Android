@@ -24,6 +24,8 @@ abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto busc
 toca 200 262 4; suene; sleep 6; estado "suena la primera"; toca 150 1005 5; foto grande
 adb shell input motionevent DOWN 270 400; sleep 1; foto pulsada; adb shell input motionevent UP 270 400; sleep 3; estado "en pausa"; foto pausa
 toca 270 400 4; estado "otra vez sonando"
+mando(){ adb shell cmd statusbar expand-notifications; sleep 3; adb shell uiautomator dump /sdcard/v.xml >/dev/null; local d=$(adb shell cat /sdcard/v.xml | grep -oP "content-desc=\"$1\"[^>]*bounds=\"\K[^\"]+" | head -1 | tr -c '0-9\n' ' '); set -- $d; echo "MANDO $d"; [ -n "$4" ] && toca $((($1+$3)/2)) $((($2+$4)/2)) 2; [ -n "$FOTO" ] && foto $FOTO; adb shell cmd statusbar collapse; sleep 1; echo "LUEGO $(adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -oE '"(aleatorio|repetir|suena)":[^,}]*' | tr '\n' ' ') $(adb shell dumpsys media_session | grep -A25 SCDebloated | grep -m1 -oE 'custom actions=.*')"; }
+mando Shuffle; mando Repeat; FOTO=mandos; mando Repeat; FOTO=; mando Repeat; mando Shuffle
 toca 312 1077 5; foto comentarios
 toca 85 392 5; foto siguiendo; toca 85 392 2
 toca 215 392 60; foto traducidos
