@@ -32,7 +32,7 @@ atras 2; foto sin_teclado; toca 490 1080 2; foto sin_sesion
 atras 2; foto cerrados
 adb shell input keyevent 127; sleep 2
 # Los comentarios en español con la app en inglés: el reproductor, con respuestas, y la página de la canción
-toca 475 1100 3; adb shell input swipe 270 900 270 600 300; sleep 1; pulsa "Translate into"; sleep 2; foto idiomas
+atras 2; atras 2; toca 475 1100 3; adb shell input swipe 270 900 270 600 300; sleep 1; pulsa "Translate into"; sleep 2; foto idiomas
 for n in $(seq 16); do pulsa "Spanish" | grep -q "[0-9]" && break; adb shell input swipe 270 800 270 400 400; sleep 1; done; sleep 2; foto idioma_puesto; atras 2
 abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 14; for n in 1 2 3; do toca 72 300 5; adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -qi '"cancion":"[^"]*alone' && break; done
 toca 150 1005 4; toca 312 1077 50; foto respuestas; adb shell input swipe 270 800 270 500 600; sleep 2; foto respuestas2; adb shell input swipe 270 800 270 400 600; sleep 2; foto respuestas3
@@ -46,9 +46,9 @@ for n in 1 2 3; do cual | grep -q "Sullivan" && break; toca 72 513 8; done
 encola(){ echo "COLA $1 $(adb logcat -d -s SCD:I | grep 'Aviso cola:' | tail -1 | grep -oP '"titulo":"\K[^"]*' | cut -c1-34 | head -13 | tr '\n' '|') SUENA $(cual)"; }
 toca 150 1005 4; toca 475 1077 6; foto cola; encola abierta
 adb shell input swipe 504 268 504 450 1500; sleep 3; foto cola_movida; encola movida
-adb shell input swipe 330 268 20 268 300; sleep 3; foto cola_quitada; encola quitada
+adb shell input swipe 400 268 20 268 900; sleep 3; foto cola_quitada; encola quitada; adb shell input swipe 400 268 20 268 900; sleep 3; encola "quitada otra"
 toca 200 454 8; foto cola_puesta; encola puesta; adb shell input keyevent 87; sleep 6; encola siguiente
-atras 2; foto sin_cola; atras 2; foto lista_sonando; adb shell input keyevent 127; sleep 3; foto lista_pausa; adb shell input keyevent 126; sleep 2
+atras 2; foto sin_cola; atras 2; for n in 1 2; do adb shell input swipe 270 900 270 450 500; sleep 2; done; foto lista_sonando; adb shell input keyevent 127; sleep 3; foto lista_pausa; adb shell input keyevent 126; sleep 2; for n in 1 2 3; do adb shell input swipe 270 300 270 900 200; done
 toca 150 1005 4; toca 63 1077 5; foto barajada; echo "ALEATORIO $(cual)"
 for n in $(seq 5); do adb shell input keyevent 87; sleep 4; echo "PASO $n $(cual)"; done
 adb logcat -d | grep -a "Aviso baraja" | tail -4 | cut -c1-200
@@ -61,6 +61,7 @@ adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -qE '"ruta":"[^"]*sets' ||
 atras 2; adb shell input keyevent 127; sleep 2; toca 475 1100 3; for n in 1 2 3 4; do pulsa "Translate with AI" | grep -q "[0-9]" && break; adb shell input swipe 270 900 270 600 300; sleep 1; done
 sleep 1; pulsa "Translate with AI"; sleep 2; foto ia; pulsa "Paste your key here"; adb shell input text "AIzaNoVale"; sleep 1; pulsa "SAVE"; pulsa "Save"; sleep 5; foto ia_mal; atras 2
 adb logcat -d | grep -a "Gemini" | tail -3 | cut -c1-300
+adb logcat -d -s SCD:I | grep -a "Orden cola\|Orden trad" | cut -c1-90 | sort | uniq -c | tail -20
 echo "TODAS $(adb logcat -d -s SCD:I | grep Estado | grep '"aleatorio":true' | grep -oP '"titulo":"\K[^"]*' | uniq | tr '\n' '|')"
 adb logcat -d | grep -E 'SCD|AndroidRuntime|GeckoConsole|FATAL' | grep -vE 'Aviso cola|Estado|AndroidRuntime: |Carga about' | cut -c1-300 | tail -60
 exit 0
