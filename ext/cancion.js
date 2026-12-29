@@ -11,15 +11,28 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
   const decir = (sl, datos) => window.parent.postMessage(JSON.stringify({ sl, ...datos }), location.origin);
   let sonando = {}; // lo que cuenta la página principal de la canción de YouTube
 
-  // La fila del play y los botones de me gusta, compartir… No tiene nombre propio: es la que junta un play suelto con varios botones
+  // La fila del play y los botones de me gusta, compartir… Nada en ella tiene nombre propio y los botones pueden venir
+  // sueltos, envueltos o dentro de una tira que se desliza: se reconoce porque el primer botón comparte una fila baja con otros tres o más.
   function ordenarBotones(principal) {
-    for (const botones of principal.querySelectorAll("div:has(> button + button + button)")) {
-      const fila = botones.parentElement, plays = fila.firstElementChild === botones ? [] : fila.firstElementChild.querySelectorAll("a, button");
-      if (plays.length !== 1 || !plays[0].querySelector("svg") || !seVe(fila)) continue;
+    const conDibujo = (el) => [...el.querySelectorAll("a, button")].filter((b) => seVe(b) && b.querySelector("svg"));
+    for (const play of conDibujo(principal)) {
+      let fila = play.parentElement;
+      while (fila !== principal && conDibujo(fila).length < 5 && fila.offsetHeight < 140) fila = fila.parentElement;
+      const parte = [...fila.children].find((el) => el.contains(play)), resto = conDibujo(fila).filter((b) => !parte.contains(b));
+      if (fila === principal || fila.offsetHeight >= 140 || resto.length < 3 || conDibujo(parte).length > 1) continue;
+      // El grupo es lo más pequeño que tiene dentro todos los demás. Lo que lo envuelve se estira y deja de deslizarse
+      let grupo = resto[0].parentElement;
+      while (!resto.every((b) => grupo.contains(b))) grupo = grupo.parentElement;
+      if (grupo.contains(play)) continue;
       fila.setAttribute("data-sl-fila", "");
-      botones.setAttribute("data-sl-botones", "");
-      plays[0].setAttribute("data-sl-grande", "");
-      for (const boton of botones.children) boton.toggleAttribute("data-sl-con-letras", !!boton.textContent.trim());
+      play.setAttribute("data-sl-grande", "");
+      for (let el = grupo.parentElement; el !== fila; el = el.parentElement) el.setAttribute("data-sl-tramo", "");
+      grupo.setAttribute("data-sl-botones", "");
+      for (const hueco of grupo.children) {
+        hueco.toggleAttribute("data-sl-con-letras", !!hueco.textContent.trim());
+        for (const boton of hueco.querySelectorAll("a, button")) boton.setAttribute("data-sl-dentro", "");
+      }
+      return;
     }
   }
 

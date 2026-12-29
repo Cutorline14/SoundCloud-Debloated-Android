@@ -8,12 +8,17 @@ main section:has(h1) div:has(> div > img):not(form *, :has(form)), main section:
 main section:has(h1) div:has(> img):not(form *) > div { width: 100% !important; height: 100% !important; }
 main section:has(h1) div:not(form *) > img { width: 100% !important; height: 100% !important; object-fit: cover; }
 main section:has(h1) :is(div[aria-label]:has(> h1), h1) { max-width: 100% !important; text-align: center; overflow-wrap: anywhere; }
-/* Los botones, en una fila de lado a lado: el play a la izquierda y los demás repartidos. Si falta sitio, encogen */
-:root:root [data-sl-fila] { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 8px !important; width: 100% !important; }
+/* Los botones, en una fila fija de lado a lado: el play a la izquierda y los demás repartidos. Si falta sitio, encogen */
+:root:root [data-sl-fila] { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; gap: 8px !important; width: 100% !important; overflow: visible !important; }
 :root:root [data-sl-fila] > * { flex: none; margin: 0 !important; padding: 0 !important; }
-:root:root [data-sl-botones] { display: flex !important; flex: 1 1 0 !important; flex-wrap: nowrap !important; align-items: center; justify-content: space-between !important; gap: 4px !important; min-width: 0 !important; }
-:root:root [data-sl-botones] > button { flex: 0 1 40px; min-width: 0 !important; height: auto !important; aspect-ratio: 1; margin: 0 !important; padding: 0 !important; }
-:root:root [data-sl-botones] > button[data-sl-con-letras] { flex: none; aspect-ratio: auto; height: min(40px, 10vw) !important; padding: 0 9px !important; border-radius: 20px !important; }
+:root:root [data-sl-fila] > :is([data-sl-tramo], [data-sl-botones]) { flex: 1 1 0 !important; }
+:root:root :is([data-sl-tramo], [data-sl-botones]) { box-sizing: border-box !important; width: auto !important; min-width: 0 !important; max-width: 100% !important; margin: 0 !important; padding: 0 !important; overflow: clip !important; }
+:root:root [data-sl-tramo] { display: block !important; mask: none !important; }
+:root:root [data-sl-botones] { display: flex !important; flex-wrap: nowrap !important; align-items: center !important; justify-content: space-between !important; gap: 4px !important; }
+:root:root [data-sl-botones] > * { flex: 0 1 39px !important; min-width: 0 !important; margin: 0 !important; }
+:root:root [data-sl-botones] > button, :root:root [data-sl-botones] > * [data-sl-dentro] { box-sizing: border-box !important; width: 100%; height: auto !important; min-width: 0 !important; aspect-ratio: 1; margin: 0 !important; padding: 0 !important; }
+:root:root [data-sl-botones] > [data-sl-con-letras] { flex: none !important; width: auto !important; }
+:root:root [data-sl-botones] > button[data-sl-con-letras], :root:root [data-sl-botones] > [data-sl-con-letras] [data-sl-dentro] { width: auto !important; aspect-ratio: auto; height: min(39px, 10vw) !important; padding: 0 9px !important; border-radius: 20px !important; }
 main form, main form :is(.MuiFormControl-root, .MuiInputBase-root) { width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
 /* El play, blanco e igual en todas. Con más peso que el script, que en las de YouTube lo deja transparente */
 :root:root :is([data-sl-play-app], [data-sl-fila] [data-sl-grande]) { display: inline-flex !important; align-items: center !important; justify-content: center !important; width: 40px !important; height: 40px !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; outline: 0 !important; opacity: 1 !important; background-color: #fafafa !important; color: #121212 !important; }
