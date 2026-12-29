@@ -22,7 +22,8 @@ import android.util.Log;
  * Solo mira la sesión multimedia de YouTube: no lee ninguna notificación ni manda nada a internet.
  */
 public class Escucha extends NotificationListenerService {
-    static final String YOUTUBE = "com.google.android.youtube";
+    static final String YOUTUBE = "com.google.android.youtube", MUSIC = "com.google.android.apps.youtube.music";
+    static String elegida = YOUTUBE;
     private static final String[] VIDEOS = {"dQw4w9WgXcQ", "fJ9rUzIMcZQ", "9bZkp7q19f0"};
     private static final String[] ORDENES = {"parar", "pausar", "reproducir", "atrás", "anterior", "siguiente", "adelante", "valorar", "saltar", "pausar/reproducir",
         "por id", "por búsqueda", "de la cola", "POR DIRECCIÓN", "preparar", "preparar id", "preparar búsqueda", "preparar dirección"};
@@ -57,7 +58,7 @@ public class Escucha extends NotificationListenerService {
 
     private MediaController youtube() {
         MediaSessionManager sesiones = getSystemService(MediaSessionManager.class);
-        for (MediaController c : sesiones.getActiveSessions(new ComponentName(this, Escucha.class))) if (c.getPackageName().equals(YOUTUBE)) return c;
+        for (MediaController c : sesiones.getActiveSessions(new ComponentName(this, Escucha.class))) if (c.getPackageName().equals(elegida)) return c;
         return null;
     }
 
@@ -74,7 +75,7 @@ public class Escucha extends NotificationListenerService {
 
     private void anotar(String que) {
         MediaController c = youtube();
-        if (c == null) { escribir(que + ": YouTube no tiene ninguna sesión activa"); return; }
+        if (c == null) { escribir(que + ": la app no tiene ninguna sesión activa"); return; }
         PlaybackState p = c.getPlaybackState();
         escribir(que + ": " + (suena(c) ? "SUENA" : "parado") + " · «" + titulo(c) + "» · estado " + (p == null ? "?" : p.getState() + ", segundo " + p.getPosition() / 1000));
     }
@@ -83,9 +84,7 @@ public class Escucha extends NotificationListenerService {
         if (enMarcha) return;
         enMarcha = true;
         informe.setLength(0);
-        String version;
-        try { version = getPackageManager().getPackageInfo(YOUTUBE, 0).versionName; } catch (Exception e) { version = "no instalada"; }
-        escribir("Android " + android.os.Build.VERSION.RELEASE + " · " + android.os.Build.MODEL + " · YouTube " + version);
+        escribir("Android " + android.os.Build.VERSION.RELEASE + " · " + android.os.Build.MODEL + (elegida.equals(MUSIC) ? " · YouTube Music " : " · YouTube ") + estado(this, elegida));
         despierto = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "prueba:medir");
         despierto.acquire(5 * 60_000);
         registerReceiver(apagado, new IntentFilter(Intent.ACTION_SCREEN_OFF));
@@ -129,7 +128,7 @@ public class Escucha extends NotificationListenerService {
 
     private void cambiar(MediaController c, int cual) {
         tituloAntes = titulo(c);
-        c.getTransportControls().playFromUri(Uri.parse("https://www.youtube.com/watch?v=" + VIDEOS[cual]), new Bundle());
+        c.getTransportControls().playFromUri(Uri.parse(direccion(cual)), new Bundle());
     }
 
     private void comprobar(String que) {
@@ -149,27 +148,32 @@ public class Escucha extends NotificationListenerService {
         alEscribir.run();
     }
 
-    /** Las maneras de abrir el primer vídeo en la app oficial, por si alguna no vale en este móvil. */
+    /** Las maneras de abrir el primer vídeo en la app elegida, por si alguna no vale en este móvil. */
     static Intent[] primerVideo() {
-        String[] direcciones = {"vnd.youtube:" + VIDEOS[0], "https://www.youtube.com/watch?v=" + VIDEOS[0], "https://youtu.be/" + VIDEOS[0]};
+        String[] direcciones = elegida.equals(MUSIC) ? new String[] {direccion(0)} : new String[] {"vnd.youtube:" + VIDEOS[0], direccion(0), "https://youtu.be/" + VIDEOS[0]};
         Intent[] maneras = new Intent[direcciones.length];
         for (int i = 0; i < maneras.length; i++)
-            maneras[i] = new Intent(Intent.ACTION_VIEW, Uri.parse(direcciones[i])).setPackage(YOUTUBE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            maneras[i] = new Intent(Intent.ACTION_VIEW, Uri.parse(direcciones[i])).setPackage(elegida).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return maneras;
     }
 
-    /** Qué hay instalado que abra vídeos de YouTube y en qué estado está la app oficial. */
-    static String diagnostico(Context c) {
-        android.content.pm.PackageManager p = c.getPackageManager();
-        StringBuilder s = new StringBuilder("App oficial (" + YOUTUBE + "): ");
+    private static String direccion(int cual) { return "https://" + (elegida.equals(MUSIC) ? "music" : "www") + ".youtube.com/watch?v=" + VIDEOS[cual]; }
+
+    /** En qué estado está una de las apps oficiales. */
+    static String estado(Context c, String app) {
         try {
-            android.content.pm.PackageInfo oficial = p.getPackageInfo(YOUTUBE, 0);
-            s.append(oficial.versionName).append(oficial.applicationInfo.enabled ? ", activada" : ", DESACTIVADA");
-        } catch (Exception e) { s.append("NO ESTÁ INSTALADA"); }
-        java.util.Set<String> otras = new java.util.TreeSet<>();
+            android.content.pm.PackageInfo p = c.getPackageManager().getPackageInfo(app, 0);
+            return p.versionName + (p.applicationInfo.enabled ? "" : " · DESACTIVADA");
+        } catch (Exception e) { return null; }
+    }
+
+    /** Las demás apps que abren vídeos de YouTube. Se enseñan para saber qué hay, pero la prueba es solo con las oficiales. */
+    static String otras(Context c) {
+        android.content.pm.PackageManager p = c.getPackageManager();
+        java.util.Set<String> hay = new java.util.TreeSet<>();
         for (String d : new String[] {"vnd.youtube:x", "https://www.youtube.com/watch?v=x"})
             for (android.content.pm.ResolveInfo r : p.queryIntentActivities(new Intent(Intent.ACTION_VIEW, Uri.parse(d)), android.content.pm.PackageManager.MATCH_ALL))
-                otras.add(r.loadLabel(p) + " (" + r.activityInfo.packageName + ")");
-        return s + "\n\nApps que abren vídeos de YouTube:\n· " + String.join("\n· ", otras);
+                if (!r.activityInfo.packageName.equals(YOUTUBE) && !r.activityInfo.packageName.equals(MUSIC)) hay.add("· " + r.loadLabel(p) + " (" + r.activityInfo.packageName + ")");
+        return String.join("\n", hay);
     }
 }
