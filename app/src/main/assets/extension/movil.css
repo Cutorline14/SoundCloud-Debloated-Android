@@ -131,6 +131,8 @@
 :root .profileHeaderInfo { display: flex !important; align-items: center; gap: 14px; width: 100%; }
 :root .profileHeaderInfo__avatar { flex: none; margin: 0 !important; }
 :root .profileHeaderInfo__avatar, :root .profileHeaderInfo__avatar :is(.image, .sc-artwork) { width: 92px !important; height: 92px !important; }
+/* En lo tuyo, SoundCloud pone encima de la foto los botones de cambiarla y borrarla. Se quitan: eso se hace con el lápiz */
+:root :is(.profileHeaderInfo__avatar, .fullHero__artwork) :is(.editImage__button, .editImage__Overlay, .imageEditDropdownButton, .imageDeleteButton) { display: none !important; }
 :root .profileHeaderInfo__content { flex: 1; min-width: 0; }
 :root .profileHeaderInfo__userName { max-width: 100%; padding: 4px 10px !important; border-radius: 10px; box-sizing: border-box; font-size: 22px !important; line-height: 28px !important; overflow-wrap: anywhere; }
 :root .profileHeaderInfo__additional { margin-top: 6px !important; }

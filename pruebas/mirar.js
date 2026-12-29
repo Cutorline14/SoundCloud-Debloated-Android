@@ -16,13 +16,18 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
     return r.join("\n");
   });
   console.log("LANG");
-  const js = new Map(); p.on("response", async (r) => { if (/sndcdn\.com.*\.js/.test(r.url())) js.set(r.url(), await r.text().catch(() => "")); });
-  await p.goto("https://soundcloud.com/search/sounds?q=nino%20bravo", { waitUntil: "domcontentloaded" }); await esp(9);
-  for (const [u, s] of js) {
-    for (const pal of ["Update image", "Delete image", "imageUploadButton", "editableImage", "profileHeaderInfo__avatar"]) { let k = -1, n = 0; while ((k = s.indexOf(pal, k + 1)) >= 0 && n++ < 3) console.log("FOTO", pal, u.split("/").pop(), s.slice(Math.max(0, k - 350), k + 350).replace(/\n/g, " ")); }
-    let k = s.indexOf('"modify-relationship"'); if (k >= 0) for (const x of s.matchAll(/[,; ]ie=.{0,300}/g)) console.log("IE", x[0]);
-  }
-  const css = await p.evaluate(() => [...document.styleSheets].flatMap((h) => { try { return [...h.cssRules].map((r) => r.cssText); } catch { return []; } }).filter((r) => /imageUpload|editableImage|image__upload|imageChooser/i.test(r)).slice(0, 30));
-  console.log("CSS", css.join("\nCSS "));
+  await p.addInitScript(() => { window.avisos = []; document.addEventListener("sl-app-avisa", (e) => window.avisos.push(e.detail)); });
+  // Un perfil, con los botones que SoundCloud pone encima de la foto cuando es el tuyo
+  await p.goto("https://soundcloud.com/juan-alvarez-131", { waitUntil: "domcontentloaded" }); await esp(8);
+  console.log("MARCA", JSON.stringify(await p.evaluate(() => {
+    const a = document.querySelector(".profileHeaderInfo__avatar"), im = a?.querySelector(".image"); if (!im) return "sin foto";
+    const caja = document.createElement("div"); caja.className = "editImage customImage alwaysShowEditButton"; im.before(caja);
+    const sel = document.createElement("div"); sel.className = "editImage__select"; caja.append(sel); sel.append(im);
+    sel.insertAdjacentHTML("beforeend", '<div class="editImage__Overlay"></div><div class="editImage__button" style="opacity:1"><button class="imageEditDropdownButton sc-button sc-button-medium">Update image</button><button class="imageDeleteButton sc-button">Delete image</button></div>');
+    return [...a.querySelectorAll("button")].map((b) => b.getClientRects().length);
+  })));
+  await foto("perfil");
+  await p.locator(".profileHeaderInfo__avatar").click({ timeout: 5000 }).catch((e) => console.log("MARCA fallo", String(e).slice(0, 200))); await esp(1);
+  console.log("MARCA avisos", JSON.stringify(await p.evaluate(() => window.avisos)).slice(0, 600));
   await b.close();
 })();
