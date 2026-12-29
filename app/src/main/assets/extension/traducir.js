@@ -5,12 +5,14 @@
 {
   const traducidos = new Map(), puestos = new Map(); // original → traducido; y nodo → lo que decía y lo que dice
   const junto = (texto) => texto.replace(/\s+/g, " ").trim();
+  // Con los mismos espacios alrededor: detrás de una mención va uno
+  const cambiado = (texto) => { const nuevo = traducidos.get(junto(texto)); return nuevo && texto.match(/^\s*/)[0] + nuevo + texto.match(/\s*$/)[0]; };
   const FUERA = "a, button, input, textarea, h1, h2, h3, header, nav, script, style, time, .playControls";
 
   function pintarTraducidos() {
     for (const [nodo, { antes, ahora }] of puestos) {
       if (nodo.isConnected && nodo.data === ahora) {
-        if (traducidos.get(junto(antes)) === ahora) continue;
+        if (cambiado(antes) === ahora) continue;
         nodo.data = antes; // ya no toca, o toca en otro idioma
       }
       puestos.delete(nodo);
@@ -18,7 +20,7 @@
     if (!traducidos.size || !document.body) return;
     const andar = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (andar.nextNode()) {
-      const nodo = andar.currentNode, ahora = !puestos.has(nodo) && traducidos.get(junto(nodo.data));
+      const nodo = andar.currentNode, ahora = !puestos.has(nodo) && cambiado(nodo.data);
       if (!ahora || nodo.parentElement.closest(FUERA)) continue;
       puestos.set(nodo, { antes: nodo.data, ahora });
       nodo.data = ahora;
