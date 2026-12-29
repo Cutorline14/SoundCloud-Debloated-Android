@@ -164,6 +164,8 @@ if (EN_LA_PRINCIPAL) {
   const TOPE_COCHE = 300;
   let cuenta = null;
   async function deTuCuenta(ruta) {
+    // Si no hace falta saber quién eres, vale lo que ya se sabe de la canción que suena
+    if (!ruta.includes("{yo}") && comentada?.cliente) return pedir(`${API}${ruta}&client_id=${comentada.cliente}`, "GET", undefined, true);
     if (!cuenta) {
       const parte = await datosDe(camino(buscar(".header__userNavUsernameButton")));
       cuenta = { id: parte("user").id, cliente: parte("apiClient").id };
