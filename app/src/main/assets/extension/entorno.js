@@ -40,7 +40,7 @@ function pintar() {
       --button-primary-background-color: rgb(${acento}); --button-primary-font-color: rgb(${sobre}); --button-primary-active-background-color: rgb(${acento});
       background-color: rgb(${fondo}) !important;
     }
-    :root { --sl-acento: ${acento}; --sl-sobre: ${sobre}; }
+    :root { --sl-acento: ${acento}; --sl-sobre: ${sobre}; --sl-fondo: ${fondo}; }
     html, html body, .header { background-color: rgb(${fondo}) !important; }
     .sc-button-play:not(.playControls *) svg path { fill: rgb(${sobre}); }
     .soundTitle__playButton .sc-button-play, .playableTile__playButton .sc-button-play { background-color: rgb(${acento}) !important; border-radius: 50%; }

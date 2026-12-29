@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.os.SystemClock
@@ -36,6 +37,8 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
     private var arrastrando = false
     private val huellas = ArrayDeque<Pair<Long, Float>>() // por dónde ha pasado el dedo en la última décima de segundo
     private var inercia: Animator? = null
+    private var brillo = 1f // en pausa se apaga, como la portada
+    private var apagado: Animator? = null
     private var pedido = 0L // recién soltada, la web tarda un momento en llegar
 
     fun ponerMuestras(nuevas: FloatArray?) { muestras = nuevas ?: lisa; invalidate() }
@@ -50,6 +53,18 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
         invalidate()
     }
 
+    /** Se apaga y se enciende a la vez que la portada. */
+    fun iluminar(cuanto: Float) {
+        apagado?.cancel()
+        apagado = ValueAnimator.ofFloat(brillo, cuanto).apply {
+            duration = 250
+            addUpdateListener { brillo = it.animatedValue as Float; invalidate() }
+            start()
+        }
+    }
+
+    private fun conBrillo(color: Int) = Color.rgb((Color.red(color) * brillo).toInt(), (Color.green(color) * brillo).toInt(), (Color.blue(color) * brillo).toInt())
+
     private fun fijar(segundo: Float) { base = segundo; desde = SystemClock.elapsedRealtime() }
 
     private fun segundo() = (base + if (suena && !arrastrando) (SystemClock.elapsedRealtime() - desde) / 1000f else 0f).coerceIn(0f, max(duracion, 0).toFloat())
@@ -61,18 +76,20 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
         val centro = width / 2f
         val inicio = centro - parte * BARRAS * paso
         val eje = height * .62f // arriba la onda; debajo, su reflejo más bajo y suave
+        val pasada = conBrillo(Paleta.onda)
+        val blanco = conBrillo(Color.WHITE)
         for (i in 0 until BARRAS) {
             val x = inicio + i * paso
             if (x < -paso || x > width) continue
             val sonada = x + paso <= centro
             val alto = max(muestras[i], .03f)
-            pincel.color = if (sonada) Paleta.onda else 0xFFFFFFFF.toInt()
+            pincel.color = if (sonada) pasada else blanco
             lienzo.drawRect(x, eje - alto * (eje - densidad), x + 3 * densidad, eje - densidad, pincel)
             pincel.alpha = 120
             lienzo.drawRect(x, eje, x + 3 * densidad, eje + alto * (height - eje), pincel)
         }
         // La raya de en medio: por dónde vas
-        pincel.color = 0xFFFFFFFF.toInt()
+        pincel.color = blanco
         lienzo.drawRect(centro - densidad, 0f, centro + densidad, height.toFloat(), pincel)
         val texto = "${reloj(segundo())}  |  ${reloj(duracion.toFloat())}"
         val ancho = letra.measureText(texto) / 2 + 10 * densidad

@@ -216,12 +216,13 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     private var actual: Pair<Bitmap?, String> = null to ""
     private var puesta = ""
 
-    /** La portada se apaga al arrastrar la onda, para verla bien, y un poco en pausa. */
+    /** En pausa se apagan la portada y la onda. Al arrastrar la onda solo se apaga la portada, para verla bien. */
     private fun oscurecer() {
         val cuanto = if (arrastrando) .65f else if (suena) 0f else .4f
         if (cuanto == sombreada) return
         sombreada = cuanto
         sombra.animate().alpha(cuanto).setDuration(250).start()
+        onda.iluminar(if (suena || arrastrando) 1f else .5f)
     }
     private var sombreada = -1f
 
