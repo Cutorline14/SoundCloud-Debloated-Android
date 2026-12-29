@@ -44,10 +44,9 @@
     <string name="buscar_que">Songs, artists, playlists…</string>
     <string name="biblioteca">Library</string>
     <string name="entrar_titulo">Your music, without the noise</string>
-    <string name="entrar_detalle">Sign in to see your likes and playlists</string>
+    <string name="entrar_detalle">Sign in with your SoundCloud account to use the app</string>
     <string name="entrar">Sign in</string>
     <string name="continuar">Continue</string>
-    <string name="sin_cuenta">Continue without an account</string>
     <string name="sin_video">This song could not be played with YouTube: skipping to the next one</string>
     <string name="cuenta">Account</string>
     <string name="perfil">Your profile</string>

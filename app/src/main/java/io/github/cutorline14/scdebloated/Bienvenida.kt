@@ -11,19 +11,15 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
 
-/** Lo primero que se ve: el icono mientras carga y, debajo, el botón de entrar si no hay sesión o el de continuar la primera vez. Nada de la web. */
+/** Lo primero que se ve: el icono mientras carga y, debajo, el botón de entrar si no hay sesión, que es obligatorio, o el de continuar la primera vez. Nada de la web. */
 @SuppressLint("ViewConstructor")
-class Bienvenida(private val pantalla: Activity, alEntrar: () -> Unit, alSeguirSinCuenta: () -> Unit, alContinuar: () -> Unit) : LinearLayout(pantalla) {
+class Bienvenida(private val pantalla: Activity, alEntrar: () -> Unit, alContinuar: () -> Unit) : LinearLayout(pantalla) {
     private val espera = ProgressBar(pantalla).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(Paleta.acento) }
     private val entrar = LinearLayout(pantalla).apply {
         orientation = VERTICAL
         addView(texto(R.string.entrar_titulo, 26f, Paleta.texto, true))
         addView(texto(R.string.entrar_detalle, 15f, Paleta.suave).apply { setPadding(0, dp(8), 0, dp(32)) })
         addView(botonGrande(R.string.entrar, alEntrar), LayoutParams(MATCH_PARENT, dp(56)))
-        addView(texto(R.string.sin_cuenta, 15f, Paleta.suave).apply {
-            background = Dibujo.pulsable(0, dp(24))
-            setOnClickListener { alSeguirSinCuenta() }
-        }, LayoutParams(MATCH_PARENT, dp(48)).apply { topMargin = dp(8) })
     }
 
     private val continuar = botonGrande(R.string.continuar, alContinuar)

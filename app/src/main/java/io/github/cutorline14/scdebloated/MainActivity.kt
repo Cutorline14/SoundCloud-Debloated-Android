@@ -102,6 +102,7 @@ class MainActivity : Activity(), Motor.Oyente {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (EN_EMULADOR && intent.getBooleanExtra("sin_cuenta", false)) { sinCuenta = true; Motor.orden("sin-cuenta"); alCambiar(Motor.estado) }
         rutaDe(intent)?.let(Motor::ir)
     }
 
@@ -480,11 +481,10 @@ class MainActivity : Activity(), Motor.Oyente {
         WindowCompat.setDecorFitsSystemWindows(window, false) // la portada del reproductor va también por detrás de ellas
         foto = null
         reproductor = Reproductor(this, alPedirMenu = { hoja.abrir(cancionActual(), deFila = false) })
-        ajustes = Ajustes(this, alEntrar = { sinCuenta = false; entrar() }, alPintar = ::repintar, alPedirCarpeta = ::pedirCarpeta)
+        ajustes = Ajustes(this, alPintar = ::repintar, alPedirCarpeta = ::pedirCarpeta)
         hoja = Hoja(this, alIrse = { if (reproductor.visibility == View.VISIBLE) reproductor.cerrar() })
         bienvenida = Bienvenida(this,
             alEntrar = ::entrar,
-            alSeguirSinCuenta = { sinCuenta = true; Motor.orden("sin-cuenta"); alCambiar(Motor.estado) },
             alContinuar = ::acabarEstreno)
         web.coverUntilFirstPaint(Paleta.fondo)
         (web.parent as? ViewGroup)?.removeView(web)
@@ -623,7 +623,7 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun dp(medida: Int) = (medida * resources.displayMetrics.density).toInt()
 
     private companion object {
-        var sinCuenta = false // has elegido seguir sin cuenta
+        var sinCuenta = false // solo en las pruebas automáticas: la app no se puede usar sin entrar
         var sesionVista = false // ya se sabe si hay sesión: al rehacer la pantalla no vuelve la bienvenida
     }
 }

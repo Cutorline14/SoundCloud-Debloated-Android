@@ -26,7 +26,7 @@ import kotlin.concurrent.thread
 
 /** Los ajustes de la app: el color, el script, uBlock Origin y las versiones. */
 @SuppressLint("ViewConstructor")
-class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, private val alPintar: () -> Unit, private val alPedirCarpeta: () -> Unit) : LinearLayout(pantalla) {
+class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, private val alPedirCarpeta: () -> Unit) : LinearLayout(pantalla) {
     private val contenido = LinearLayout(pantalla).apply { orientation = VERTICAL; setPadding(dp(16), 0, dp(16), dp(24)) }
 
     private val rollo = ScrollView(pantalla).apply { addView(contenido); isVerticalScrollBarEnabled = false }
@@ -108,11 +108,6 @@ class Ajustes(private val pantalla: Activity, private val alEntrar: () -> Unit, 
                 addView(entrada(pantalla.getString(R.string.perfil), "", R.string.que_perfil) { cerrar(); Motor.ir(perfil) })
                 addView(entrada(pantalla.getString(R.string.ajustes_cuenta), "", R.string.que_cuenta) { cerrar(); Motor.ir("/settings") })
             })
-        }
-
-        if (Motor.estado.optString("sesion") == "no") {
-            titulo(R.string.cuenta)
-            contenido.addView(tarjeta().apply { addView(entrada(pantalla.getString(R.string.entrar), "", R.string.entrar_detalle) { cerrar(); alEntrar() }) })
         }
 
         titulo(R.string.versiones)

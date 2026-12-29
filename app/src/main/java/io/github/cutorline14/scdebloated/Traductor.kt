@@ -31,6 +31,7 @@ private val CON_OTRAS_LETRAS = setOf("ru", "uk", "be", "bg", "mk", "ar", "fa", "
 object Traductor {
     private val hechas = LruCache<String, String>(3000)
     private val hechasConIA = LruCache<String, String>(3000)
+    private val repasados = mutableSetOf<String>() // los que la IA ha mirado dos veces: no se le insiste más
     private val fondo = Executors.newSingleThreadExecutor()
     private val pantalla = Handler(Looper.getMainLooper())
     private val vueltas = ConcurrentHashMap<String, Int>() // quién lo pide → cuál es su última petición
@@ -81,6 +82,14 @@ object Traductor {
                 for (tanda in textos.distinct().filter { !conIA(it, a) && it.count(Char::isLetter) > 1 }.chunked(TANDA)) {
                     if (!vale()) return@execute
                     for ((texto, traducido) in Gemini.traducir(clave, tanda, a)) hechasConIA.put(a + texto, traducido)
+                    contar(R.string.traduciendo_ia)
+                }
+                // A veces se deja alguno en su idioma, o ni lo devuelve: esos se le piden otra vez, solos
+                val olvidados = textos.distinct().filter { a + it !in repasados && (hechasConIA[a + it] ?: it) == it && idiomaDe(it) !in listOf(null, a) }
+                for (tanda in olvidados.chunked(TANDA / 4)) {
+                    if (!vale()) return@execute
+                    for ((texto, traducido) in Gemini.traducir(clave, tanda, a, insistir = true)) hechasConIA.put(a + texto, traducido)
+                    repasados += tanda.map { a + it }
                     contar(R.string.traduciendo_ia)
                 }
                 contar(0)

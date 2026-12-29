@@ -118,8 +118,8 @@ if (EN_LA_PRINCIPAL) {
       const respuesta = !!suyo && c.timestamp === suyo.timestamp && cuando(c) > cuando(suyo);
       if (!respuesta) suyo = c;
       // «@alguien-123456 hola»: la mención va aparte, para enseñar su nombre de verdad y no traducirla
-      const [, mencion, resto] = c.body.match(/^\s*@([\w-]+)\s+(\S.*)$/s) || [, "", c.body];
-      return { c, respuesta, mencion, a: mencion && (nombres.get(mencion) || mencion.replace(/-\d{5,}$/, "")), texto: resto.trim(), fecha: cuando(c) };
+      const [, antes, mencion, resto] = c.body.match(/^(\s*@([\w-]+)[:,]?\s+)(\S.*)$/s) || [, "", "", c.body];
+      return { c, respuesta, antes, a: mencion && (nombres.get(mencion) || mencion.replace(/-\d{5,}$/, "")), texto: resto.trim(), fecha: cuando(c) };
     });
   }
   const cualEs = (ruta, parte) => { const datos = parte("sound"); return { ruta, datos, clave: ruta.match(/\/(s-[^/]+)$/)?.[1] || "", id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id }; };

@@ -18,6 +18,7 @@ import kotlin.math.max
 
 const val BARRAS = 220
 private const val FRENADA = 220L // lo que tarda en pararse, en milésimas
+private const val ASENTARSE = 1200L // lo que tarda la web en poner los números de una canción nueva
 private const val IMPULSO = 1000f // por muy fuerte que se lance, no cuenta más que esto
 
 /** La onda de la canción. El punto por el que va está siempre en el centro y la onda corre por debajo; se arrastra para adelantar. */
@@ -41,14 +42,63 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
     private var apagado: Animator? = null
     private var pedido = 0L // recién soltada, la web tarda un momento en llegar
 
-    fun ponerMuestras(nuevas: FloatArray?) { muestras = nuevas ?: lisa; invalidate() }
+    private var llegando: Animator? = null
+    private var puestas: FloatArray? = null
 
-    fun alCambiar(tiempo: Int, total: Int, sonando: Boolean) {
+    /** Al llegar la onda de otra canción, las barras crecen o bajan hasta su sitio. */
+    fun ponerMuestras(nuevas: FloatArray?) {
+        if (nuevas === puestas) return
+        puestas = nuevas
+        llegando?.cancel()
+        val (antes, hasta) = muestras to (nuevas ?: lisa)
+        if (!isShown) { muestras = hasta; return }
+        llegando = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = 300
+            interpolator = DecelerateInterpolator()
+            addUpdateListener { val va = it.animatedValue as Float; muestras = FloatArray(BARRAS) { i -> antes[i] + (hasta[i] - antes[i]) * va }; invalidate() }
+            start()
+        }
+    }
+
+    private var cancion = ""
+    private var estrenada = 0L // cuándo ha entrado esta canción
+    private var deAntes = 0 to 0 // el tiempo y la duración que quedaban de la otra
+    private var visto = 0 // el segundo que dice la web
+    private var ritmo = 1f
+    private var ultimos: (() -> Unit)? = null
+    private val repasar = Runnable { ultimos?.invoke() }
+
+    /**
+     * La web cuenta segundos enteros y un poco tarde: entre uno y otro se calcula, para que corra suave. El reloj nunca salta
+     * hacia atrás por eso: si va algo adelantado, corre más despacio hasta que se igualan. Solo salta si de verdad has ido a otro punto.
+     */
+    fun alCambiar(de: String, tiempo: Int, total: Int, sonando: Boolean) {
+        val hora = SystemClock.elapsedRealtime()
+        if (de != cancion) {
+            deAntes = if (cancion.isEmpty()) -1 to -1 else visto to duracion
+            cancion = de
+            estrenada = hora
+            pedido = 0
+            inercia?.cancel()
+            if (arrastrando) { arrastrando = false; alArrastrar(false) }
+            duracion = 0
+            fijar(0f)
+        }
+        // Al cambiar de canción, la web enseña un momento el tiempo y la duración de la de antes: no se les hace caso
+        val asentada = hora - estrenada > ASENTARSE || deAntes.second < 0
+        val tiempoViejo = !asentada && tiempo > 2 && tiempo >= deAntes.first
+        if (!asentada) { ultimos = { alCambiar(de, tiempo, total, sonando) }; removeCallbacks(repasar); postDelayed(repasar, ASENTARSE) }
+        else removeCallbacks(repasar)
+        // La duración cambia en un segundo o dos cuando se carga de verdad: se deja la primera
+        if (!(!asentada && total == deAntes.second) && (duracion == 0 || abs(total - duracion) > 2)) duracion = total
         val ahora = segundo()
-        // La web cuenta segundos enteros: entre uno y otro se calcula, para que corra suave
-        val lejos = total != duracion || abs(ahora - tiempo) > 1.3f
-        if (!arrastrando && SystemClock.elapsedRealtime() - pedido > 1500 && (lejos || sonando != suena)) fijar(if (lejos) tiempo.toFloat() else ahora)
-        duracion = total
+        if (!tiempoViejo) visto = tiempo
+        else visto = 0
+        if (!arrastrando && hora - pedido > 1500) {
+            val adelanto = ahora - visto
+            fijar(if (adelanto > 4 || adelanto < -.7f) visto.toFloat() else ahora)
+            ritmo = if (adelanto > 1.3f) .7f else 1f
+        }
         suena = sonando
         invalidate()
     }
@@ -67,7 +117,13 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
 
     private fun fijar(segundo: Float) { base = segundo; desde = SystemClock.elapsedRealtime() }
 
-    private fun segundo() = (base + if (suena && !arrastrando) (SystemClock.elapsedRealtime() - desde) / 1000f else 0f).coerceIn(0f, max(duracion, 0).toFloat())
+    private fun segundo(): Float {
+        if (!suena || arrastrando) return base.coerceIn(0f, max(duracion, 0).toFloat())
+        val calculado = base + (SystemClock.elapsedRealtime() - desde) / 1000f * ritmo
+        // Si la canción se para a cargar, el reloj la espera
+        val tope = if (SystemClock.elapsedRealtime() - pedido > 1500) max(base, visto + 1.9f) else Float.MAX_VALUE
+        return minOf(calculado, tope).coerceIn(0f, max(duracion, 0).toFloat())
+    }
 
     private fun parte() = if (duracion > 0) segundo() / duracion else 0f
 
@@ -91,7 +147,7 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
         // La raya de en medio: por dónde vas
         pincel.color = blanco
         lienzo.drawRect(centro - densidad, 0f, centro + densidad, height.toFloat(), pincel)
-        val texto = "${reloj(segundo())}  |  ${reloj(duracion.toFloat())}"
+        val texto = reloj(segundo()) + if (duracion > 0) "  |  ${reloj(duracion.toFloat())}" else ""
         val ancho = letra.measureText(texto) / 2 + 10 * densidad
         pincel.color = 0xE6000000.toInt()
         lienzo.drawRoundRect(centro - ancho, eje - 26 * densidad, centro + ancho, eje - 2 * densidad, 8 * densidad, 8 * densidad, pincel)

@@ -44,10 +44,9 @@
     <string name="buscar_que">Canciones, artistas, playlists…</string>
     <string name="biblioteca">Biblioteca</string>
     <string name="entrar_titulo">Tu música, sin ruido</string>
-    <string name="entrar_detalle">Entra con tu cuenta para ver tus Me gusta y tus playlists</string>
+    <string name="entrar_detalle">Entra con tu cuenta de SoundCloud para usar la app</string>
     <string name="entrar">Iniciar sesión</string>
     <string name="continuar">Continuar</string>
-    <string name="sin_cuenta">Seguir sin cuenta</string>
     <string name="sin_video">No he podido poner esta canción con YouTube: paso a la siguiente</string>
     <string name="cuenta">Cuenta</string>
     <string name="perfil">Tu perfil</string>

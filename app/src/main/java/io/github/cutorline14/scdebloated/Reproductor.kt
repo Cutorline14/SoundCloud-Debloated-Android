@@ -221,7 +221,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         suena = estado.optBoolean("suena")
         oscurecer()
         Dibujo.playOPausa(play, suena)
-        onda.alCambiar(estado.optInt("tiempo"), estado.optInt("duracion"), suena)
+        onda.alCambiar(estado.optString("cancion"), estado.optInt("tiempo"), estado.optInt("duracion"), suena)
         onda.ponerMuestras(Motor.ondaDe(estado.optString("cancion")))
         encender(aleatorio, estado.optBoolean("aleatorio"))
         repetir.setImageResource(if (estado.optString("repetir") == "una") R.drawable.i_repetir_una else R.drawable.i_repetir)

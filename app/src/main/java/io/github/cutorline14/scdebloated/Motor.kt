@@ -21,7 +21,7 @@ import java.io.File
 
 const val WEB = "https://soundcloud.com"
 // Solo en el emulador se escribe en el registro lo que suena, para las pruebas automáticas
-private val EN_EMULADOR = "x86_64" in android.os.Build.SUPPORTED_ABIS
+internal val EN_EMULADOR = "x86_64" in android.os.Build.SUPPORTED_ABIS
 private const val EXTENSION = "resource://android/assets/extension/"
 private const val ID_EXTENSION = "app@scdebloated.cutorline14"
 // uBlock Origin, el oficial, de la tienda de extensiones de Mozilla
