@@ -29,6 +29,20 @@ if (EN_LA_PRINCIPAL) {
     return barra && buscar((barra.classList.contains("sl-con-yt") ? ".sl-yt" : ":not(.sl-yt)") + selector, barra);
   };
   const laQueSuena = () => sinClave(camino(buscar(".playbackSoundBadge__titleLink", deLaBarra(".playControls__soundBadge") || document.createElement("i"))));
+
+  /* ---------- La que suena, resaltada en las listas ---------- */
+  // Igual si suena por SoundCloud o por YouTube. El dibujo está en movil.css; el texto va aquí, en el idioma de la web
+  const enEspanol = () => (document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || navigator.language).startsWith("es");
+  setInterval(() => {
+    const url = laQueSuena(), hay = url !== "/", suena = !!deLaBarra(".playControls__play")?.classList.contains("playing");
+    const estas = new Set(hay ? [...document.querySelectorAll(`#content a:is([href="${CSS.escape(url)}"], [href^="${CSS.escape(url)}?"], [href^="${CSS.escape(url)}/s-"])`)].map((a) => a.closest(CAJA)).filter((caja) => caja && cancionDe(caja)?.corta === url) : []);
+    for (const caja of document.querySelectorAll("[data-sl-esta]")) if (!estas.has(caja)) caja.removeAttribute("data-sl-esta");
+    const texto = (suena ? "▶  " : "❚❚  ") + (enEspanol() ? (suena ? "Sonando" : "En pausa") : suena ? "Playing" : "Paused");
+    for (const caja of estas) if (caja.getAttribute("data-sl-esta") !== texto) {
+      caja.setAttribute("data-sl-esta", texto);
+      buscar(AUTOR, caja)?.setAttribute("data-sl-dice", texto);
+    }
+  }, 400);
   const parar = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 
   // La última que has tocado, con sus datos. Recién abierta la app, SoundCloud aún no tiene ficha de ninguna canción y el

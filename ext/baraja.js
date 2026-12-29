@@ -83,7 +83,7 @@ if (!EN_MARCO) (() => {
     const actual = laQueSuena(), enLista = lugarDe(actual) >= 0, ahora = Date.now();
     if (actual !== vista.url) vista = { url: actual, desde: ahora };
     // Al cambiar de canción, o si se vuelve a intentar un vídeo, asoma un momento otra: no cuenta hasta que lleva un poco
-    if (baraja && (ahora - vista.desde < 1500 || document.documentElement.hasAttribute("data-sl-reintento"))) return true;
+    if (baraja && ((ahora - vista.desde < 1500 && (!baraja.fija || ahora - ultimoPaso < 3000)) || document.documentElement.hasAttribute("data-sl-reintento"))) return true;
     if (!actual) return false;
     // Si eliges otra canción por ahí, el orden se hace de nuevo desde ella. Al pasar de una a otra, la de antes tarda en irse
     if (baraja?.fija) return actual === baraja.orden[baraja.va] || deFuera() || (actual === dejada && ahora - ultimoPaso < 6000) || !!(baraja = null);
