@@ -111,6 +111,7 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
     /** Al soltar no para en seco: sigue a la velocidad que llevaba el dedo y frena enseguida. */
     private fun frenar(rapidez: Float) {
         val hasta = tras(rapidez.coerceIn(-4000 * densidad, 4000 * densidad) * FRENADA / 2000f)
+        Motor.probar("Onda a ${rapidez.toInt()} por segundo: de ${base.toInt()} a ${hasta.toInt()}")
         if (abs(rapidez) < 80 * densidad) return soltar()
         inercia = ValueAnimator.ofFloat(base, hasta).apply {
             duration = FRENADA

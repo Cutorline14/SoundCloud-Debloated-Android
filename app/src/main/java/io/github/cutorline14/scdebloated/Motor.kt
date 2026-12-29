@@ -268,6 +268,9 @@ object Motor {
         }
     }
 
+    /** Apuntes para las pruebas: solo se escriben en el emulador. */
+    fun probar(que: String) { if (EN_EMULADOR) Log.i("SCD", que) }
+
     /** La onda de la canción que suena, si ya se sabe. */
     fun ondaDe(cancion: String) = if (Local.activa) Local.onda else onda.second.takeIf { onda.first == cancion }
     private var onda: Pair<String, FloatArray?> = "" to null

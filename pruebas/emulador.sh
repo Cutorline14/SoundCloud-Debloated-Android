@@ -19,7 +19,7 @@ adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; foto bienvenida; toca 270 822 6; foto inicio
 abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 14; foto buscar
 toca 200 262 4; suene; sleep 3; estado "suena la primera"; toca 150 1005 5; foto grande
-for ms in 1500 150 1500 150; do
+for ms in 1500 150 300 80; do
   adb shell input swipe 100 800 480 800 1500; adb shell input swipe 100 800 480 800 1500; sleep 3; estado "al principio"
   adb shell input swipe 400 800 200 800 $ms; sleep 3; estado "200 pixeles en $ms ms"
 done
