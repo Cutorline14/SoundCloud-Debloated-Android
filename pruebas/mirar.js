@@ -16,13 +16,22 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
     return r.join("\n");
   });
   console.log("LANG");
-  const js = new Map(), tareas = []; c.on("response", (r) => { if (/\.js(\?|$)/.test(r.url())) tareas.push(r.text().then((x) => js.set(r.url(), x)).catch(() => {})); });
-  c.on("request", (r) => { if (/api|graphql/.test(r.url()) && /omment|graphql/i.test(r.url() + (r.postData() || ""))) console.log("PIDE", r.method(), r.url().replace(/client_id=[^&]+/, "client_id=X").slice(0, 300), Object.keys(r.headers()).join(), (r.postData() || "").slice(0, 1500).replace(/\n/g, " ")); });
-  for (const u of ["https://soundcloud.com/juan-alvarez-131/un-beso-y-una-flor-nino-bravo", "https://soundcloud.com/n/juan-alvarez-131/un-beso-y-una-flor-nino-bravo"]) { await p.goto(u, { waitUntil: "domcontentloaded" }).catch(() => {}); await esp(14); console.log("PAGINA", p.url(), p.frames().map((f) => f.url().slice(0, 120)).join(" | ")); }
-  await Promise.all(tareas);
-  console.log("JS", js.size);
-  for (const [u, s] of js) for (const re of [/callGraphQl[:=]/g, /"commentCreate"/g, /interactionCounts/g, /,251:function|[,{]251:function/g, /graph\.soundcloud|graphqlQuery:/g, /\.reportAsSpam|reportAsSpam:/g, /datadome-clientid/gi]) { let n = 0; for (const x of s.matchAll(re)) { if (n++ > 3) break; console.log("COD", u.split("/").pop().slice(0, 40), x.index, "[" + x[0] + "]", s.slice(Math.max(0, x.index - 900), x.index + 1500).replace(/\s+/g, " ")); } }
-  await p.goto("https://soundcloud.com/juan-alvarez-131/un-beso-y-una-flor-nino-bravo", { waitUntil: "domcontentloaded" }); await esp(8);
-  console.log("PACK", JSON.stringify(await p.evaluate(() => Object.keys(window).filter((k) => /webpack/i.test(k)).map((k) => [k, window[k]?.length]))));
+  await p.addInitScript(() => { window.avisos = []; document.addEventListener("sl-app-avisa", (e) => window.avisos.push(e.detail)); });
+  await p.goto("https://soundcloud.com/search/sounds?q=nino%20bravo", { waitUntil: "domcontentloaded" }); await esp(9);
+  await p.locator(".searchList .sound .sc-artwork").first().click({ timeout: 8000 }).catch((e) => console.log("MARCA click", String(e).slice(0, 200))); await esp(9);
+  const ver = async (n) => console.log("MARCA", n, JSON.stringify(await p.evaluate(() => window.avisos.splice(0).filter((a) => /^(comentarios|hecho)/.test(a)).map((a) => a.slice(0, 900)))));
+  await ver("lista");
+  // Las escrituras no salen: se interceptan y solo se mira qué se habría mandado, con una sesión inventada
+  await c.addCookies([{ name: "oauth_token", value: "INVENTADA", domain: ".soundcloud.com", path: "/", secure: true }]);
+  await p.route(/api-v2\.soundcloud\.com\/(tracks\/\d+\/comments|comments\/)|graph\.soundcloud\.com/, (r) => { const q = r.request(), cuerpo = q.postData() || "";
+    if (q.method() === "OPTIONS" || q.method() === "GET" || /query UserInteractions/.test(cuerpo)) return r.continue();
+    if (!/body|nteraction/.test(cuerpo) && q.method() !== "DELETE") return r.continue();
+    console.log("MARCA saldría", q.method(), q.url().replace(/client_id=\w+/, "client_id=X"), q.headers().authorization, cuerpo.slice(0, 500));
+    return r.fulfill({ status: 200, headers: { "access-control-allow-origin": "https://soundcloud.com" }, contentType: "application/json", body: JSON.stringify({ data: { ok: 1 } }) }); });
+  const cancion = "/juan-alvarez-131/un-beso-y-una-flor-nino-bravo", orden = (que, d) => p.evaluate((x) => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: x })), que + ":" + JSON.stringify(d));
+  await orden("comentar", { cancion, texto: "hola: \"qué tal\"\n😀", segundo: 72 }); await esp(4); await ver("comentar");
+  await orden("comentario-gusta", { cancion, id: "123", si: true }); await esp(2); await orden("comentario-gusta", { cancion, id: "123", si: false }); await esp(2); await ver("gusta");
+  await orden("comentario-borrar", { cancion, id: "123" }); await esp(4); await ver("borrar");
+  await orden("comentar", { cancion: "/otra/cancion", texto: "no", segundo: 1 }); await esp(3); await ver("otra");
   await b.close();
 })();

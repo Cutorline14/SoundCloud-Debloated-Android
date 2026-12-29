@@ -59,19 +59,67 @@ if (EN_LA_PRINCIPAL) {
   const BARRAS = 220;
   let conOnda = "", comentada = null;
 
-  // Los comentarios salen del mismo sitio del que los saca SoundCloud: los 200 últimos, del más nuevo al más antiguo
+  /* ---------- Los comentarios de la que suena ---------- */
+  // Salen del mismo sitio del que los saca SoundCloud, y se escriben, se borran y se les da me gusta como lo hace él, con tu sesión
+  const API = "https://api-v2.soundcloud.com/", ME_GUSTA = { interactionTypeUrn: "sc:interactiontype:reaction" };
+  async function pedir(url, metodo = "GET", datos) {
+    const sesion = document.cookie.match(/(?:^|; )oauth_token=([^;]+)/)?.[1], headers = {};
+    if (sesion && !(metodo === "GET")) headers.Authorization = "OAuth " + decodeURIComponent(sesion);
+    if (datos) headers["Content-Type"] = "application/json";
+    const respuesta = await fetch(url, { method: metodo, headers, body: datos && JSON.stringify(datos) });
+    if (!respuesta.ok) throw new Error(respuesta.status);
+    return respuesta.json().catch(() => null); // al borrar no contesta nada
+  }
+  const direccion = ({ id, clave, cliente }, mas = "") => `${API}tracks/${id}/comments?client_id=${cliente}${clave && "&secret_token=" + clave}${mas}`;
+  async function graph(operationName, query, variables) {
+    const { data, errors } = await pedir(`https://graph.soundcloud.com/graphql?client_id=${comentada.cliente}`, "POST", { operationName, query, variables });
+    if (errors) throw new Error(errors[0]?.message);
+    return data;
+  }
+
+  /** Cuántos me gusta tiene cada comentario y si uno es tuyo. */
+  async function gustados(ids) {
+    const todos = {};
+    for (let i = 0; i < ids.length; i += 50) {
+      const datos = await graph("UserInteractions", `query UserInteractions($parentUrn: String!, $interactionTypeUrn: String!, $targetUrns: [String!]!) {
+        user: userInteractions(parentUrn: $parentUrn, interactionTypeUrn: $interactionTypeUrn, targetUrns: $targetUrns) {
+          interactionCounts { count interactionTypeValueUrn } targetUrn userInteraction } }`,
+      { ...ME_GUSTA, parentUrn: "soundcloud:tracks:" + comentada.id, targetUrns: ids.slice(i, i + 50).map((id) => "soundcloud:comments:" + id) });
+      const es = (valor) => valor === "sc:interactiontypevalue:like";
+      for (const u of datos.user) todos[u.targetUrn.split(":").pop()] = { gustan: u.interactionCounts.find((c) => es(c.interactionTypeValueUrn))?.count || 0, gusta: es(u.userInteraction) };
+    }
+    return todos;
+  }
+
   async function traerComentarios() {
     if (!comentada) return;
-    const { ruta, id, total, cliente } = comentada;
+    const { ruta, total } = comentada, perfil = camino(buscar(".header__userNavUsernameButton"));
     let lista = null;
     try {
-      const datos = await (await fetch(`https://api-v2.soundcloud.com/tracks/${id}/comments?threaded=1&filter_replies=0&limit=200&offset=0&client_id=${cliente}`)).json();
-      lista = datos.collection.filter((c) => c.body).map((c) => ({
-        nombre: c.user?.username || "", foto: c.user?.avatar_url || "", texto: c.body,
-        segundo: Number.isFinite(c.timestamp) ? Math.floor(c.timestamp / 1000) : -1, fecha: Date.parse(c.created_at) || 0
+      const datos = (await pedir(direccion(comentada, "&threaded=1&filter_replies=0&limit=200&offset=0"))).collection.filter((c) => c.body);
+      const gustos = await gustados(datos.map((c) => c.id)).catch(() => ({}));
+      lista = datos.map((c) => ({
+        id: String(c.id), nombre: c.user?.username || "", foto: c.user?.avatar_url || "", texto: c.body, mio: perfil !== "/" && perfil === "/" + c.user?.permalink,
+        segundo: Number.isFinite(c.timestamp) ? Math.floor(c.timestamp / 1000) : -1, fecha: Date.parse(c.created_at) || 0, ...gustos[c.id]
       }));
     } catch { /* la app dice que no se ha podido */ }
     if (ruta === comentada.ruta) avisarApp("comentarios:" + JSON.stringify({ cancion: ruta, total: Math.max(total, lista?.length || 0), lista }));
+  }
+
+  // Lo que se hace desde la app. Si mientras tanto ha cambiado la canción, no se hace nada: iría a parar a otra
+  const conComentarios = {
+    comentar: ({ texto, segundo }) => pedir(direccion(comentada), "POST", { body: texto, timestamp: segundo * 1000 }).then(() => { comentada.total++; }),
+    "comentario-borrar": ({ id }) => pedir(`${API}comments/${id}?client_id=${comentada.cliente}`, "DELETE").then(() => { comentada.total--; }),
+    "comentario-gusta": ({ id, si }) => graph(...(si
+      ? ["UpsertInteraction", "mutation UpsertInteraction($input: InteractionInput!) { upsertInteraction(input: $input) { interactionTypeUrn interactionTypeValueUrn parentUrn targetUrn } }"]
+      : ["RemoveInteraction", "mutation RemoveInteraction($input: InteractionInput!) { removeInteraction(input: $input) }"]),
+    { input: { ...ME_GUSTA, interactionTypeValueUrn: "sc:interactiontypevalue:like", parentUrn: "soundcloud:tracks:" + comentada.id, targetUrn: "soundcloud:comments:" + id } })
+  };
+  async function enComentarios(que, datos) {
+    let bien = false;
+    try { if (datos.cancion === comentada?.ruta) { await conComentarios[que](datos); bien = true; } } catch { /* se avisa abajo */ }
+    avisarApp(`hecho:${que} ${bien ? "si" : "no"}`);
+    if (!bien || que !== "comentario-gusta") traerComentarios();
   }
 
   setInterval(async () => {
@@ -82,7 +130,7 @@ if (EN_LA_PRINCIPAL) {
       const html = await (await fetch(ruta)).text();
       const partes = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]), parte = (cual) => partes.find((d) => d.hydratable === cual)?.data;
       const datos = parte("sound");
-      comentada = { ruta, id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id };
+      comentada = { ruta, clave: ruta.match(/\/(s-[^/]+)$/)?.[1] || "", id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id };
       traerComentarios();
       const { samples } = await (await fetch(datos.waveform_url, { credentials: "omit" })).json();
       const tope = Math.max(...samples, 1), trozo = samples.length / BARRAS;
@@ -194,7 +242,9 @@ if (EN_LA_PRINCIPAL) {
   }
 
   document.addEventListener("sl-app-orden", async ({ detail }) => {
-    if (detail === "comentarios") traerComentarios();
+    const [, que, datos] = detail.match(/^(comentar|comentario-\w+):(.*)$/s) || [];
+    if (que) enComentarios(que, JSON.parse(datos));
+    else if (detail === "comentarios") traerComentarios();
     else if (detail === "menu-gusta") buscar(".sc-button-like", elegida?.caja)?.click();
     else if (detail === "menu-siguiente") ponerDespues(elegida);
     else if (detail === "menu-quitar") quitarDeEsta(elegida);
