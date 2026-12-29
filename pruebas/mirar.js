@@ -25,7 +25,7 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   });
   await p.goto("https://soundcloud.com" + ruta, { waitUntil: "domcontentloaded" }); await p.waitForTimeout(8000);
   await p.evaluate(() => { window.esGoDePega = (u) => [...u].reduce((n, c) => n * 31 + c.charCodeAt(0) | 0, 7) % 3 === 0; });
-  await p.evaluate(() => setInterval(() => document.querySelector(".auth-modal .modal__closeButton")?.click(), 400));
+  await p.evaluate(() => setInterval(() => document.querySelector(".modal__closeButton")?.click(), 2500));
   const estado = () => p.evaluate(() => { const seg = window.mirarBaraja?.()?.pm?.getCurrentSound?.()?.currentTime?.(); const b = window.mirarBaraja?.(), pm = b?.pm; return { seg: Math.round((seg || 0) / 1000), suena: window.quien?.(), va: b?.va, cuantas: b?.orden?.length, gos: b?.gos, otras: b?.otras, siguen: b?.siguen, repite: pm?.getQueueState().repeatMode, enBarra: document.querySelector(".playControls .playbackSoundBadge__titleLink")?.title, yt: !!document.querySelector(".playControls.sl-con-yt"), activo: document.querySelector(".playControls__play:not(.sl-yt)")?.classList.contains("playing") }; });
   const siguiente = () => p.evaluate(() => [...document.querySelectorAll(".playControls__next")].find((b) => b.getClientRects().length)?.click());
   for (let i = 0; i < 9 && !(await estado()).activo; i++) { await p.evaluate(() => document.querySelectorAll(".trackItem .sc-button-play, .sc-button-play")[1]?.click()); await p.waitForTimeout(6000); }
