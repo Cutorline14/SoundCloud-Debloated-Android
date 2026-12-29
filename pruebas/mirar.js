@@ -6,10 +6,13 @@ const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.
     const ctx = await nav.newContext({ viewport: { width: 412, height: 800 }, colorScheme: "dark", bypassCSP: true, userAgent: "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0" });
     let [entorno, movil, cancion] = ["entorno.js", "movil.css", "cancion.js"].map(leer);
     if (!conArreglo) { movil = movil.replace(/.*homeSduiEmbed.*\n/, ""); entorno = entorno.replace(/.*mui-theme-dark.*\n/, ""); cancion = cancion.slice(0, cancion.indexOf("/* ---------- El marco de Inicio")); }
-    await ctx.addInitScript(`const arrancar = () => { if (location.hostname === "soundcloud.com") { localStorage.setItem("sl-app-pintura", JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta: "48,48,48", sobre: "18,18,18" }));
-globalThis.corrio = [String(document.documentElement), location.pathname]; addEventListener("error", (e) => (globalThis.fallos ||= []).push(e.message)); (() => { const ASPECTO = ${JSON.stringify(movil)}, ASPECTO_CANCION = ${JSON.stringify(leer("cancion.css"))}, VERSION = "1.1.5";\n${entorno}\n${leer("toques.js")}\n${cancion}\n${leer("guion.user.js")}\n})(); } };
-// La extensión entra cuando ya hay documento
-if (document.documentElement) arrancar(); else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); arrancar(); } }).observe(document, { childList: true });`);
+    const codigo = `localStorage.setItem("sl-app-pintura", JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta: "48,48,48", sobre: "18,18,18" })); globalThis.corrio = location.pathname;
+(() => { const ASPECTO = ${JSON.stringify(movil)}, ASPECTO_CANCION = ${JSON.stringify(leer("cancion.css"))}, VERSION = "1.1.5";\n${entorno}\n${leer("toques.js")}\n${cancion}\n${leer("guion.user.js")}\n})();`;
+    // Entra al principio de cada página, como hace la app
+    for (const cual of ["https://soundcloud.com/discover", "**/n/embeds/home-sdui*"]) await ctx.route(cual, async (r) => {
+      const res = await r.fetch(), h = { ...res.headers() }; delete h["content-security-policy"]; delete h["content-length"]; delete h["content-encoding"];
+      await r.fulfill({ status: res.status(), headers: h, body: (await res.text()).replace(/<head[^>]*>/i, (m) => m + "<script>" + codigo.replace(/<\/script/gi, "<\\/script") + "</script>") });
+    });
     const p = await ctx.newPage();
     p.on("pageerror", (e) => console.log("ERROR", String(e).slice(0, 200)));
     await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" });
