@@ -18,6 +18,8 @@ main form, main form :is(.MuiFormControl-root, .MuiInputBase-root) { width: 100%
 /* Los anuncios de Go+ */
 [data-sl-fuera] { display: none !important; }
 /* Los comentarios se abren en una ventana desde abajo: toda del color del fondo, también alrededor de la caja de escribir, y con el velo oscuro */
-[data-sl-franja] { background: rgb(var(--sl-fondo, 18,18,18)) !important; }
+[data-sl-franja] { background: rgb(var(--sl-fondo, 18,18,18)) !important; backdrop-filter: none !important; }
+[data-sl-franja="dentro"] { background: none !important; }
+[data-sl-franja]::before, [data-sl-franja]::after { background: none !important; }
 .MuiDrawer-paper { background-color: rgb(var(--sl-fondo, 18,18,18)) !important; }
 .MuiModal-root > .MuiBackdrop-root:not(.MuiBackdrop-invisible) { background-color: rgba(0,0,0,.65) !important; }
