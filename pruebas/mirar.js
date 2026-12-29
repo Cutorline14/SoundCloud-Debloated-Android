@@ -16,17 +16,16 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
     return r.join("\n");
   });
   console.log("LANG");
-  await p.goto("https://soundcloud.com/robots.txt"); 
-  await p.evaluate(() => { document.documentElement.innerHTML = '<body style="margin:0;background:#141414"><iframe class="webiIframe" style="border:0;width:411px;height:640px" src="/n/juan-alvarez-131/un-beso-y-una-flor-nino-bravo?theme=dark&v2_layout=true&embedded=crossfade&webi_embed_id=aaaaaaaa-1111-2222-3333-444444444444"></iframe>'; });
-  await esp(10); const m = p.frames().find((f) => f.url().includes("/n/"));
-  console.log("DENTRO", JSON.stringify(await m.evaluate(() => [location.pathname, document.documentElement.dataset.slVersion || "no estaba"])));
-  if (await m.evaluate(() => !document.documentElement.dataset.slVersion)) await m.addScriptTag({ content: codigo });
-  await esp(2); await foto("sin");
-  for (const [n, franja] of [["clara", "rgba(255,255,255,.4)"], ["transparente", "transparent"]]) {
-    await m.evaluate(([franja]) => { document.querySelector("#falsa")?.remove(); const d = document.createElement("div"); d.id = "falsa"; d.className = "MuiDrawer-root MuiModal-root"; d.style = "position:fixed;inset:0;z-index:1300";
-      d.innerHTML = `<div class="MuiBackdrop-root MuiModal-backdrop" style="position:fixed;inset:0;background:rgba(150,150,150,.75)"></div><div class="MuiPaper-root" style="position:fixed;left:0;right:0;bottom:64px;height:480px;background:#121212;color:#fff;border-radius:12px 12px 0 0"><h2>31 Comments</h2><p>Hola</p></div><div style="position:fixed;bottom:0;left:0;right:0"><div style="background:${franja};padding:12px"><form><div class="MuiFormControl-root MuiTextField-root"><div class="MuiInputBase-root" style="background:#494949;border:1px solid #888;border-radius:24px;height:40px"><input placeholder="Comment at 0:11" style="background:none;border:0;color:#fff"></div></div></form></div></div>`; document.body.append(d); }, [franja]);
-    await foto(n + "_antes"); await esp(1); await foto(n + "_despues");
-    console.log(n, JSON.stringify(await m.evaluate(() => [...document.querySelectorAll("[data-sl-franja]")].map((e) => [e.getBoundingClientRect().height, getComputedStyle(e).backgroundColor]).concat([getComputedStyle(document.querySelector("#falsa .MuiBackdrop-root")).backgroundColor]))));
-  }
+  const js = new Map(); p.on("response", async (r) => { if (/sndcdn\.com.*\.js/.test(r.url())) js.set(r.url(), await r.text().catch(() => "")); });
+  await p.goto("https://soundcloud.com/search/sounds?q=nino%20bravo", { waitUntil: "domcontentloaded" }); await esp(9);
+  for (const [u, s] of js) for (const x of s.matchAll(/setMessageHandler\("([^"]+)"/g)) console.log("MANDO", u.split("/").pop(), x[1]);
+  for (const [u, s] of js) { let k = -1; while ((k = s.indexOf(".relationship,", k + 1)) >= 0) console.log("REL", u.split("/").pop(), s.slice(k - 200, k + 350)); }
+  for (const [u, s] of js) for (const x of s.matchAll(/.{200}ie=\{[^}]{0,300}\}/g)) if (/like/i.test(x[0])) console.log("IE", x[0].slice(-420));
+  console.log("API", JSON.stringify(await p.evaluate(async () => {
+    const html = await (await fetch("/juan-alvarez-131/un-beso-y-una-flor-nino-bravo")).text(), h = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]);
+    const s = h.find((d) => d.hydratable === "sound").data, cli = h.find((d) => d.hydratable === "apiClient")?.data, r = { id: s.id, n: s.comment_count, cli: !!cli?.id, tipos: h.map((d) => d.hydratable) };
+    for (const q of ["threaded=0&filter_replies=0", "threaded=1&filter_replies=0", "threaded=0&filter_replies=1", "sort=newest&threaded=0"]) { const x = await fetch(`https://api-v2.soundcloud.com/tracks/${s.id}/comments?${q}&limit=100&offset=0&client_id=${cli?.id}`); const j = await x.json().catch(() => null); r[q] = [x.status, j?.collection?.length, !!j?.next_href, j?.collection?.slice(0, 2).map((c) => ({ t: c.timestamp, b: c.body?.slice(0, 40), c: c.created_at, u: c.user?.username, a: c.user?.avatar_url, k: Object.keys(c).join() }))]; }
+    return r;
+  })));
   await b.close();
 })();
