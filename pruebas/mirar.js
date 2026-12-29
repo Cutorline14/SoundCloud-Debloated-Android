@@ -11,12 +11,12 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   const listas = await p.evaluate(async () => {
     const html = await (await fetch("/monstercat")).text(), c = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]).find((d) => d.hydratable === "apiClient").data.id;
     const api = async (r) => (await fetch("https://api-v2.soundcloud.com/" + r + "&client_id=" + c)).json(), v = [];
-    for (const q of ["nino bravo", "raphael exitos", "canciones de españa", "rock español"]) for (const l of (await api("search/playlists?limit=40&q=" + encodeURIComponent(q))).collection) {
-      if (l.track_count < 7 || l.track_count > 45) continue;
+    for (const q of ["hardstyle remix", "techno mix 2025", "remixes", "drum and bass", "house bootleg", "nino bravo remix", "makina"]) for (const l of (await api("search/playlists?limit=50&q=" + encodeURIComponent(q))).collection) {
+      if (l.track_count < 7 || l.track_count > 30) continue;
       const t = l.tracks.filter((x) => x.policy), faltan = l.tracks.filter((x) => !x.policy).map((x) => x.id);
       if (faltan.length) t.push(...await api("tracks?ids=" + faltan.join()));
-      const go = t.filter((x) => x.policy === "SNIP").length, normal = t.filter((x) => /MONETIZE|ALLOW/.test(x.policy)).length;
-      if (go >= 3 && normal >= 3) v.push({ ruta: new URL(l.permalink_url).pathname, go, normal, total: l.track_count });
+      const go = t.filter((x) => x.policy === "SNIP").length, nn = t.filter((x) => /MONETIZE|ALLOW/.test(x.policy)), normal = nn.length; if (!nn.every((x) => x.media?.transcodings?.some((m) => !/encrypted/.test(m.format.protocol)))) continue;
+      if (go >= 2 && normal >= 4) v.push({ ruta: new URL(l.permalink_url).pathname, go, normal, total: l.track_count });
     }
     return v.sort((a, b) => a.total - b.total).slice(0, 5);
   });
