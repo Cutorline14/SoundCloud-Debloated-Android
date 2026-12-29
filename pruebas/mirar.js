@@ -1,7 +1,9 @@
 // El aleatorio de la app en la web real: ¿se sale de la playlist?, ¿repite?, ¿qué hace al acabarse?
 const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.readFileSync("ext/" + f, "utf8");
 const g = leer("guion.user.js"), fin = g.lastIndexOf("})();");
-const codigo = `(() => { const ASPECTO = "", ASPECTO_CANCION = "", VERSION = "1.1.5";\n${leer("entorno.js")}\n${leer("toques.js").replace('datosDe(camino(buscar(".header__userNavUsernameButton")))', 'datosDe("/monstercat")')}\n${leer("cancion.js")}\n${g.slice(0, fin)}${leer("baraja.js").replace("  setInterval(() => {\n    if (!buscarGestor())", "  window.mirarBaraja = () => ({ orden: baraja?.orden, va: baraja?.va, otras: baraja?.otras, siguen: baraja?.siguen?.length, gos: baraja && [...baraja.pistas.values()].filter((p) => p.go).length, pm }); window.quien = () => laQueSuena();\n  setInterval(() => {\n    if (!buscarGestor())")}${g.slice(fin)}\n})();`;
+// Una de cada cuatro se hace pasar por Go+
+let deck = leer("baraja.js"); { const a = "    for (const pista of nuevas) {\n"; if (!deck.includes(a)) throw new Error("meter"); deck = deck.replace(a, a + "      if ([...pista.url].reduce((n, c) => n + c.charCodeAt(0), 0) % 4 === 0) pista.go = pista.apagada = true;\n"); }
+const codigo = `(() => { const ASPECTO = "", ASPECTO_CANCION = "", VERSION = "1.1.5";\n${leer("entorno.js")}\n${leer("toques.js").replace('datosDe(camino(buscar(".header__userNavUsernameButton")))', 'datosDe("/monstercat")')}\n${leer("cancion.js")}\n${g.slice(0, fin)}${deck.replace("  setInterval(() => {\n    if (!buscarGestor())", "  window.mirarBaraja = () => ({ orden: baraja?.orden, va: baraja?.va, otras: baraja?.otras, siguen: baraja?.siguen?.length, gos: baraja && [...baraja.pistas.values()].filter((p) => p.go).length, pm }); window.quien = () => laQueSuena();\n  setInterval(() => {\n    if (!buscarGestor())")}${g.slice(fin)}\n})();`;
 if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
 (async () => {
   const nav = await firefox.launch({ firefoxUserPrefs: { "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0 } }), ctx = await nav.newContext({ viewport: { width: 1200, height: 900 }, serviceWorkers: "block", bypassCSP: true });
@@ -11,14 +13,8 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   const listas = await p.evaluate(async () => {
     const html = await (await fetch("/monstercat")).text(), c = JSON.parse(html.match(/__sc_hydration = (\[.*?\]);<\/script>/s)[1]).find((d) => d.hydratable === "apiClient").data.id;
     const api = async (r) => (await fetch("https://api-v2.soundcloud.com/" + r + "&client_id=" + c)).json(), v = [];
-    for (const q of ["hardstyle remix", "techno mix 2025", "remixes", "drum and bass", "house bootleg", "nino bravo remix", "makina", "phonk", "bass boosted", "trance classics", "monstercat", "nocopyrightsounds", "edm"]) for (const l of (await api("search/playlists?limit=50&q=" + encodeURIComponent(q))).collection) {
-      if (l.track_count < 7 || l.track_count > 40) continue;
-      const t = l.tracks.filter((x) => x.policy), faltan = l.tracks.filter((x) => !x.policy).map((x) => x.id);
-      if (faltan.length) t.push(...await api("tracks?ids=" + faltan.join()));
-      const go = t.filter((x) => x.policy === "SNIP").length, nn = t.filter((x) => /MONETIZE|ALLOW/.test(x.policy)), libres = nn.filter((x) => x.media?.transcodings?.some((m) => !/encrypted/.test(m.format.protocol))).length, normal = nn.length, protegidas = normal - libres;
-      if (go >= 1 && libres >= 5 && protegidas <= 3) v.push({ ruta: new URL(l.permalink_url).pathname, go, normal, libres, total: l.track_count });
-    }
-    return v.sort((a, b) => (a.normal - a.libres) - (b.normal - b.libres) || a.total - b.total).slice(0, 5);
+    for (const l of (await api("users/8553751/playlists_without_albums?limit=50")).collection) if (l.track_count >= 9 && l.track_count <= 16) v.push({ ruta: new URL(l.permalink_url).pathname, total: l.track_count });
+    return v.slice(0, 5);
   });
   di("LISTAS", JSON.stringify(listas));
   const { ruta } = listas[0];
@@ -38,7 +34,7 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   const deLista = new Set(await p.evaluate(() => window.mirarBaraja().orden)), vistas = [e0.suena];
   const paso = async (como, espera = 2500) => { await siguiente(); await p.waitForTimeout(espera); const e = await estado(); vistas.push(e.suena); di(como, JSON.stringify([e.suena, e.enBarra, e.yt ? "YT" : "SC", e.activo, e.va + "/" + e.cuantas, e.otras ? "OTRAS" : "", deLista.has(e.suena) ? "dentro" : "FUERA"])); return e; };
   for (let i = 1; i < e0.cuantas; i++) await paso("PASO");
-  di("ESPERADAS", listas[0].go + listas[0].libres, "de SoundCloud", new Set(vistas).size); di("RESUMEN sonaron", vistas.length, "distintas", new Set(vistas).size, "de", deLista.size, "fuera", vistas.filter((u) => !deLista.has(u)).length);
+  di("RESUMEN sonaron", vistas.length, "distintas", new Set(vistas).size, "de", deLista.size, "fuera", vistas.filter((u) => !deLista.has(u)).length);
   await p.waitForTimeout(2500); for (let i = 0; i < 3; i++) await paso("ACABADA");
   // Vuelta a empezar, repitiendo la lista
   await p.evaluate(() => window.mirarBaraja().pm.setRepeatMode("all")); await p.evaluate(() => { document.querySelector(".shuffleControl").click(); });
