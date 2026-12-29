@@ -22,8 +22,8 @@ const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.
       if (go) { const a = document.createElement("a"); a.href = "/go"; a.className = play.className; a.setAttribute("aria-label", "Listen with Go+"); a.setAttribute("data-sl-play", ""); a.append(...play.childNodes); play.replaceWith(a); }
     }, cual.startsWith("go"));
     await f.evaluate((cual) => {
-      const seVe = (e) => e.getClientRects().length, primero = [...document.querySelectorAll("main a, main button")].filter(seVe)[0], fila = primero.parentElement.parentElement, botones = fila.lastElementChild;
-      const comp = botones.querySelector('[aria-label="Share"]'); if (comp) { comp.removeAttribute("data-sl-oculto"); comp.style.setProperty("display", "inline-flex", "important"); }
+      const seVe = (e) => e.getClientRects().length, primero = [...document.querySelectorAll("main a, main button")].filter((e) => seVe(e) && e.querySelector("svg"))[0], fila = primero.parentElement.parentElement, botones = fila.lastElementChild;
+      const otro = botones.children[2].cloneNode(true); otro.removeAttribute("data-sl-oculto"); otro.removeAttribute("aria-label"); otro.style.removeProperty("display"); if (!otro.getClientRects().length) otro.innerHTML = botones.lastElementChild.innerHTML; botones.children[1].after(otro);
       if (cual.includes("envuelta")) for (const b of [...botones.children]) { const s = document.createElement("span"); b.replaceWith(s); s.append(b); }
       if (cual.includes("tira")) { const t = document.createElement("div"); t.style.cssText = "overflow-x:auto;min-width:0;scrollbar-width:none;padding-left:4px"; botones.replaceWith(t); t.append(botones); botones.style.cssText = "width:max-content;padding:0 0 0 12px;margin:0"; }
       document.body.append(document.createElement("i"));
