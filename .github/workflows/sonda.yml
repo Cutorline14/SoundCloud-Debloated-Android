@@ -12,8 +12,9 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup
           which convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
-          P=$(ls -d $ANDROID_HOME/platforms/android-3[4-6] | tail -1); B=$(ls -d $ANDROID_HOME/build-tools/3* | tail -1)
-          mkdir -p clases && javac -source 11 -target 11 -cp $P/android.jar -d clases sonda/Sonda.java && $B/d8 --release --lib $P/android.jar --output . clases/*.class && ls -la classes.dex
+          bash prueba/compilar.sh
+      - uses: actions/upload-artifact@v4
+        with: { name: prueba, path: Prueba-YouTube.apk }
       - uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 15
         continue-on-error: true
