@@ -103,7 +103,8 @@
 :root:root [data-sl-esta] :is(.trackItem__trackTitle, .playableTile__mainHeading, .soundTitle__title, .soundTitle__title span) { color: var(--special-color) !important; }
 :root:root .trackItem[data-sl-esta] .trackItem__play { display: block !important; opacity: 1 !important; visibility: visible !important; }
 :root:root [data-sl-esta] [data-sl-dice] { color: var(--primary-color) !important; }
-:root:root .trackItem[data-sl-esta] [data-sl-dice]::before { content: attr(data-sl-dice) "  ·  "; color: var(--special-color); }
+:root:root .trackItem[data-sl-esta] .trackItem__username[data-sl-dice]::before { content: attr(data-sl-dice) "  ·  "; color: var(--special-color); }
+:root:root .trackItem[data-sl-esta] .trackItem__content[data-sl-dice]::before { content: attr(data-sl-dice); color: var(--special-color); }
 :root:root .trackItem .trackItem__tierIndicator:not(.sc-hidden) { display: inline-block !important; }
 :root .trackItem.hover { margin: 0 !important; padding: 0 !important; background: none !important; }
 

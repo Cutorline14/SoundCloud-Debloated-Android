@@ -40,7 +40,8 @@ if (EN_LA_PRINCIPAL) {
     const texto = (suena ? "▶  " : "❚❚  ") + (enEspanol() ? (suena ? "Sonando" : "En pausa") : suena ? "Playing" : "Paused");
     for (const caja of estas) if (caja.getAttribute("data-sl-esta") !== texto) {
       caja.setAttribute("data-sl-esta", texto);
-      buscar(AUTOR, caja)?.setAttribute("data-sl-dice", texto);
+      // Delante del artista o, si la playlist es toda del mismo y no lo pone, en su sitio
+      (buscar(AUTOR, caja) || buscar(".trackItem__content", caja))?.setAttribute("data-sl-dice", texto);
     }
   }, 400);
   const parar = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
