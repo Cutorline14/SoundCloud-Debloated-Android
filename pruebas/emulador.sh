@@ -37,8 +37,8 @@ for n in 1 2 3; do cual | grep -q "Sullivan" && break; toca 72 513 8; done
 # «A continuación»: sin aleatorio; mover la primera, quitar una, poner otra y seguir. El orden que cuenta la web tiene que ir cambiando igual
 encola(){ echo "COLA $1 $(adb logcat -d -s SCD:I | grep 'Aviso cola:' | tail -1 | grep -oP '"titulo":"\K[^"]*' | cut -c1-34 | head -13 | tr '\n' '|') SUENA $(cual)"; }
 toca 150 1005 4; toca 475 1077 6; foto cola; encola abierta
-adb shell input swipe 504 288 504 470 1500; sleep 3; foto cola_movida; encola movida
-adb shell input swipe 330 288 20 288 300; sleep 3; foto cola_quitada; encola quitada
+adb shell input swipe 504 268 504 450 1500; sleep 3; foto cola_movida; encola movida
+adb shell input swipe 330 268 20 268 300; sleep 3; foto cola_quitada; encola quitada
 toca 200 454 8; foto cola_puesta; encola puesta; adb shell input keyevent 87; sleep 6; encola siguiente
 atras 2; foto sin_cola; atras 2
 toca 150 1005 4; toca 63 1077 5; foto barajada; echo "ALEATORIO $(cual)"
