@@ -21,7 +21,7 @@ const gris = JSON.stringify({ acento: "242,242,242", fondo: "20,20,20", tarjeta:
   for (const u of ["https://soundcloud.com/juan-alvarez-131/un-beso-y-una-flor-nino-bravo", "https://soundcloud.com/n/juan-alvarez-131/un-beso-y-una-flor-nino-bravo"]) { await p.goto(u, { waitUntil: "domcontentloaded" }).catch(() => {}); await esp(14); console.log("PAGINA", p.url(), p.frames().map((f) => f.url().slice(0, 120)).join(" | ")); }
   await Promise.all(tareas);
   console.log("JS", js.size);
-  const vistos = new Set();
-  for (const [u, s] of js) for (const re of [/\/comments/g, /omment_?[lL]ike/g, /[lL]ike_?[cC]omment/g, /createComment|CreateComment|deleteComment|DeleteComment/g, /track_time|trackTime|timestamp_ms/g, /ranslateComment|comment_translat|TranslationBody/gi]) { let n = 0; for (const x of s.matchAll(re)) { if (n++ > 5) break; const q = s.slice(Math.max(0, x.index - 260), x.index + 420).replace(/\s+/g, " "); if (vistos.has(q.slice(200, 330))) continue; vistos.add(q.slice(200, 330)); console.log("COD", u.split("/").pop().slice(0, 40), "[" + x[0] + "]", q); } }
+  for (const [u, s] of js) for (const re of [/isLikedByMeUser/g, /toggleLike:function/g, /addComment|commentCreate/g, /commentDelete"/g, /"OAuth "|OAuth \$|OAuth "/g, /removeInteraction|createInteraction|addInteraction/gi, /oauth_token/g]) { let n = 0; for (const x of s.matchAll(re)) { if (n++ > 7) break; console.log("COD", u.split("/").pop().slice(0, 40), x.index, "[" + x[0] + "]", s.slice(Math.max(0, x.index - 700), x.index + 900).replace(/\s+/g, " ")); } }
+  console.log("PACK", JSON.stringify(await p.evaluate(() => Object.keys(window).filter((k) => /webpack/i.test(k)).map((k) => [k, window[k]?.length]))));
   await b.close();
 })();
