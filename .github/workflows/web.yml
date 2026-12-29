@@ -1,12 +1,9 @@
-name: Probar YouTube oficial
+name: Mirar la web
 on: { push: { branches: [mirar] } }
 jobs:
-  yt:
+  web:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, target: google_apis_playstore, arch: x86_64, emulator-options: "-no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -camera-back none", disable-animations: true, script: bash pruebas/youtube.sh }
+      - run: npm i --silent playwright && npx playwright install --with-deps firefox >/dev/null 2>&1
+      - run: timeout 400 node pruebas/mirar.js

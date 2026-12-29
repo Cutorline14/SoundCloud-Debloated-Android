@@ -46,7 +46,8 @@
 
 /* El Inicio antiguo de SoundCloud, el que ven algunas cuentas: portadas grandes que se deslizan */
 :root .mixedSelectionModule { margin-bottom: 8px !important; }
-:root .mixedSelectionModule .tileGallery__sliderPanelSlide { width: 150px !important; padding: 0 12px 0 0 !important; box-sizing: border-box; }
+:root .mixedSelectionModule .tileGallery__sliderPanelSlide { flex: none !important; width: 150px !important; padding: 0 12px 0 0 !important; box-sizing: border-box; }
+:root .mixedSelectionModule .tileGallery__sliderPanelSlide .playableTile, :root .mixedSelectionModule .playableTile__artwork { width: 100% !important; }
 :root .mixedSelectionModule .tileGallery__sliderButton, :root .mixedSelectionModule [class*="tileGallery__slider"][class*="Button"] { display: none !important; }
 :root .mixedSelectionModule .tileGallery__sliderPeekGradient { display: none !important; }
 
@@ -229,3 +230,7 @@
 :root .notificationsPreferences__table :is(th, td):not(:first-child) { width: 62px; text-align: center; }
 :root .notificationsPreferences__headerCellContainer { flex-direction: column; align-items: center; gap: 6px; }
 :root .notificationsPreferences__headerCellContainer span { margin: 0 !important; font-size: 13px !important; }
+/* Seguridad es un marco de otra web, pensado para 820 de ancho. Al estrecharlo, él solo se recoloca y crece */
+:root .settingsMain__tabContent .g-form-section:has(.two-factor-iframe) { margin: 0 !important; padding: 0 !important; background: none !important; }
+:root :is(.g-options-row, .g-options-cell):has(.two-factor-iframe) { display: block !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+:root .two-factor-iframe { display: block; width: calc(100% + 16px) !important; max-width: none !important; margin: 0 -8px !important; }

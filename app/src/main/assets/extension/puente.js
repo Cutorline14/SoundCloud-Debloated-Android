@@ -122,6 +122,7 @@
         sesion: uno(".header__userNavUsernameButton") ? "si" : uno(ENTRAR) ? "no" : "",
         entrando: !document.documentElement.hasAttribute("data-sl-sin-cuenta") && !!uno(CUADRO),
         perfil: uno(".header__userNavUsernameButton")?.getAttribute("href") || "",
+        avatar: enGrande(uno('.header__userNavUsernameButton [style*="background-image"]')?.style.backgroundImage),
         ruta: location.pathname,
         listo,
         pintada: pintada(),
