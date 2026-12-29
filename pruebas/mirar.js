@@ -27,7 +27,10 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   await p.evaluate(() => { window.esGoDePega = (u) => [...u].reduce((n, c) => n * 31 + c.charCodeAt(0) | 0, 7) % 3 === 0; });
   const estado = () => p.evaluate(() => { const seg = window.mirarBaraja?.()?.pm?.getCurrentSound?.()?.currentTime?.(); const b = window.mirarBaraja?.(), pm = b?.pm; return { seg: Math.round((seg || 0) / 1000), suena: window.quien?.(), va: b?.va, cuantas: b?.orden?.length, gos: b?.gos, otras: b?.otras, siguen: b?.siguen, repite: pm?.getQueueState().repeatMode, enBarra: document.querySelector(".playControls .playbackSoundBadge__titleLink")?.title, yt: !!document.querySelector(".playControls.sl-con-yt"), activo: document.querySelector(".playControls__play:not(.sl-yt)")?.classList.contains("playing") }; });
   const siguiente = () => p.evaluate(() => [...document.querySelectorAll(".playControls__next")].find((b) => b.getClientRects().length)?.click());
-  for (let i = 0; i < 9 && !(await estado()).activo; i++) { await p.evaluate(() => document.querySelectorAll(".sc-button-play")[1]?.click()); await p.waitForTimeout(3500); await p.evaluate(() => document.querySelector(".modal__closeButton")?.click()); await p.waitForTimeout(2000); }
+  for (let v = 0; v < 4 && !(await estado()).activo; v++) {
+    if (v) { await p.reload({ waitUntil: "domcontentloaded" }); await p.waitForTimeout(8000); await p.evaluate(() => { window.esGoDePega = () => false; }); }
+    for (let i = 0; i < 5 && !(await estado()).activo; i++) { await p.evaluate(() => document.querySelectorAll(".sc-button-play")[1]?.click()); await p.waitForTimeout(3500); await p.evaluate(() => document.querySelector(".modal__closeButton")?.click()); await p.waitForTimeout(2000); }
+  }
   await p.evaluate(() => setInterval(() => document.querySelector(".modal__closeButton")?.click(), 2500));
   di("INICIO", JSON.stringify(await estado()), await p.evaluate(() => [document.querySelectorAll(".trackItem").length, [...document.querySelectorAll(".sc-button-play")].slice(0, 3).map((b) => b.className).join(" / "), document.body.innerText.slice(0, 200).replace(/\n/g, " ")].join(" ## ")));
   // Lo que enseñaría la app en «A continuación»
@@ -54,7 +57,7 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   await p.evaluate(() => { let req; const id = "x" + Date.now(); window.webpackJsonp.push([[id], { [id]: (m, e, r) => { req = r; } }, [[id]]]); const c = req(18), g = req(4), get = g.get; c.isLoggedIn = () => true; c.currentUserId = () => 1; g.get = function (k) { return k === "me" ? { id: 1 } : get.apply(this, arguments); }; });
   f = await cola(); await p.evaluate((u) => { window.esGoDePega = (x) => x === u; }, f[0]); await toca("OTRA DE YOUTUBE", f[0], 5000);
   const gusta = () => p.evaluate(() => document.documentElement.dataset.slGusta);
-  for (let i = 0; i < 40 && !(await gusta()); i++) await p.waitForTimeout(1000);
+  for (let i = 0; i < 20 && !(await gusta()); i++) await p.waitForTimeout(1000);
   di("PIEZAS", await p.evaluate(() => window.piezas?.()));
   di("CORAZON antes", await gusta(), JSON.stringify(await estado())); await orden("gusta-esta", 2500); di("CORAZON dado", await gusta()); await orden("gusta-esta", 2500); di("CORAZON quitado", await gusta());
   di("AVISOS", JSON.stringify(await p.evaluate(() => window.avisos)));
