@@ -8,13 +8,18 @@ main section:has(h1) div:has(> div > img):not(form *, :has(form)), main section:
 main section:has(h1) div:has(> img):not(form *) > div { width: 100% !important; height: 100% !important; }
 main section:has(h1) div:not(form *) > img { width: 100% !important; height: 100% !important; object-fit: cover; }
 main section:has(h1) :is(div[aria-label]:has(> h1), h1) { max-width: 100% !important; text-align: center; overflow-wrap: anywhere; }
-/* Los botones caben siempre: si faltan centímetros, pasan a otra fila */
-main section:has(h1) div:has(> button + button) { flex-wrap: wrap !important; justify-content: center; }
-main section:has(h1) div:has(> div a[data-sl-play-app]), main section:has(h1) div:has(> div button + button) { justify-content: center; }
+/* Los botones, en una fila de lado a lado: el play a la izquierda y los demás repartidos. Si falta sitio, encogen */
+:root:root [data-sl-fila] { display: flex !important; flex-wrap: nowrap !important; align-items: center; gap: 8px !important; width: 100% !important; }
+:root:root [data-sl-fila] > * { flex: none; margin: 0 !important; padding: 0 !important; }
+:root:root [data-sl-botones] { display: flex !important; flex: 1 1 0 !important; flex-wrap: nowrap !important; align-items: center; justify-content: space-between !important; gap: 4px !important; min-width: 0 !important; }
+:root:root [data-sl-botones] > button { flex: 0 1 40px; min-width: 0 !important; height: auto !important; aspect-ratio: 1; margin: 0 !important; padding: 0 !important; }
+:root:root [data-sl-botones] > button[data-sl-con-letras] { flex: none; aspect-ratio: auto; height: min(40px, 10vw) !important; padding: 0 9px !important; border-radius: 20px !important; }
 main form, main form :is(.MuiFormControl-root, .MuiInputBase-root) { width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
-/* El play, como en el resto de la app */
-[data-sl-play-app] { border-radius: 50% !important; outline: 0 !important; border: 0 !important; background-color: rgb(var(--sl-acento, 255,122,61)) !important; color: rgb(var(--sl-sobre, 18,18,18)) !important; }
-[data-sl-play-app] svg path { fill: rgb(var(--sl-sobre, 18,18,18)) !important; }
+/* El play, blanco e igual en todas. Con más peso que el script, que en las de YouTube lo deja transparente */
+:root:root :is([data-sl-play-app], [data-sl-fila] [data-sl-grande]) { display: inline-flex !important; align-items: center; justify-content: center; width: 40px !important; height: 40px !important; min-width: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 50% !important; outline: 0 !important; opacity: 1 !important; background-color: #fafafa !important; color: #121212 !important; }
+:root:root :is([data-sl-play-app], [data-sl-fila] [data-sl-grande]) svg { flex: none; width: 24px !important; height: 24px !important; }
+:root:root :is([data-sl-play-app], [data-sl-fila] [data-sl-grande]) svg path { fill: #121212 !important; }
+:root:root :is([data-sl-play-app], [data-sl-fila] [data-sl-grande])::before, :root:root :is([data-sl-play-app], [data-sl-fila] [data-sl-grande])::after { display: none !important; }
 /* Los anuncios de Go+ */
 [data-sl-fuera] { display: none !important; }
 /* Los comentarios se abren en una ventana desde abajo: toda del color del fondo, también alrededor de la caja de escribir, y con el velo oscuro */
