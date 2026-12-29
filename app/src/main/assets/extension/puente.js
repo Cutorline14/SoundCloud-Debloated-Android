@@ -235,6 +235,8 @@
       const { pathname, search } = new URL(ruta, location.origin), llegado = location.pathname === pathname && (!search || veces < 37);
       const boton = llegado && uno("#content :is(.playableTile, .trackItem, .soundTitle) .sc-button-play:not(.sc-button-disabled)");
       if (boton?.classList.contains("sc-button-pause") && sonando()) return; // ya suena: pulsar la pararía
+      const chivato = (cuando) => browser.runtime.sendMessage({ tipo: "registro", texto: "CHIVATO " + cuando + " " + JSON.stringify({ clase: boton?.className, vivo: boton?.isConnected, tapa: [...document.querySelectorAll(".modal")].map((m) => m.className.slice(0, 40)), oculta: document.visibilityState, ancho: innerWidth, alto: innerHeight, suena: sonando(), barra: !!uno(".playControls.m-visible"), audio: navigator.userActivation?.hasBeenActive }) });
+      if (boton) { chivato("antes"); setTimeout(chivato, 400, "0.4"); setTimeout(chivato, 2000, "2"); setTimeout(chivato, 6000, "6"); }
       if (boton) boton.click();
       else if (veces) setTimeout(poner, 500, ruta, veces - 1);
     }

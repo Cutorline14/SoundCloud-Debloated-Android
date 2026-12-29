@@ -20,11 +20,13 @@ adb shell am start -W -n $P/.MainActivity; sleep 35; foto app_bienvenida
 pulsa "Continue without an account|Seguir sin cuenta|.*without.*account.*"; sleep 8; foto app_ajustes
 adb shell input keyevent 4; sleep 8; foto app_inicio
 adb shell input keyevent 3; sleep 6
+registro(){ adb logcat -d | grep -E ' SCD |AndroidRuntime: |FATAL' | grep -vE 'Estado|Carga about|uiautomator|using default|AndroidRuntime: (VM|Shut|Call|Leav)' | cut -c1-520 | tail -60; }
+# Sin cuenta, el primer toque abre la ventana de entrar: se insiste, como en la prueba del móvil
+insiste(){ for n in 1 2 3 4 5; do coche >/dev/null; sleep 4; pulsa "Likes|Me gusta"; for k in 1 2 3 4 5 6; do sleep 2; adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && { echo "SONO AL TOQUE $n"; return; }; done; done; echo "NO SONO"; }
 coche; sleep 8; foto coche_inicio
-pulsa "Likes|Me gusta"; sleep 2; foto coche_cargando; sleep 12; coche; sleep 3; pulsa "Likes|Me gusta"; suene; sleep 6; foto coche_vista; estado "desde el coche"; coche; sleep 4; foto coche_suena; adb shell input tap 300 610; sleep 4; foto coche_grande
-registro(){ adb logcat -d | grep -E ' SCD |AndroidRuntime: |FATAL' | grep -vE 'Estado|Carga about|uiautomator|using default' | cut -c1-240 | tail -40; }
-adb shell input keyevent 127; sleep 4; estado "pausa"; adb shell input keyevent 126; sleep 5; estado "sigue"; adb shell input keyevent 87; sleep 14; estado "siguiente"; foto coche_siguiente
+insiste; sleep 5; estado "desde el coche"; pulsa "Likes|Me gusta"; coche; sleep 3; pulsa "Likes|Me gusta"; sleep 4; estado "tocado otra vez: tiene que seguir sonando"
+adb shell input keyevent 127; sleep 4; estado "pausa"; adb shell input keyevent 126; sleep 5; estado "sigue"; adb shell input keyevent 87; sleep 14; estado "siguiente"
 registro
-echo "=== EN FRIO"; adb shell am force-stop $P; adb logcat -c; sleep 3; coche; sleep 12; foto frio_inicio; pulsa "Likes|Me gusta"; sleep 14; coche; sleep 3; pulsa "Likes|Me gusta"; suene; sleep 5; estado "en frio"; coche; sleep 4; foto frio_suena
+echo "=== EN FRIO"; adb shell am force-stop $P; adb logcat -c; sleep 3; insiste; sleep 5; estado "en frio"
 registro
 exit 0
