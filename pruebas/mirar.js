@@ -7,19 +7,20 @@ const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.
 (() => { const ASPECTO = "", ASPECTO_CANCION = ${JSON.stringify(leer("cancion.css"))}, VERSION = "1.1.5";\n${leer("entorno.js")}\n${leer("toques.js")}\n${leer("cancion.js")}\n${leer("guion.user.js")}\n})();`;
   const p = await ctx.newPage(); await p.goto("https://soundcloud.com/discover"); await p.waitForTimeout(1500);
   await p.evaluate(() => { document.documentElement.innerHTML = "<body style='margin:0;background:#141414'></body>"; });
-  for (const [cual, ruta] of [["go", "/n/nino-bravo-official/un-beso-y-una-flor-1"], ["normal", "/n/monstercat/barely-alive-speed-demon"]]) {
-    await p.evaluate((r) => { document.body.innerHTML = `<iframe src="${r}" style="border:0;width:411px;height:760px"></iframe>`; }, ruta); await p.waitForTimeout(6000);
+  for (const [cual, ruta, ancho = 411] of [["go", "/n/nino-bravo-official/un-beso-y-una-flor-1"], ["normal", "/n/monstercat/barely-alive-speed-demon"], ["go_estrecho", "/n/nino-bravo-official/libre-1", 340], ["normal_estrecho", "/n/monstercat/barely-alive-speed-demon", 340]]) {
+    await p.evaluate(([r, a]) => { document.body.innerHTML = `<iframe src="${r}" style="border:0;width:${a}px;height:760px"></iframe>`; }, [ruta, ancho]); await p.waitForTimeout(6000);
     const f = p.frames().find((f) => f.url().includes("/n/")); if (!f) { console.log("MIRA sin marco"); continue; }
     await f.addScriptTag({ content: codigo }).catch((e) => console.log("ERROR", String(e).slice(0, 300)));
     await f.evaluate(() => document.dispatchEvent(new Event("DOMContentLoaded"))); await p.waitForTimeout(4000);
-    console.log("MIRA", cual, f.url(), await f.evaluate(() => {
-      const v = [], seVe = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden"; let caja = [...document.querySelectorAll("main button")].find(seVe); if (!caja) return document.body.innerText.slice(0, 300);
-      const marca = (el) => { const c = getComputedStyle(el), r = el.getBoundingClientRect(); return `${el.tagName}.${String(el.className?.baseVal ?? el.className).replace(/Mui(Button|Stack)[\w-]*/g, "").replace(/\s+/g, " ").slice(0, 60)} [${[...el.attributes].filter((a) => !/class|style|^d$/.test(a.name)).map((a) => a.name + "=" + a.value.slice(0, 40)).join(",")}] x=${r.left | 0}-${r.right | 0} y=${r.top | 0}-${r.bottom | 0} ${c.display}/${c.flexWrap}/${c.flexDirection} gap=${c.gap} pad=${c.padding} mar=${c.margin} op=${c.opacity} fondo=${c.backgroundColor} col=${c.color} just=${c.justifyContent} min=${c.minWidth}`; };
-      const arriba = []; for (let e = caja; arriba.length < 14 && e && e.tagName !== "MAIN"; e = e.parentElement) arriba.push(marca(e));
-      let fila = caja; while (fila.parentElement && fila.querySelectorAll("button").length < 4) fila = fila.parentElement;
-      const ver = (el, n) => { if (v.length < 40) { v.push(" ".repeat(n) + marca(el)); if (el.tagName !== "svg") for (const h of el.children) ver(h, n + 1); } }; ver(fila, 0);
-      return "\nARRIBA\n" + arriba.join("\n") + "\nFILA\n" + v.join("\n");
-    }));
+    // La página sin cuenta sale sin canción: se le ponen el play y el contador como en las capturas
+    await f.evaluate((go) => {
+      const seVe = (e) => e.getClientRects().length, play = [...document.querySelectorAll("main button")].find(seVe), fila = play.parentElement.parentElement, botones = fila.lastElementChild;
+      for (const b of botones.children) { b.disabled = false; b.classList.remove("Mui-disabled"); if (b.ariaLabel === "Download track") b.remove(); if (b.dataset.slOculto) { delete b.dataset.slOculto; b.style.display = "flex"; } }
+      botones.firstElementChild.append(Object.assign(document.createElement("span"), { textContent: go ? "112" : "76.48K", style: "font:bold 14px sans-serif;margin-left:6px" }));
+      play.disabled = false; play.classList.remove("Mui-disabled");
+      if (go) { const a = document.createElement("a"); a.href = "/go"; a.className = play.className; a.setAttribute("aria-label", "Listen with Go+"); a.setAttribute("data-sl-play", ""); a.append(...play.childNodes); play.replaceWith(a); }
+    }, cual.startsWith("go")); await p.waitForTimeout(1500);
+    console.log("MIRA", cual, await f.evaluate(() => { const fila = document.querySelector("[data-sl-fila]"); if (!fila) return "SIN FILA " + document.documentElement.dataset.sl; const m = (e) => { const r = e.getBoundingClientRect(), c = getComputedStyle(e); return [e.ariaLabel || e.tagName, r.left | 0, r.right | 0, r.top | 0, r.bottom | 0, c.backgroundColor, c.color].join(" "); }; return "\n" + [fila, ...fila.querySelectorAll("a, button")].map(m).join("\n"); }));
     console.log("FOTO " + cual); console.log((await p.screenshot({ type: "jpeg", quality: 60 })).toString("base64")); console.log("FIN " + cual);
   }
   await nav.close();

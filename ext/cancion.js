@@ -11,10 +11,23 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
   const decir = (sl, datos) => window.parent.postMessage(JSON.stringify({ sl, ...datos }), location.origin);
   let sonando = {}; // lo que cuenta la página principal de la canción de YouTube
 
+  // La fila del play y los botones de me gusta, compartir… No tiene nombre propio: es la que junta un play suelto con varios botones
+  function ordenarBotones(principal) {
+    for (const botones of principal.querySelectorAll("div:has(> button + button + button)")) {
+      const fila = botones.parentElement, plays = fila.firstElementChild === botones ? [] : fila.firstElementChild.querySelectorAll("a, button");
+      if (plays.length !== 1 || !plays[0].querySelector("svg") || !seVe(fila)) continue;
+      fila.setAttribute("data-sl-fila", "");
+      botones.setAttribute("data-sl-botones", "");
+      plays[0].setAttribute("data-sl-grande", "");
+      for (const boton of botones.children) boton.toggleAttribute("data-sl-con-letras", !!boton.textContent.trim());
+    }
+  }
+
   function arreglar() {
     const principal = [...document.querySelectorAll("main")].find(seVe);
     if (!principal || !document.documentElement.dataset.sl?.includes("youtube")) return;
     for (const el of principal.querySelectorAll('div[aria-label*="Go+" i]:not(:has(h1))')) el.setAttribute("data-sl-insignia", "");
+    ordenarBotones(principal);
     for (const enlace of principal.querySelectorAll("a, button")) {
       if (!enlace.matches("[data-sl-play-app]") && !esGo(enlace)) continue;
       if (!enlace.querySelector("svg")) { enlace.parentElement.setAttribute("data-sl-fuera", ""); continue; } // «Listen with Go+»
@@ -84,5 +97,5 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/embeds/home")) {
     for (const el of document.body.querySelectorAll("div, main, section"))
       if (el.offsetWidth >= innerWidth * .9 && getComputedStyle(el).backgroundColor === "rgb(18, 18, 18)") el.style.setProperty("background-color", "rgb(var(--sl-fondo, 18,18,18))", "important");
   };
-  new MutationObserver(() => { espera ||= setTimeout(igualar, 300); }).observe(document, { subtree: true, childList: true }); // el documento, porque su página puede rehacer todo lo de dentro
+  new MutationObserver(() => { espera ||= setTimeout(igualar, 300); }).observe(document.documentElement, { subtree: true, childList: true });
 }
