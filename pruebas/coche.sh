@@ -40,10 +40,10 @@ coche; sleep 4; adb shell input keyevent 4; sleep 3; coche; sleep 4; textos "de 
 fila 1; sleep 9; foto coche_dentro; textos "dentro de la primera playlist"
 pulsa "Play|Reproducir"; sleep 10; sono "la playlist desde el principio"
 coche; sleep 5; fila 5; sleep 12; sono "otra canción de la playlist"
-adb shell input keyevent 87; sleep 8; estado "siguiente en la playlist"
-coche; sleep 4; pulsa "Likes|Me gusta"; sleep 4; pulsa "Refresh|Actualizar"; sleep 8; foto coche_refrescado; textos "actualizado"
-adb shell input keyevent 4; sleep 3; textos "atras"
-registro
-echo "=== EN FRIO"; adb shell am force-stop $P; adb logcat -c; sleep 3; coche; sleep 6; pulsa "Likes|Me gusta"; sleep 25; foto frio_likes; textos "en frio"; fila 1; sono "en frio"
-registro
+# Aleatorio en la app: se enciende desde el reproductor y se pasan las canciones de la playlist
+cual(){ adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -oE '"(aleatorio|suena|titulo|ruta)":("[^"]*"|[^,}]*)' | tr '\n' ' '; }
+adb shell am start -n $P/.MainActivity >/dev/null; sleep 6; adb shell uiautomator dump /sdcard/v.xml >/dev/null; foto app_antes; adb shell input tap 300 560; sleep 5; foto app_grande
+pulsa "Shuffle|Aleatorio"; sleep 5; echo "ALEATORIO $(cual)"
+for n in $(seq 14); do adb shell input keyevent 87; sleep 5; echo "PASO $n $(cual)"; done
+adb logcat -d | grep -a "Aviso baraja" | tail -3 | cut -c1-200
 exit 0
