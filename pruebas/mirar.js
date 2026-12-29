@@ -23,7 +23,7 @@ const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.
       d.body.insertAdjacentHTML("afterbegin", '<div id="a" style="background:var(--mui-palette-background-default);height:100px"></div><div id="b" style="background:#121212;height:100px"></div><div id="ficha" style="background:#121212;width:150px;height:60px"></div>');
       await new Promise((f) => setTimeout(f, 1200));
       const color = (id) => marco.contentWindow.getComputedStyle(d.getElementById(id)).backgroundColor, r = marco.getBoundingClientRect();
-      return { donde: donde.className, izquierda: r.left, derecha: r.right, ancho: innerWidth, fondoApp: getComputedStyle(document.body).backgroundColor, porVariable: color("a"), fijo: color("b"), ficha: color("ficha"), seSale: document.documentElement.scrollWidth };
+      return { variable: marco.contentWindow.getComputedStyle(d.documentElement).getPropertyValue("--sl-fondo"), estilos: [...d.querySelectorAll("style")].filter((e) => e.textContent.includes("--sl-fondo")).length, html: d.documentElement.className, guardado: marco.contentWindow.localStorage.getItem("sl-app-pintura"), version: d.documentElement.dataset.slVersion, cuerpo: marco.contentWindow.getComputedStyle(d.body).backgroundColor, donde: donde.className, izquierda: r.left, derecha: r.right, ancho: innerWidth, fondoApp: getComputedStyle(document.body).backgroundColor, porVariable: color("a"), fijo: color("b"), ficha: color("ficha"), seSale: document.documentElement.scrollWidth };
     });
     console.log("MEDIDA", conArreglo ? "CON" : "SIN", JSON.stringify(m));
     await ctx.close();

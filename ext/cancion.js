@@ -80,6 +80,7 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/embeds/home")) {
   let espera = 0;
   const igualar = () => {
     espera = 0;
+    if (!pintura.isConnected) document.head.append(pintura); // al terminar de cargar, SoundCloud quita lo que no es suyo
     for (const el of document.body.querySelectorAll("div, main, section"))
       if (el.offsetWidth >= innerWidth * .9 && getComputedStyle(el).backgroundColor === "rgb(18, 18, 18)") el.style.setProperty("background-color", "rgb(var(--sl-fondo, 18,18,18))", "important");
   };
