@@ -157,19 +157,28 @@ if (EN_LA_PRINCIPAL) {
     ruta: new URL(permalink_url).pathname, titulo: title || "", detalle: publisher_metadata?.artist || user?.username || "",
     foto: (artwork_url || tracks?.find((t) => t.artwork_url)?.artwork_url || user?.avatar_url || "").replace("-large.", "-t300x300.")
   });
-  async function listaDelCoche(cual) {
-    if (cual === "/you/likes") return (await deTuCuenta("users/{yo}/track_likes?limit=100&linked_partitioning=1")).collection.map((c) => c.track);
+  async function listaDelCoche(cual, tope = TOPE_COCHE) {
+    if (cual === "/you/likes") {
+      const todos = [];
+      for (let mas = "users/{yo}/track_likes?limit=100&linked_partitioning=1"; mas;) {
+        const { collection, next_href } = await deTuCuenta(mas);
+        todos.push(...collection.map((c) => c.track));
+        mas = tope > TOPE_COCHE && todos.length < tope && next_href ? next_href.replace(API, "") : ""; // al coche, solo los 100 últimos
+      }
+      return todos;
+    }
     if (cual === "playlists") {
       const { collection } = await deTuCuenta("users/{yo}/playlists/liked_and_owned?limit=100&linked_partitioning=1").catch(() => deTuCuenta("users/{yo}/playlists_without_albums?limit=100"));
       return collection.map((c) => c.playlist || c);
     }
     // De una playlist solo vienen con datos las primeras: las demás se piden de 50 en 50
-    const { tracks } = await deTuCuenta("resolve?url=" + encodeURIComponent(location.origin + cual)), todas = tracks.slice(0, TOPE_COCHE);
+    const { tracks } = await deTuCuenta("resolve?url=" + encodeURIComponent(location.origin + cual)), todas = tracks.slice(0, tope);
     const faltan = todas.filter((t) => !t.title).map((t) => t.id), trozos = [];
     for (let i = 0; i < faltan.length; i += 50) trozos.push(deTuCuenta("tracks?ids=" + faltan.slice(i, i + 50).join()));
     const llegadas = new Map((await Promise.all(trozos)).flat().map((t) => [t.id, t]));
     return todas.map((t) => (t.title ? t : llegadas.get(t.id)));
   }
+  Object.assign(COMUN, { deTuCuenta, listaDelCoche });
   async function contarAlCoche(cual) {
     const lista = await listaDelCoche(cual).then((l) => l.filter((x) => x?.permalink_url).map(fichaDe)).catch(() => { cuenta = null; return null; });
     avisarApp("coche:" + JSON.stringify({ cual, lista }));
