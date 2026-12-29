@@ -50,8 +50,12 @@ if (!EN_MARCO) (() => {
   const manda = () => !!pm && encendido() && !!baraja && (anadida() || baraja.pistas.has(laQueSuena())); // lo mismo, sin repasar la lista
   const dentro = () => !!pm && encendido() && ponerAlDia();
 
+  let vista = { url: "", desde: 0 }; // la que se ve sonar, y desde cuándo
   function ponerAlDia() {
-    const actual = laQueSuena(), enLista = lugarDe(actual) >= 0;
+    const actual = laQueSuena(), enLista = lugarDe(actual) >= 0, ahora = Date.now();
+    if (actual !== vista.url) vista = { url: actual, desde: ahora };
+    // Al cambiar de canción, o si se vuelve a intentar un vídeo, asoma un momento otra: no cuenta hasta que lleva un poco
+    if (baraja && (ahora - vista.desde < 1500 || document.documentElement.hasAttribute("data-sl-reintento"))) return true;
     if (!actual) return false;
     if (baraja && (anadida() || (baraja.pistas.has(actual) && (baraja.otras ? !enLista : baraja.ruta === lista.ruta)))) {
       if (lista.sitio?.isConnected) guardarLista(lista.sitio);
@@ -65,6 +69,7 @@ if (!EN_MARCO) (() => {
     baraja = { ruta: lista.ruta, pistas: new Map(), orden: [], va: 0, otras: false };
     meter([lista.pistas[lugarDe(actual)]]);
     meter(lista.pistas);
+    avisar(`nueva, ${baraja.orden.length} de ${baraja.ruta}`);
     completar(baraja);
     return true;
   }

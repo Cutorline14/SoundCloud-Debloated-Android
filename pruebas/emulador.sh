@@ -33,7 +33,7 @@ atras 2; foto cerrados
 # Aleatorio dentro de una playlist de 13: tienen que sonar todas, sin repetir, y luego otras
 cual(){ adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -oE '"(aleatorio|suena|titulo)":("[^"]*"|[^,}]*)' | tr '\n' ' '; }
 atras 2; abrir "https://soundcloud.com/monstercat/sets/sullivan-king-thrones-of-blood-1"; sleep 13; foto lista
-for y in 760 860 700; do cual | grep -q Sullivan && break; toca 200 $y 7; done
+for n in 1 2 3; do cual | grep -q "Sullivan" && break; toca 72 513 8; done
 toca 150 1005 4; toca 63 1077 5; foto barajada; echo "ALEATORIO $(cual)"
 for n in $(seq 14); do adb shell input keyevent 87; sleep 4; echo "PASO $n $(cual)"; done
 adb logcat -d | grep -a "Aviso baraja" | tail -4 | cut -c1-200
