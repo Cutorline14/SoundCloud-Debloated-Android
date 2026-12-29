@@ -65,3 +65,4 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   di("AVISOS", JSON.stringify(await p.evaluate(() => window.avisos)));
   await nav.close();
 })().catch((e) => { console.log("MIRA ROTO", String(e.stack).slice(0, 600)); process.exit(0); });
+
