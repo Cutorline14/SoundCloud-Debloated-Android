@@ -40,7 +40,7 @@ if (EN_LA_PRINCIPAL) {
     const texto = (suena ? "▶  " : "❚❚  ") + (enEspanol() ? (suena ? "Sonando" : "En pausa") : suena ? "Playing" : "Paused");
     // Se mira cada vez, porque SoundCloud vuelve a pintar la fila al empezar. Va delante del artista o, si la playlist es toda del mismo y no lo pone, en su sitio
     const poner = (el, dato) => { if (el && el.getAttribute(dato) !== texto) el.setAttribute(dato, texto); };
-    for (const caja of estas) { poner(caja, "data-sl-esta"); poner(buscar(AUTOR, caja) || buscar(".trackItem__content", caja), "data-sl-dice"); }
+    for (const caja of estas) { poner(caja, "data-sl-esta"); poner(buscar(".sound__header", caja) || buscar(AUTOR, caja) || buscar(".trackItem__content", caja), "data-sl-dice"); }
   }, 400);
   const parar = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 
@@ -218,7 +218,35 @@ if (EN_LA_PRINCIPAL) {
     avisarApp("coche:" + JSON.stringify({ cual, lista }));
   }
 
+  /* ---------- Buscar ---------- */
+  // Lo que va proponiendo SoundCloud al escribir, y los estilos con sus canciones del momento. Lo enseña la app
+  let cliente = "";
+  const publico = async (ruta) => {
+    cliente ||= comentada?.cliente || (await datosDe("/trending-music-us"))("apiClient").id;
+    return pedir(`${API}${ruta}${ruta.includes("?") ? "&" : "?"}client_id=${cliente}`);
+  };
+  async function sugerir(que) {
+    const { collection } = await publico("search/queries?limit=9&q=" + encodeURIComponent(que));
+    avisarApp("sugerencias:" + JSON.stringify({ que, lista: collection.map((c) => c.output) }));
+  }
+  async function contarEstilos() {
+    const { id } = await publico("resolve?url=https%3A%2F%2Fsoundcloud.com%2Ftrending-music-us");
+    const { collection } = await publico(`users/${id}/playlists?limit=40`), usadas = new Set();
+    // De cada uno, la portada de una de sus canciones que no salga ya en otro
+    avisarApp("estilos:" + JSON.stringify(collection.filter((l) => l.track_count > 5).map((l) => {
+      const portadas = (l.tracks || []).map((t) => t.artwork_url).filter(Boolean), foto = portadas.find((p) => !usadas.has(p)) || portadas[0] || l.artwork_url || "";
+      usadas.add(foto);
+      return { ruta: new URL(l.permalink_url).pathname, titulo: l.title, foto: foto.replace("-large.", "-t300x300.") };
+    })));
+  }
+
   /* ---------- Tocar ---------- */
+  // En una portada puede haber varias, una encima de otra: vale la que se ve
+  function fotoALaVista(foto, { clientX, clientY }) {
+    const conFoto = (el) => getComputedStyle(el).backgroundImage.match(/url\("?([^")]+)/)?.[1];
+    const vista = document.elementsFromPoint(clientX, clientY).find((el) => foto.contains(el) && conFoto(el) && getComputedStyle(el).opacity > .5) || buscar("[style*='background-image']", foto);
+    return vista && conFoto(vista);
+  }
   // En cualquier parte de una canción se pone; si es la que suena, se abre en grande. Los clics del script no se tocan.
   window.addEventListener("click", (e) => {
     const { target } = e;
@@ -228,7 +256,7 @@ if (EN_LA_PRINCIPAL) {
     const deLista = target.closest(".addToPlaylistItem");
     if (deLista && !target.closest("button")) { parar(e); return buscar(".addToPlaylistButton", deLista)?.click(); }
     // La foto de un perfil o la portada de una lista, en grande: la enseña la app
-    const foto = target.closest(".profileHeaderInfo__avatar, .fullHero__artwork"), url = foto && buscar("[style*='background-image']", foto)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
+    const foto = target.closest(".profileHeaderInfo__avatar, .fullHero__artwork"), url = foto && fotoALaVista(foto, e);
     if (url) { parar(e); return avisarApp("foto:" + url.replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1")); }
     const caja = target.closest(CAJA), cancion = caja && cancionDe(caja);
     // En las playlists, tocar el nombre del autor también abre la playlist
@@ -326,6 +354,8 @@ if (EN_LA_PRINCIPAL) {
   document.addEventListener("sl-app-orden", async ({ detail }) => {
     const [, que, datos] = detail.match(/^(comentar|comentario-\w+):(.*)$/s) || [];
     if (que) enComentarios(que, JSON.parse(datos));
+    else if (detail.startsWith("sugerir:")) sugerir(detail.slice(8)).catch(() => {});
+    else if (detail.startsWith("estilos:")) contarEstilos().catch(() => {});
     else if (detail.startsWith("coche:")) contarAlCoche(detail.slice(6));
     else if (detail === "comentarios") traerComentarios();
     else if (detail === "menu-gusta") buscar(".sc-button-like", elegida?.caja)?.click();

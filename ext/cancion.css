@@ -28,6 +28,11 @@ main form, main form :is(.MuiFormControl-root, .MuiInputBase-root) { width: 100%
 :root:root :is([data-sl-play-app], [data-sl-fila] [data-sl-grande]) svg { flex: none; margin: auto !important; width: 24px !important; height: 24px !important; }
 :root:root :is([data-sl-play-app], [data-sl-fila] [data-sl-grande]) svg path { fill: #121212 !important; }
 :root:root :is([data-sl-play-app], [data-sl-fila] [data-sl-grande])::before, :root:root :is([data-sl-play-app], [data-sl-fila] [data-sl-grande])::after { display: none !important; }
+/* Lo de Go+, tapado desde el primer momento, sin esperar a que se marque */
+html[data-sl~="youtube"] main div[aria-label*="Go+" i]:not(:has(h1), [data-sl-insignia]) { opacity: 0 !important; }
+html[data-sl~="youtube"] main a[aria-label*="Go+" i]:not([data-sl-play-app], :has(h1)) { opacity: 0 !important; }
+/* Las de YouTube: los comentarios se leen, pero no se escriben */
+[data-sl-solo-leer] :is(main, .MuiModal-root) form:has(input, textarea), [data-sl-solo-leer] :is(main, .MuiModal-root) .MuiTextField-root { display: none !important; }
 /* Los anuncios de Go+ */
 [data-sl-fuera] { display: none !important; }
 /* Los comentarios se abren en una ventana desde abajo: toda del color del fondo, también alrededor de la caja de escribir, y con el velo oscuro */

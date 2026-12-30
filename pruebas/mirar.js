@@ -60,12 +60,18 @@ const di = (...x) => console.log("MIRA", ...x);
   for (let i = 0; i < 3; i++) { di("toca normal", await toca(normal)); await espera(3000); }
   di("toca Go+", l.gos[0], await toca(l.gos[0])); await espera(4000);
   di("ESTADO", JSON.stringify(await p.evaluate(() => { const v = window.motor.ver(); delete v.urls; return { v, clase: document.documentElement.className.slice(0, 80), hero: document.querySelector(".fullHero__artwork")?.outerHTML.replace(/<svg.*?<\/svg>/gs, "").slice(0, 1800) }; })));
-  await p.evaluate(() => scrollTo(0, 900)); await espera(2500); await foto("1_abajo"); await saca("lista");
-  await ir(l.gos[0]); await espera(5000); await foto("2_cancion"); await saca("a la canción Go+");
-  await p.evaluate(() => history.back()); await espera(5000); await foto("3_vuelta"); await saca("atrás a la lista");
-  await ir("/you/likes"); await espera(2500); await ir("/search/sounds?q=nino%20bravo"); await espera(5000); await saca("buscar"); await foto("4_buscar");
-  di("FILA", await p.evaluate(() => (document.querySelector(".searchList__item")?.outerHTML || "-").replace(/<svg.*?<\/svg>/gs, "<svg/>").replace(/\s+/g, " ").slice(0, 7500)));
-  di("NAV", await p.evaluate(() => (document.querySelector(".searchOptions__navigation")?.outerHTML || "-").replace(/\s+/g, " ").slice(0, 3000)));
-  await ir(l.ruta); await espera(5000); await saca("otra vez a la lista, con YouTube puesta"); await foto("5_lista");
+  await p.evaluate(() => { window.avisos = []; document.addEventListener("sl-app-avisa", ({ detail }) => window.avisos.push(detail.slice(0, 700))); });
+  await saca("lista"); await p.mouse.click(206, 130); await espera(300); di("FOTO TOCADA", await p.evaluate(() => window.avisos.filter((x) => x.startsWith("foto:")).join() + " | hero " + document.querySelector(".fullHero").dataset.slCabecera));
+  const manda = (detail) => p.evaluate((d) => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: d })), detail);
+  await manda("sugerir:nino b"); await manda("estilos:"); await espera(5000); di("BUSCAR", (await p.evaluate(() => window.avisos.filter((x) => /^(sug|est)/.test(x)))).join("\nMIRA "));
+  for (let i = 0; i < 6; i++) { await manda("pasar:1"); await espera(700); } await espera(1500); await saca("pasar 6, mezcla de normales y Go+"); 
+  await p.evaluate(() => scrollTo(0, 900)); await espera(1500); await ir(l.gos[0]); await espera(4000); await foto("2_cancion"); await p.evaluate(() => { window.apuntes.length = 0; history.back(); }); await espera(3500); await saca("atrás a la lista"); await foto("3_vuelta");
+  await ir("/search/sounds?q=nino%20bravo"); await espera(5000); di("CABEZA", await p.evaluate(() => [...document.querySelectorAll(".searchList, .search__resultsContainer, .l-main")].map((x) => x.className + " > " + [...x.children].map((y) => y.className + ":" + y.innerText.slice(0, 30)).join(" | ")).join(" || ").slice(0, 900)));
+  await p.evaluate(() => [...document.querySelectorAll(".searchList__item .sc-button-play:not(.sc-button-disabled)")][2]?.click()); await espera(3500); await foto("4_buscar");
+  await ir("/search/go?q=nino%20bravo"); await espera(5000); await foto("5_go"); await ir("/search?q=nino%20bravo"); await espera(5000); await foto("6_todo"); await saca("");
+  await ir(l.ruta); await espera(4000); await saca("otra vez a la lista"); await foto("7_lista");
+  const larga = "/trending-music-us/sets/latin"; await ir(larga); await espera(6000); for (let i = 0; i < 12; i++) { await p.evaluate(() => scrollBy(0, 400)); await espera(300); } await espera(1200); const y = await p.evaluate(() => scrollY); await ir("/monstercat"); await espera(4000); await p.evaluate(() => { window.apuntes.length = 0; history.back(); }); await espera(4500); di("LARGA iba por", y); await saca("atrás a una larga"); await foto("8_larga");
+  // La página de una Go+ como la ve quien ha entrado: en su marco
+  await p.evaluate((u) => { document.querySelector("#content").style.display = "none"; const m = document.createElement("iframe"); m.className = "webiIframe"; m.src = "/n" + u; document.body.append(m); }, l.gos[1]); await espera(9000); await saca("marco Go+"); await foto("9_marco");
   await nav.close();
 })().catch((e) => { di("ERROR", e.stack); process.exit(0); });

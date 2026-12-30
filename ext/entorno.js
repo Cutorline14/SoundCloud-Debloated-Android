@@ -81,7 +81,36 @@ if (EN_LA_PRINCIPAL) {
     else if (detail === "opciones") ordenes.get("Abrir opciones")?.();
   });
   setInterval(vigilarYoutube, 1000);
-  setInterval(cargarListas, 600);
+  setInterval(() => cargarListas(), 600);
+  cuidarVuelta();
+}
+
+/* ---------- Volver atrás ---------- */
+// SoundCloud vuelve a pintar la página desde arriba y luego baja hasta donde ibas. Mientras lo hace no se enseña, y
+// aparece ya en su sitio.
+function cuidarVuelta() {
+  const alturas = new Map(); // dirección → por dónde ibas
+  let turno = 0, volviendo = false;
+  window.addEventListener("scroll", () => { if (!volviendo) alturas.set(location.href, scrollY); }, { passive: true });
+  window.addEventListener("popstate", () => {
+    const meta = alturas.get(location.href) || 0, este = ++turno, limite = performance.now() + 2500;
+    volviendo = meta > 40;
+    document.documentElement.toggleAttribute("data-sl-volviendo", volviendo);
+    if (!volviendo) return;
+    let quieta = 0, cargado = 0;
+    const colocar = () => {
+      if (este !== turno) return;
+      const ahora = performance.now(), cabe = document.documentElement.scrollHeight - innerHeight >= meta - 2;
+      if (cabe && Math.abs(scrollY - meta) > 2) { scrollTo(0, meta); quieta = 0; }
+      else quieta = cabe ? quieta + 1 : 0;
+      if (!cabe && ahora - cargado > 80) { cargado = ahora; cargarListas(true); } // faltan filas para llegar
+      if (quieta < 5 && ahora < limite) return void requestAnimationFrame(colocar);
+      if (!cabe) scrollTo(0, meta);
+      volviendo = false;
+      document.documentElement.removeAttribute("data-sl-volviendo");
+    };
+    requestAnimationFrame(colocar);
+  });
 }
 
 /* ---------- YouTube segundo plano ---------- */
@@ -154,13 +183,13 @@ function vigilarYoutube() {
 const TOPE = 500; // lo mismo que guarda el script
 const cargas = new WeakMap(); // lista → { cuantas, quietas }
 
-function cargarListas() {
+function cargarListas(aPrisa = false) {
   if (document.hidden) return;
   for (const lista of document.querySelectorAll("#content :is(.trackList, .badgeList).lazyLoadingList")) {
     const ultima = lista.querySelector("ul")?.lastElementChild, cuantas = lista.querySelectorAll(".trackItem, .playableTile").length;
     if (!ultima || !lista.getClientRects().length || cuantas >= TOPE) continue;
     const carga = cargas.get(lista) || { cuantas: 0, quietas: 0 };
-    carga.quietas = cuantas > carga.cuantas ? 0 : carga.quietas + 1;
+    carga.quietas = cuantas > carga.cuantas ? 0 : carga.quietas + (aPrisa ? 0 : 1);
     carga.cuantas = cuantas;
     cargas.set(lista, carga);
     if (carga.quietas > 12) continue; // ya está entera

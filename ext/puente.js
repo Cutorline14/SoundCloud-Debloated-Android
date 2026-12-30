@@ -129,6 +129,7 @@
         perfil: uno(".header__userNavUsernameButton")?.getAttribute("href") || "",
         avatar: enGrande(uno('.header__userNavUsernameButton [style*="background-image"]')?.style.backgroundImage),
         ruta: location.pathname,
+        busca: location.pathname.startsWith("/search") ? new URLSearchParams(location.search).get("q") || "" : "",
         listo,
         pintada: pintada(),
         lista: JSON.parse(document.documentElement.dataset.slLista || "null"), // la playlist de la que sale
@@ -344,7 +345,7 @@ app.onMessage.addListener(({ orden, ruta, parte }) => {
   else if (
     ["playlists", "idioma", "coche", "comentar",
      "comentario-gusta", "comentario-borrar",
-     "traducidos", "cola-mirar", "cola-poner", "cola-mover", "cola-quitar"].includes(orden)
+     "traducidos", "sugerir", "estilos", "cola-mirar", "cola-poner", "cola-mover", "cola-quitar"].includes(orden)
   )
     document.dispatchEvent(
       new CustomEvent("sl-app-orden", {

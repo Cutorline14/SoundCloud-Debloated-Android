@@ -41,6 +41,8 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
     if (!principal || !document.documentElement.dataset.sl?.includes("youtube")) return;
     for (const el of principal.querySelectorAll('div[aria-label*="Go+" i]:not(:has(h1))')) el.setAttribute("data-sl-insignia", "");
     ordenarBotones(principal);
+    // En las de YouTube no se escriben comentarios, solo se leen
+    document.documentElement.toggleAttribute("data-sl-solo-leer", [...principal.querySelectorAll("a, button")].some((b) => seVe(b) && (b.matches("[data-sl-play-app]") || (esGo(b) && b.querySelector("svg")))));
     for (const enlace of principal.querySelectorAll("a, button")) {
       if (!enlace.matches("[data-sl-play-app]") && !esGo(enlace)) continue;
       if (!enlace.querySelector("svg")) { enlace.parentElement.setAttribute("data-sl-fuera", ""); continue; } // «Listen with Go+»
@@ -93,9 +95,10 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
   }, true);
 
   document.addEventListener("DOMContentLoaded", () => decir("hola"));
-  let pendiente = 0;
+  let pendiente = 0, enSeguida = 0;
   new MutationObserver(() => {
     if (document.querySelector(".MuiModal-root")) oscurecerComentarios(); // sin esperar, para que no se vea ni un momento en gris
+    enSeguida ||= requestAnimationFrame(() => { enSeguida = 0; arreglar(); }); // antes de que se pinte: lo de Go+ no llega a verse
     pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); oscurecerComentarios(); }, 120);
   }).observe(document, { childList: true, subtree: true });
 }

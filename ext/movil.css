@@ -43,14 +43,12 @@
 :root .mixedSelectionModule .tileGallery__sliderButton, :root .mixedSelectionModule [class*="tileGallery__slider"][class*="Button"] { display: none !important; }
 :root .mixedSelectionModule .tileGallery__sliderPeekGradient { display: none !important; }
 
-/* Pestañas redondeadas: biblioteca, buscador y ajustes. Se reparten el ancho y, si no caben, pasan a otra fila: no se corta ninguna */
-:root :is(.collectionNav, .searchOptions__navigation, .settingsMain__tabs) { display: flex !important; flex-wrap: wrap; gap: 6px; height: auto !important; margin: 0 !important; padding: 8px 0 !important; border: 0 !important; overflow: visible !important; }
+/* Pestañas redondeadas: biblioteca y ajustes. Se reparten el ancho y, si no caben, pasan a otra fila: no se corta ninguna */
+:root :is(.collectionNav, .settingsMain__tabs) { display: flex !important; flex-wrap: wrap; gap: 6px; height: auto !important; margin: 0 !important; padding: 8px 0 !important; border: 0 !important; overflow: visible !important; }
 :root .collectionNav { padding: 8px 6px !important; }
-:root :is(.collectionNav .g-tabs-item, .settingsMain__tabs .g-tabs-item, .searchOptions__navigationItem) { flex: 1 1 auto; width: auto !important; margin: 0 !important; padding: 0 !important; float: none !important; }
-:root :is(.collectionNav .g-tabs-link, .settingsMain__tabs .g-tabs-link, .searchOptions__navigationLink) { display: block !important; padding: 8px 10px !important; border: 0 !important; border-radius: 20px; background: var(--highlight-color); color: var(--primary-color) !important; font-size: 14px !important; line-height: 20px !important; text-align: center; white-space: nowrap; }
-:root :is(.collectionNav .g-tabs-link.active, .settingsMain__tabs .g-tabs-link.active, .searchOptions__navigationItem.active .searchOptions__navigationLink) { background: var(--special-color) !important; color: var(--button-special-font-color, #fff) !important; border-radius: 20px !important; }
-:root .searchOptions__navigationItem { background: none !important; }
-:root .searchOptions__navigation-high_tier { display: none !important; } /* las Go+ ya salen en Tracks */
+:root :is(.collectionNav .g-tabs-item, .settingsMain__tabs .g-tabs-item) { flex: 1 1 auto; width: auto !important; margin: 0 !important; padding: 0 !important; float: none !important; }
+:root :is(.collectionNav .g-tabs-link, .settingsMain__tabs .g-tabs-link) { display: block !important; padding: 8px 10px !important; border: 0 !important; border-radius: 20px; background: var(--highlight-color); color: var(--primary-color) !important; font-size: 14px !important; line-height: 20px !important; text-align: center; white-space: nowrap; }
+:root :is(.collectionNav .g-tabs-link.active, .settingsMain__tabs .g-tabs-link.active) { background: var(--special-color) !important; color: var(--button-special-font-color, #fff) !important; border-radius: 20px !important; }
 :root .collectionSection__top { padding: 0 6px !important; }
 
 /* Buscar */
@@ -58,10 +56,18 @@
 :root .searchTitle { display: none !important; }
 :root :is(.searchOptions, .searchOptions__scrollable) { position: static !important; height: auto !important; width: 100% !important; overflow: visible !important; }
 :root .searchOptions, :root .searchOptions :is(.searchOptions__scrollable, .searchOptions__scrollableInner, .searchOptions__container) { width: 100% !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box; overflow: visible !important; }
-/* SoundCloud mide el hueco un momento después de abrir: con las medidas fijas, las pestañas salen bien desde el principio y en una fila */
-:root .searchOptions .searchOptions__navigation { flex-wrap: nowrap; width: 100% !important; padding: 8px !important; box-sizing: border-box; }
-:root .searchOptions .searchOptions__navigationItem { min-width: 0; }
-:root .searchOptions .searchOptions__navigationLink { padding: 8px 4px !important; font-size: 13px !important; }
+/* Los apartados, como en la app de SoundCloud: letras con una raya debajo del elegido. Si no caben, se deslizan */
+:root .searchOptions .searchOptions__navigation { display: flex !important; flex-wrap: nowrap; width: 100% !important; height: auto !important; margin: 0 0 6px !important; padding: 0 4px !important; border: 0 !important; border-bottom: 1px solid var(--highlight-color) !important; box-sizing: border-box; overflow: auto hidden !important; scrollbar-width: none; }
+:root .searchOptions .searchOptions__navigationItem { flex: 1 0 auto; width: auto !important; margin: 0 !important; padding: 0 !important; float: none !important; background: none !important; }
+:root .searchOptions .searchOptions__navigationLink { display: block !important; padding: 10px 12px !important; border: 0 !important; border-bottom: 2px solid transparent !important; background: none !important; color: var(--secondary-color) !important; font-size: 15px !important; line-height: 22px !important; text-align: center; white-space: nowrap; }
+:root .searchOptions .searchOptions__navigationItem.active .searchOptions__navigationLink { border-bottom-color: var(--special-color) !important; color: var(--primary-color) !important; }
+/* Primero todo, luego canciones y luego las Go+, con el nombre corto */
+:root .searchOptions__navigationItem { order: 3; }
+:root .searchOptions__navigationItem:first-child { order: 0; }
+:root .searchOptions__navigation-sounds { order: 1; }
+:root .searchOptions__navigation-high_tier { order: 2; }
+:root .searchOptions__navigation-high_tier .searchOptions__navigationLink { font-size: 0 !important; }
+:root .searchOptions__navigation-high_tier .searchOptions__navigationLink::after { content: "Go+"; font-size: 15px; }
 :root .searchOptions__container > :not(.searchOptions__navigation) { display: none !important; }
 
 /* Canciones y listas del buscador y los perfiles: una fila por cada una. Se toca para ponerla; lo demás está en «···» */
@@ -77,8 +83,18 @@
 :root #content .sound .soundTitle__title { font-size: 16px !important; line-height: 22px !important; }
 :root #content .sound :is(.soundTitle__title, .soundTitle__secondary) { display: block !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root #content .sound .soundTitle__secondary { font-size: 14px !important; line-height: 20px !important; }
-:root #content .sound :is(.soundTitle__additionalContainer, .sound__waveform, .commentForm, .sound__footerRight, .sound__trackList, .soundContext, .purchaseLink__container) { display: none !important; }
+:root #content .sound :is(.soundTitle__additionalContainer, .sound__waveform, .commentForm, .sound__trackList, .soundContext, .purchaseLink__container) { display: none !important; }
 :root #content .sound__footer, :root #content .sound__soundActions { flex: none; width: auto !important; margin: 0 !important; padding: 0 !important; }
+
+/* Debajo del artista, las veces que se ha oído; en la que suena, «Playing» en su lugar */
+:root #content .sound__content { position: relative; }
+:root #content .sound:is(:has(.sc-ministats-plays), [data-sl-esta]) .sound__header { padding-bottom: 20px !important; }
+:root #content .sound .sound__footerRight { position: absolute !important; left: 12px; bottom: 0; float: none !important; margin: 0 !important; }
+:root #content .sound .soundStats { display: flex !important; height: 18px; margin: 0 !important; }
+:root #content .sound .soundStats .sc-ministats-item:not(:has(.sc-ministats-plays)) { display: none !important; }
+:root #content .sound .sc-ministats-plays { font-size: 13px !important; line-height: 18px !important; }
+:root #content .sound[data-sl-esta] .sound__footerRight { visibility: hidden; }
+:root #content .sound .sound__header[data-sl-dice]::after { content: attr(data-sl-dice); position: absolute; left: 12px; bottom: 0; color: var(--special-color); font: 700 13px/18px var(--font-main), sans-serif; }
 
 :root #content :is(.searchList__item, .soundList__item) { margin: 0 !important; padding: 0 !important; }
 
@@ -98,11 +114,12 @@
 :root .trackItem :is(.trackItem__trackTitle, .trackItem__username) { max-width: 100%; margin: 0 !important; overflow: hidden; text-overflow: ellipsis; }
 :root:root .trackItem:not([data-sl-suena], [data-sl-esta]) .trackItem__play { display: none !important; }
 
-/* La que suena se ve de lejos: la fila entera con el color de la app, el título también, y debajo si suena o está en pausa */
-:root:root :is(.trackItem, .sound, .soundBadge, .compactTrackList__item)[data-sl-esta] { --sl-luz: color-mix(in srgb, var(--special-color) 20%, transparent); background: var(--sl-luz) !important; box-shadow: 0 0 0 6px var(--sl-luz) !important; border-radius: 8px !important; }
+/* La que suena se ve de lejos: la fila entera con el color de la app, el título también, y debajo si suena o está en pausa.
+   En el buscador y los perfiles, sin fondo: solo el título y «Playing», como en la app de SoundCloud */
+:root:root :is(.trackItem, .soundBadge, .compactTrackList__item)[data-sl-esta] { --sl-luz: color-mix(in srgb, var(--special-color) 20%, transparent); background: var(--sl-luz) !important; box-shadow: 0 0 0 6px var(--sl-luz) !important; border-radius: 8px !important; }
 :root:root [data-sl-esta] :is(.trackItem__trackTitle, .playableTile__mainHeading, .soundTitle__title, .soundTitle__title span) { color: var(--special-color) !important; }
 :root:root .trackItem[data-sl-esta] .trackItem__play { display: block !important; opacity: 1 !important; visibility: visible !important; }
-:root:root [data-sl-esta] [data-sl-dice] { color: var(--primary-color) !important; }
+:root:root [data-sl-esta] [data-sl-dice]:not(.sound__header) { color: var(--primary-color) !important; }
 :root:root .trackItem[data-sl-esta] .trackItem__username[data-sl-dice]::before { content: attr(data-sl-dice) "  ·  "; color: var(--special-color); }
 :root:root .trackItem[data-sl-esta] .trackItem__content[data-sl-dice]::before { content: attr(data-sl-dice); color: var(--special-color); }
 :root:root .trackItem .trackItem__tierIndicator:not(.sc-hidden) { display: inline-block !important; }
@@ -122,6 +139,16 @@
 :root :is(.l-about-main, .l-about-rows, .l-about-row, .l-about-top, .l-about-right) { width: 100% !important; margin: 0 !important; padding: 0 !important; float: none !important; border: 0 !important; box-sizing: border-box; }
 :root .l-about-row { display: block !important; }
 :root .l-about-left { display: none !important; }
+
+/* La portada de la canción de YouTube que suena, por delante de la que SoundCloud tenga puesta (la pone baraja.js) */
+:root .fullHero[data-sl-cabecera] .fullHero__artwork .image { visibility: visible !important; background: var(--sl-cabecera) center / cover !important; }
+:root .fullHero[data-sl-cabecera] .fullHero__artwork .image__full { visibility: hidden !important; }
+:root .fullHero[data-sl-cabecera] #sl-hero-portada { background-image: var(--sl-cabecera) !important; }
+/* En las de YouTube no se escriben comentarios */
+:root #content:has(.fullHero [class*="tierIndicator__go"]:not(.sc-hidden)) .commentForm { display: none !important; }
+/* Al volver atrás no se ve la página hasta que está por donde ibas */
+:root :is(#content, iframe.webiIframe) { transition: opacity .14s; }
+:root[data-sl-volviendo] :is(#content, iframe.webiIframe) { opacity: 0 !important; transition: none; }
 
 /* Perfiles: la foto y el nombre arriba, los botones, y las secciones como pestañas que se deslizan */
 :root .l-user-hero { padding: 0 !important; }
