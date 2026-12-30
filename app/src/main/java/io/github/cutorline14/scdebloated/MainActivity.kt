@@ -375,7 +375,7 @@ class MainActivity : Activity(), Motor.Oyente {
             textSize = 16f
             setTextColor(Paleta.texto)
             setHintTextColor(Paleta.suave)
-            inputType = InputType.TYPE_CLASS_TEXT
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS // propone SoundCloud, no el teclado
             imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             background = Dibujo.redondo(Paleta.tarjeta, dp(24))
             setPadding(dp(18), 0, dp(48), 0)
@@ -395,6 +395,7 @@ class MainActivity : Activity(), Motor.Oyente {
         }
         borrarTexto = boton(R.drawable.i_cerrar, R.string.borrar) { buscador.setText(""); abrirTeclado() }.apply { setColorFilter(Paleta.suave) }
         cajaBuscar = FrameLayout(context).apply {
+            defaultFocusHighlightEnabled = false
             isFocusableInTouchMode = true // para que la caja no se quede el teclado al soltarla
             addView(buscador, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
             addView(borrarTexto, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END))
