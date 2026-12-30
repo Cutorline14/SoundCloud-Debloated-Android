@@ -92,7 +92,6 @@
     <string name="preparando_idioma">Descargando el idioma…</string>
     <string name="traduciendo">Traduciendo…</string>
     <string name="no_traducido">No se ha podido traducir</string>
-    <string name="seguir_cancion">Seguir la canción</string>
     <string name="comentar_en">Comenta en %1$s…</string>
     <string name="publicar">Publicar</string>
     <string name="publicado">Comentario publicado</string>
@@ -132,4 +131,7 @@
     <string name="salir">Cerrar sesión</string>
     <string name="que_salir">Sale de tu cuenta de SoundCloud en esta app</string>
     <string name="seguro_salir">¿Cerrar sesión? Tendrás que volver a entrar para usar la app.</string>
+    <string name="busquedas_recientes">Búsquedas recientes</string>
+    <string name="borrar_todo">Borrar todo</string>
+    <string name="estilos">Vibes</string>
 </resources>

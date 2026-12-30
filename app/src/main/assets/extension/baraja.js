@@ -630,8 +630,24 @@ if (!EN_MARCO) (() => {
     if (que && orden) enLaCola[que.slice(5)]?.(datos);
   });
 
+  /* ---------- La portada de arriba de la playlist ---------- */
+  // Mientras suena YouTube, SoundCloud pone ahí la de otra canción, la que tiene preparada. Se tapa en cuanto aparece la
+  // cabecera, antes de que se pinte, y también al pasar de canción. El dibujo está en movil.css
+  function vestirCabecera() {
+    const hero = uno(".fullHero");
+    if (!hero) return;
+    const suya = orden && !orden.otras && (yt || objetivo) && sinClave(orden.ruta) === sinClave(location.pathname);
+    const portada = suya ? enlaceDePortada(orden.pistas.get(toca())?.portada) : "";
+    if ((hero.dataset.slCabecera || "") === portada) return;
+    if (!portada) return void hero.removeAttribute("data-sl-cabecera");
+    hero.dataset.slCabecera = portada;
+    // La pequeña ya está bajada de la lista: se ve mientras llega la grande
+    hero.style.setProperty("--sl-cabecera", `${enGrande(`url("${portada}")`)}, url("${portada}")`);
+  }
+  new MutationObserver(vestirCabecera).observe(document, { childList: true, subtree: true });
+
   /* ---------- En marcha ---------- */
-  setInterval(() => { if (buscarGestor()) { vigilar(); quitarAnuncio(); } }, 150);
+  setInterval(() => { if (buscarGestor()) { vigilar(); quitarAnuncio(); vestirCabecera(); } }, 150);
   let abierta = "", mirada = 0;
   setInterval(() => {
     if (!pm) return;

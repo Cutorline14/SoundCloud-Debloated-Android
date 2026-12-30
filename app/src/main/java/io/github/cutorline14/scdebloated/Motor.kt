@@ -179,6 +179,7 @@ object Motor {
         orden("pausar")
         orden("salir")
         Listas.olvidar()
+        SeccionBuscar.olvidar(contexto)
         Portadas.olvidarFoto(contexto)
         reloj.postDelayed({ // un momento para que SoundCloud se entere
             val volver = { _: Any? ->
@@ -357,6 +358,9 @@ object Motor {
     /** Las canciones que vienen, mientras se están mirando. */
     var alLlegarCola: ((List<EnCola>) -> Unit)? = null
 
+    /** Lo que propone SoundCloud al buscar («sugerencias») y los estilos («estilos»), con sus datos. */
+    var alLlegarBusqueda: ((String, String) -> Unit)? = null
+
     private var deLaWeb = JSONObject()
     private var callando = false // se acaba de pedir a la web que pare
 
@@ -385,6 +389,7 @@ object Motor {
                 contar()
             } else if (que.startsWith("pagina:")) Traductor.alAbrirPagina(contexto, JSONObject(que.substring(7)))
             else if (que.startsWith("cola:")) alLlegarCola?.invoke(EnCola.leer(JSONArray(que.substring(5))))
+            else if (que.startsWith("sugerencias:") || que.startsWith("estilos:")) alLlegarBusqueda?.invoke(que.substringBefore(":"), que.substringAfter(":"))
             else if (que.startsWith("coche:")) Listas.llegar(JSONObject(que.substring(6)))
             else if (que.startsWith("hecho:")) {
                 val (cual, bien) = que.substring(6).split(" ")

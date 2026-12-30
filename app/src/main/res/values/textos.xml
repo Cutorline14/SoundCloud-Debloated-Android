@@ -92,7 +92,6 @@
     <string name="preparando_idioma">Downloading language…</string>
     <string name="traduciendo">Translating…</string>
     <string name="no_traducido">Could not translate</string>
-    <string name="seguir_cancion">Follow track</string>
     <string name="comentar_en">Comment at %1$s…</string>
     <string name="publicar">Post</string>
     <string name="publicado">Comment posted</string>
@@ -132,4 +131,7 @@
     <string name="salir">Log out</string>
     <string name="que_salir">Leaves your SoundCloud account in this app</string>
     <string name="seguro_salir">Log out? You will need to sign in again to use the app.</string>
+    <string name="busquedas_recientes">Recent searches</string>
+    <string name="borrar_todo">Clear all</string>
+    <string name="estilos">Vibes</string>
 </resources>

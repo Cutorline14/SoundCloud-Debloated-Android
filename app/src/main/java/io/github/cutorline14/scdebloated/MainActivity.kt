@@ -12,8 +12,10 @@ import android.os.Build
 import android.os.Bundle
 import android.os.SystemClock
 import android.provider.DocumentsContract
+import android.text.Editable
 import android.text.InputType
 import android.text.TextUtils
+import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -65,6 +67,12 @@ class MainActivity : Activity(), Motor.Oyente {
     private lateinit var volver: ImageButton
     private lateinit var seccionActual: TextView
     private lateinit var buscador: EditText
+    private lateinit var cajaBuscar: View // la caja con su botón de borrar
+    private lateinit var borrarTexto: View
+    private lateinit var buscar: SeccionBuscar
+    private var busca = "" // lo que está buscado ahora
+    private var ultimaBusqueda = "" // para volver a ella desde otra sección
+    private val escribiendo get() = buscador.hasFocus()
     private lateinit var fichaSonando: View
     private lateinit var portada: ImageView
     private lateinit var titulo: TextView
@@ -142,6 +150,7 @@ class MainActivity : Activity(), Motor.Oyente {
             reproductor.visibility == View.VISIBLE -> reproductor.atras()
             bienvenida.visibility == View.VISIBLE -> moveTaskToBack(true)
             enLocal -> { enLocal = false; pintarArriba() }
+            escribiendo -> { buscador.setText(busca); soltarBuscador() }
             Motor.estado.optBoolean("ventana") -> Motor.orden("cerrar-ventana")
             Motor.estado.optBoolean("panel") -> Motor.orden("cerrar-panel")
             ruta.isEmpty() || ruta == "/" || ruta == INICIO -> moveTaskToBack(true) // sin cerrar, para que la música siga
@@ -149,7 +158,7 @@ class MainActivity : Activity(), Motor.Oyente {
         }
     }
 
-    private fun paginaAnterior() = if (!enRaiz() && Motor.puedeVolver) Motor.sesion.goBack() else irASeccion(INICIO)
+    private fun paginaAnterior() = if (escribiendo) atras() else if (ruta.startsWith(BUSCAR) && busca.isNotEmpty()) irASeccion(BUSCAR) else if (!enRaiz() && Motor.puedeVolver) Motor.sesion.goBack() else irASeccion(INICIO)
 
     private fun rutaDe(intent: Intent?) = intent?.data?.takeIf { it.host == "soundcloud.com" }?.let {
         (it.encodedPath ?: "/") + (it.encodedQuery?.let { datos -> "?$datos" } ?: "")
@@ -159,7 +168,13 @@ class MainActivity : Activity(), Motor.Oyente {
     override fun alCambiar(estado: JSONObject) {
         // Lo que has pedido manda hasta que la web llega: así no se mezclan dos secciones si tocas rápido
         ruta = estado.optString("ruta")
-        if ((ruta == destino && estado.optBoolean("pintada")) || SystemClock.elapsedRealtime() > destinoHasta) destino = "" else if (destino.isNotEmpty()) ruta = destino
+        val buscado = estado.optString("busca")
+        if ((ruta == destino && buscado == busca && estado.optBoolean("pintada")) || SystemClock.elapsedRealtime() > destinoHasta) destino = "" else if (destino.isNotEmpty()) ruta = destino
+        if (destino.isEmpty()) {
+            if (ruta.startsWith(BUSCAR) && buscado != busca && !escribiendo) buscador.setText(buscado) // has vuelto a otra búsqueda
+            busca = buscado
+        }
+        if (busca.isNotEmpty()) ultimaBusqueda = "$ruta?q=${Uri.encode(busca)}"
         espera.visibility = if (destino.isEmpty()) View.GONE else View.VISIBLE
         revisarSesion(estado)
         // Si cambias el idioma en la propia web, la app te sigue
@@ -312,15 +327,18 @@ class MainActivity : Activity(), Motor.Oyente {
         local?.visibility = if (enLocal) View.VISIBLE else View.GONE
         if (enLocal) {
             volver.visibility = View.GONE
-            buscador.visibility = View.GONE
+            cajaBuscar.visibility = View.GONE
+            buscar.visibility = View.GONE
             seccionActual.visibility = View.VISIBLE
             seccionActual.setText(R.string.en_el_movil)
             for ((cual, seccion) in secciones) seccion.elegir(cual == LOCAL)
             return
         }
         val buscando = ruta.startsWith(BUSCAR)
-        volver.visibility = if (enRaiz()) View.GONE else View.VISIBLE
-        buscador.visibility = if (buscando) View.VISIBLE else View.GONE
+        volver.visibility = if (if (buscando) escribiendo || busca.isNotEmpty() else !enRaiz()) View.VISIBLE else View.GONE
+        cajaBuscar.visibility = if (buscando) View.VISIBLE else View.GONE
+        borrarTexto.visibility = if (buscador.text.isEmpty()) View.GONE else View.VISIBLE
+        if (buscando) buscar.ensenar(buscador.text.toString(), escribiendo, busca.isNotEmpty()) else buscar.visibility = View.GONE
         seccionActual.visibility = if (buscando) View.GONE else View.VISIBLE
         seccionActual.text = when {
             ruta.startsWith("/you/") -> getString(R.string.biblioteca)
@@ -360,28 +378,34 @@ class MainActivity : Activity(), Motor.Oyente {
             inputType = InputType.TYPE_CLASS_TEXT
             imeOptions = EditorInfo.IME_ACTION_SEARCH or EditorInfo.IME_FLAG_NO_EXTRACT_UI
             background = Dibujo.redondo(Paleta.tarjeta, dp(24))
-            setPadding(dp(18), 0, dp(18), 0)
+            setPadding(dp(18), 0, dp(48), 0)
             val lupa = getDrawable(R.drawable.i_buscar)!!.mutate().apply { setTint(Paleta.suave) }
             setCompoundDrawablesRelativeWithIntrinsicBounds(lupa, null, null, null)
             compoundDrawablePadding = dp(12)
             setOnEditorActionListener { _, _, _ ->
-                val que = text.toString().trim()
-                if (que.isNotEmpty()) {
-                    Motor.ir("$BUSCAR/sounds?q=${Uri.encode(que)}")
-                    getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(windowToken, 0)
-                    clearFocus()
-                }
+                buscarEsto(text.toString().trim())
                 true
             }
+            setOnFocusChangeListener { _, _ -> pintarArriba() }
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable) { if (escribiendo) pintarArriba() }
+            })
+        }
+        borrarTexto = boton(R.drawable.i_cerrar, R.string.borrar) { buscador.setText(""); abrirTeclado() }.apply { setColorFilter(Paleta.suave) }
+        cajaBuscar = FrameLayout(context).apply {
+            isFocusableInTouchMode = true // para que la caja no se quede el teclado al soltarla
+            addView(buscador, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+            addView(borrarTexto, FrameLayout.LayoutParams(dp(48), dp(48), Gravity.END))
         }
         addView(volver, LinearLayout.LayoutParams(dp(48), dp(48)))
         addView(seccionActual, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        addView(buscador, LinearLayout.LayoutParams(0, dp(48), 1f))
+        addView(cajaBuscar, LinearLayout.LayoutParams(0, dp(48), 1f))
     }
 
     private fun abrirLocal() {
-        buscador.clearFocus()
-        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(raiz.windowToken, 0)
+        soltarBuscador()
         enLocal = true
         destino = ""
         espera.visibility = View.GONE
@@ -422,26 +446,41 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun cerrarFoto() { foto?.let(raiz::removeView); foto = null }
 
     /** Va a una sección y la app se pinta ya como ella, sin esperar a la web. */
-    private fun irASeccion(cual: String) {
+    private fun irASeccion(cual: String, buscando: String = "") {
         enLocal = false
-        if (cual != BUSCAR) {
-            buscador.clearFocus()
-            getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(raiz.windowToken, 0)
-        }
+        soltarBuscador()
+        busca = buscando
+        if (cual.startsWith(BUSCAR)) buscador.setText(buscando)
         destino = cual
         destinoHasta = SystemClock.elapsedRealtime() + 4000
         espera.visibility = View.VISIBLE
         raiz.postDelayed({ if (destino.isNotEmpty()) alCambiar(Motor.estado) }, 4100) // por si la web no contesta
         ruta = cual
         pintarArriba()
-        Motor.ir(cual)
+        Motor.ir(if (buscando.isEmpty()) cual else "$cual?q=${Uri.encode(buscando)}")
     }
 
+    /** Desde otra sección se vuelve a lo último que buscaste; si ya estás en Buscar, al principio. */
     private fun abrirBuscador() {
-        if (enLocal || !ruta.startsWith(BUSCAR)) irASeccion(BUSCAR)
+        val ultima = Uri.parse(ultimaBusqueda)
+        if (ultimaBusqueda.isNotEmpty() && (enLocal || !ruta.startsWith(BUSCAR))) irASeccion(ultima.path!!, ultima.getQueryParameter("q")!!)
+        else { ultimaBusqueda = ""; irASeccion(BUSCAR) }
+    }
+
+    private fun buscarEsto(que: String) {
+        if (que.isEmpty()) return
+        buscar.apuntar(que)
+        irASeccion("$BUSCAR/sounds", que)
+    }
+
+    private fun abrirTeclado() {
         buscador.requestFocus()
-        buscador.selectAll()
         getSystemService(InputMethodManager::class.java).showSoftInput(buscador, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    private fun soltarBuscador() {
+        getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(buscador.windowToken, 0)
+        if (escribiendo) cajaBuscar.requestFocus()
     }
 
     /* ---------- Ventanas encima: inicio de sesión y otras webs ---------- */
@@ -520,6 +559,7 @@ class MainActivity : Activity(), Motor.Oyente {
                 }
                 addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 addView(espera, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+                buscar = SeccionBuscar(this@MainActivity, ::buscarEsto).also { addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) }
                 local = if (Local.encendida) SeccionLocal(this@MainActivity).also { it.visibility = if (enLocal) View.VISIBLE else View.GONE; addView(it, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT)) } else null
                 Local.alCambiar = { local?.actualizar() }
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))

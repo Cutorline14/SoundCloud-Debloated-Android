@@ -9,7 +9,6 @@ import android.icu.text.RelativeDateTimeFormatter
 import android.icu.text.RelativeDateTimeFormatter.Direction
 import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
 import android.icu.util.ULocale
-import android.os.SystemClock
 import android.text.Editable
 import android.text.InputFilter
 import android.text.InputType
@@ -66,7 +65,7 @@ class DeCancion(val cancion: String, val total: Int, val lista: List<Comentario>
 
 /**
  * Los comentarios de lo que suena: una hoja que sube dentro del reproductor. Tocar el minuto de uno lleva a ese momento,
- * y tocar la foto o el nombre, al perfil de quien lo escribe. Se escriben aquí mismo, en el minuto por el que va la canción, y se pueden traducir o ver al ritmo de la canción.
+ * y tocar la foto o el nombre, al perfil de quien lo escribe. Se escriben aquí mismo, en el minuto por el que va la canción, y se pueden traducir. En las de YouTube solo se leen.
  */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class Comentarios(private val pantalla: Activity, private val alVerPerfil: (String) -> Unit) : FrameLayout(pantalla) {
@@ -79,15 +78,11 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
 
     /* Lo que se ve en la lista */
     private var enOrden = listOf<Comentario>()
-    private var siguiendo = false // por minuto, a la vez que la canción
-    private var ahora = -1 // el segundo de los que tocan ahora
-    private var tocada = 0L // si acabas de mover la lista, no se mueve sola
     private val traduciendo get() = Traductor.encendido(pantalla)
     private var idioma = Traductor.idioma(pantalla) // al que se traduce
 
     private val titulo = letras(17f, Paleta.texto).apply { typeface = Typeface.DEFAULT_BOLD }
     private val progreso = letras(12f, Paleta.suave).apply { gravity = Gravity.END }
-    private val porMinuto = ficha(R.string.seguir_cancion) { siguiendo = !siguiendo; ordenar() }
     private val traducir = ficha(R.string.traducir) { Traductor.encender(pantalla, !traduciendo); pedirTraduccion() }
     private val aviso = letras(15f, Paleta.suave).apply { gravity = Gravity.CENTER; setPadding(dp(24), 0, dp(24), dp(40)) }
     private val filas = Filas()
@@ -96,7 +91,6 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
         divider = null
         selector = Dibujo.redondo(0, 0)
         isVerticalScrollBarEnabled = false
-        setOnTouchListener { _, _ -> tocada = SystemClock.elapsedRealtime(); false }
     }
     private val papel = object : LinearLayout(pantalla) {
         // Tres cuartas partes de la pantalla, para que se siga viendo la portada
@@ -104,6 +98,7 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
     }
 
     /* Escribir uno */
+    private val escribir = LinearLayout(pantalla)
     private var fijado = -1 // el segundo en el que empezaste a escribir; -1 si aún no
     private var enviando = false
     private val minutoNuevo = letras(14f, Paleta.gusta).apply {
@@ -164,14 +159,14 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
             addView(LinearLayout(pantalla).apply {
                 gravity = Gravity.CENTER_VERTICAL
                 setPadding(dp(16), dp(2), dp(20), dp(8))
-                for (f in listOf(porMinuto, traducir)) addView(f, LinearLayout.LayoutParams(WRAP_CONTENT, dp(34)).apply { marginEnd = dp(8) })
+                addView(traducir, LinearLayout.LayoutParams(WRAP_CONTENT, dp(34)))
                 addView(progreso, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
             })
             addView(FrameLayout(pantalla).apply {
                 addView(lista, LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 addView(aviso, LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.CENTER))
             }, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(LinearLayout(pantalla).apply {
+            addView(escribir.apply {
                 gravity = Gravity.BOTTOM
                 background = Dibujo.redondo(Paleta.tarjeta, dp(24))
                 setPadding(0, dp(1), dp(5), dp(1))
@@ -181,7 +176,7 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
             }, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { setMargins(dp(12), dp(8), dp(12), dp(10)) })
         }
         addView(papel, LayoutParams(MATCH_PARENT, MATCH_PARENT, Gravity.BOTTOM))
-        pintarFichas()
+        pintarFicha()
         pintarEnviar()
     }
 
@@ -217,10 +212,12 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
             cancion = estado.optString("cancion")
             // Lo que estabas escribiendo no se pierde, pero el minuto ya sería de otra canción
             if (fijado >= 0) fijado = tiempo
-            ahora = -1
         }
+        // Las de YouTube no se comentan: solo se lee
+        val youtube = estado.optBoolean("youtube")
+        if (youtube && escribir.visibility == VISIBLE) soltarTeclado()
+        escribir.visibility = if (youtube) GONE else VISIBLE
         pintarMinuto()
-        seguir()
         if (nuevos === datos && titulo.text.isNotEmpty()) return
         datos = nuevos
         titulo.text = pantalla.getString(R.string.comentarios) + if (nuevos != null && nuevos.total > 0) "  ·  ${nuevos.total}" else ""
@@ -230,33 +227,17 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
         if (abierta) pedirTraduccion()
     }
 
-    /* ---------- Al ritmo de la canción ---------- */
     private fun ordenar() {
-        val todos = datos?.lista.orEmpty()
-        enOrden = if (siguiendo) todos.sortedBy { if (it.segundo < 0) Int.MAX_VALUE else it.segundo } else todos
-        ahora = -1
-        tocada = 0
-        pintarFichas()
+        enOrden = datos?.lista.orEmpty()
         filas.notifyDataSetChanged()
-        if (siguiendo) seguir() else lista.setSelection(0)
-    }
-
-    /** Resalta los del momento por el que va la canción y los sube arriba, salvo que estés moviendo la lista tú. */
-    private fun seguir() {
-        if (!siguiendo) return
-        val nuevo = enOrden.lastOrNull { it.segundo in 0..tiempo }?.segundo ?: -1
-        if (nuevo == ahora) return
-        ahora = nuevo
-        filas.notifyDataSetChanged()
-        val primero = enOrden.indexOfFirst { it.segundo == nuevo }
-        if (abierta && primero >= 0 && SystemClock.elapsedRealtime() - tocada > 4000) lista.smoothScrollToPositionFromTop(primero, dp(6), 350)
+        lista.setSelection(0)
     }
 
     /* ---------- Traducir ---------- */
     private fun pedirTraduccion() {
         progreso.text = ""
         idioma = Traductor.idioma(pantalla)
-        pintarFichas() // se puede haber encendido en Opciones
+        pintarFicha() // se puede haber encendido en Opciones
         filas.notifyDataSetChanged()
         val textos = datos?.lista?.map { it.texto }.orEmpty()
         if (traduciendo && textos.isNotEmpty()) Traductor.traducir(pantalla, textos, idioma, "hoja") { que ->
@@ -265,11 +246,9 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
         }
     }
 
-    private fun pintarFichas() {
-        for ((f, si) in listOf(porMinuto to siguiendo, traducir to traduciendo)) {
-            f.background = Dibujo.pulsable(if (si) Paleta.acento else Paleta.tarjeta, dp(17))
-            f.setTextColor(if (si) Paleta.sobreAcento else Paleta.texto)
-        }
+    private fun pintarFicha() {
+        traducir.background = Dibujo.pulsable(if (traduciendo) Paleta.acento else Paleta.tarjeta, dp(17))
+        traducir.setTextColor(if (traduciendo) Paleta.sobreAcento else Paleta.texto)
     }
 
     private fun ficha(nombre: Int, alPulsar: () -> Unit) = letras(13f, Paleta.texto).apply {
@@ -396,7 +375,6 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
                 quien.isClickable = c.perfil.isNotEmpty()
             }
             suyo = c
-            background = if (siguiendo && c.segundo >= 0 && c.segundo == ahora) Dibujo.redondo(Paleta.tarjeta, dp(16)) else null
             // Tocar uno traducido enseña el original, y al revés
             val traducido = if (traduciendo) Traductor.hecha(c.texto, idioma)?.takeIf { it != c.texto } else null
             val dice = if (traducido == null || c.original) c.texto else traducido
