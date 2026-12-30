@@ -31,6 +31,8 @@ if (!codigo.includes("mirarBaraja")) throw new Error("sin chivato");
   await p.evaluate(() => { window.esGoDePega = () => false; document.addEventListener("sl-app-avisa", ({ detail }) => { if (detail.startsWith("cola:")) window.laCola = JSON.parse(detail.slice(5)); }); });
   const arranca = async () => { for (let v = 0; v < 6 && !(await estado()).activo; v++) { for (let i = 0; i < 5 && !(await estado()).activo; i++) { await p.evaluate(() => [...document.querySelectorAll(".sc-button-play")][0]?.click()); await p.waitForTimeout(3500); await p.evaluate(() => document.querySelector(".modal__closeButton")?.click()); await p.waitForTimeout(1500); } } };
   await arranca(); await p.evaluate(() => setInterval(() => document.querySelector(".modal__closeButton")?.click(), 2500));
+  await p.evaluate(() => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "cola-mirar:si" }))); await p.waitForTimeout(6000);
+  { const c = await p.evaluate(() => (window.laCola || []).map((x) => x.url)); di("TAL CUAL", c.length, c.slice(0, 6).map(corta).join(" | "), "mas", await p.evaluate(() => { const pm = window.mirarBaraja().pm; return pm.hasMoreAhead() + " " + pm.getQueue().length; })); await siguiente(); await p.waitForTimeout(5000); const e = await estado(); di("TAL CUAL, SIGUIENTE", e.suena === c[0] ? "BIEN" : "MAL", corta(e.suena), corta(c[0])); }
   // Como desde Inicio: SoundCloud no tiene de dónde sacar otra
   await p.evaluate(() => { const pm = window.mirarBaraja().pm; pm.unsetInitialSource?.(); if (pm.getState("fallbackEnabled")) pm.toggleState("fallbackEnabled"); });
   await p.evaluate(() => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "cola-mirar:si" }))); await p.waitForTimeout(3500);
