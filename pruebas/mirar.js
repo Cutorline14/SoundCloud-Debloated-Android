@@ -75,8 +75,13 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
   const limpia = () => {};
   const pone = async (l, k) => { limpia(); if (!await tocaFila(l.v[k])) return false; m = { v: l.v, gos: l.gos, i: k }; return true; };
   let en = null; const listaEn = async (l) => { if (en !== l) { await ir(l.ruta); en = l; } };
-  // Arrancar
-  for (let v = 0; v < 9; v++) { const l = listas[0]; for (let i = 0; i < 6; i++) { const k = l.v.findIndex((u) => !l.gos.includes(u)); await tocaFila(l.v[k]); await espera(4000); if ((await ver()).puesta) { m = { v: l.v, gos: l.gos, i: k }; break; } } if (m) break; await abre(); await oye(); }
+  // Arrancar: sin cuenta, SoundCloud enseña primero la ventana de entrar
+  for (let v = 0; v < 8 && !m; v++) {
+    if (v) { await abre(); await oye(); }
+    const l = listas[0], k = l.v.findIndex((u) => !l.gos.includes(u));
+    for (let i = 0; i < 5 && !m; i++) { await tocaFila(l.v[k]); await espera(3500); if ((await ver()).puesta) m = { v: l.v, gos: l.gos, i: k }; }
+    if (!m) di("ARRANCANDO", v, await p.evaluate(() => JSON.stringify({ pm: !!window.motor?.pm(), filas: document.querySelectorAll("#content .trackItem").length, modal: [...document.querySelectorAll(".modal, .webAuthContainerWrapper:not(.hidden)")].filter((x) => x.getClientRects().length).map((x) => x.className.slice(0, 60)), boton: document.querySelector("#content .trackItem .sc-button-play")?.className, ruta: location.pathname, texto: document.body.innerText.slice(0, 160) })));
+  }
   en = listas[0]; if (!m) { di("NO ARRANCA"); return nav.close(); }
   await comprueba("arranque");
   const limite = Date.now() + (MODO === "corto" ? 150000 : 400000), tipos = {};
