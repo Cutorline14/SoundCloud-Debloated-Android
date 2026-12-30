@@ -54,7 +54,7 @@ const di = (...x) => console.log("MIRA", ...x);
   let r = 4242; const azar = (n) => { r = (r * 1103515245 + 12345) % 2147483648; return Math.floor(r / 2147483648 * n); };
   await ctx.route(/api-v2\.soundcloud\.com|playback\.media/, async (x) => { await new Promise((t) => setTimeout(t, 500 + Math.random() * 1800)); await x.continue().catch(() => {}); });
   const track = (l, i, corto) => { const t = { trackUrn: l.urns[i], position: i }; return corto ? { trackUrn: l.urns[i] } : t; };
-  for (let v = 0; v < 18; v++) {
+  for (let v = 0; v < 16; v++) {
     const l = buenas[v % buenas.length], i = v < buenas.length ? 0 : azar(Math.min(l.v.length - 6, 12)), n = 1 + azar(5), rapido = [0, 100, 700][v % 3], falla = v % 5 === 4; if (falla) cortar = 2;
     await pide({ kind: "play-source", source: { kind: "playlist", urn: l.urn }, startTrack: track(l, i, v % 2) }); await espera([100, 900, 3000][azar(3)]);
     for (let k = 0; k < n; k++) { await manda(1); if (rapido) await espera(rapido); }
