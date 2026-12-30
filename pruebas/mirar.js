@@ -2,11 +2,12 @@ const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.
 const g = leer("guion.user.js"), fin = g.lastIndexOf("})();");
 let motor = leer("baraja.js"); const marca = "  /* ---------- En marcha ---------- */\n"; if (motor.split(marca).length !== 2) throw new Error("marca");
 motor = motor.replace(marca, marca + `  buscarVideos = async () => ["x"];
+  window.eventos = []; { const r = setInterval(() => { if (!pm || !suyo) return; clearInterval(r); const de = pm.playSource; pm.playSource = (f, x, ...z) => { let n = "?"; try { const g = f.getSounds?.() || []; n = g.length + " " + JSON.stringify(g.slice(0, 3).map((y) => [y.id, y.get("title"), y.get("permalink_url"), y.get("policy")])); } catch (e) { n = String(e); } window.eventos.push("PLAYSOURCE " + (f.resource_type || f.constructor?.name) + " attrs=" + JSON.stringify(f.attributes || {}, (k, v) => (k === "tracks" ? "[" + v?.length + "]" : k === "user" ? v?.permalink : v)).slice(0, 900) + " claves=" + Object.keys(f).join() + " RUTA=" + rutaDeFuente(f) + " SONIDO=" + x?.get?.("permalink_url") + " id=" + x?.id + " SONIDOS=" + n + " RESTO=" + JSON.stringify(z).slice(0, 300)); return de(f, x, ...z); }; }, 50); }
   window.motor = { ver: () => ({ toca: toca(), puesta: puesta(), yt: !!yt, va: orden?.va, n: orden?.urls.length, urls: orden?.urls, ruta: orden?.ruta, otras: orden?.otras, azar: orden?.azar, objetivo: objetivo?.url, pasos, eleccion: !!eleccion, barra: laQueSuena(), llegando: !!orden?.llegando, manda: RAIZ.dataset.slManda, lados: RAIZ.dataset.slLados, anuncio: RAIZ.dataset.slObjetivo, cola: pm?.getQueue().length, mias: pm?.getQueue().filter((x) => x.mio).length }), pm: () => pm, acabaYt: () => { yt.empezado = true; alTerminarYoutube(); }, Sonido: () => Sonido, olvidar: () => enteras.clear(), go: () => [...(orden?.pistas.values() || [])].filter((p) => p.go).map((p) => p.url) };\n`);
 const codigo = `(() => { const ASPECTO = ${JSON.stringify(leer("movil.css"))}, ASPECTO_CANCION = ${JSON.stringify(leer("cancion.css"))}, VERSION = "1.1.5";\n${leer("entorno.js").replace("if (vigilada.tuya ||", "if (true ||")}\n${leer("toques.js").replace('datosDe(camino(buscar(".header__userNavUsernameButton")))', 'datosDe("/monstercat")')}\n${leer("traducir.js")}\n${leer("cancion.js")}\n${g.slice(0, fin)}${motor}${g.slice(fin)}\n})();`;
 const di = (...x) => console.log("MIRA", ...x);
 (async () => {
-  const nav = await firefox.launch({ firefoxUserPrefs: { "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0 } }), ctx = await nav.newContext({ viewport: { width: 412, height: 700 }, deviceScaleFactor: 1, serviceWorkers: "block", bypassCSP: true }), p = await ctx.newPage(), espera = (t) => p.waitForTimeout(t);
+  const nav = await firefox.launch({ firefoxUserPrefs: { "media.autoplay.default": 0, "media.autoplay.blocking_policy": 0 } }), ctx = await nav.newContext({ viewport: { width: 412, height: 900 }, deviceScaleFactor: 1, serviceWorkers: "block", bypassCSP: true }), p = await ctx.newPage(), espera = (t) => p.waitForTimeout(t);
   p.on("pageerror", (e) => { if (!/aditude|NetworkError|AbortError|prebid|ytembeds|amazon|criteo|adswizz/.test(String(e.stack))) di("ERROR", String(e.stack || e).slice(0, 300).replace(/\n/g, " ")); });
   await p.goto("https://soundcloud.com/monstercat", { waitUntil: "domcontentloaded" });
   // Listas públicas con canciones normales y Go+ mezcladas
@@ -30,39 +31,18 @@ const di = (...x) => console.log("MIRA", ...x);
   });
   await ctx.route(/audio-ads|adswizz|doubleclick|securepubads|aditude|criteo|amazon-adsystem|prebid/, (x) => x.abort());
   if (fs.existsSync("pruebas/lento.txt")) await ctx.route(/api-v2\.soundcloud\.com|playback\.media/, async (x) => { await new Promise((t) => setTimeout(t, 800 + Math.random() * 2500)); await x.continue().catch(() => {}); });
-  const ir = (ruta) => p.evaluate((x) => { const a = document.createElement("a"); a.href = x; document.body.append(a); a.click(); a.remove(); scrollTo(0, 0); }, ruta);
-  // Cada fotograma: qué se ve de verdad. Solo se apunta lo que cambia
-  await ctx.addInitScript(() => {
-    const corta = (u) => (u || "").match(/([\w-]+)-(?:t\d+x\d+|large|original)\./)?.[1]?.slice(-12) || (u ? "?" : "-");
-    if (window.top === window) {
-      window.apuntes = []; let antes = "";
-      window.addEventListener("message", (e) => { if (typeof e.data === "string" && e.data.startsWith("OJO")) window.apuntes.push([Math.round(performance.now()), "MARCO " + e.data.slice(3)]); });
-      const mirar = () => {
-        const h = document.querySelector(".fullHero__artwork"), r = h?.getBoundingClientRect(); let foto = "sin";
-        if (r?.width) { foto = "nada"; const y = Math.min(Math.max(r.top + r.height / 2, 1), innerHeight - 1); if (r.bottom > 0) for (const el of document.elementsFromPoint(r.left + r.width / 2, y)) { const s = getComputedStyle(el); let op = 1; for (let x = el; x; x = x.parentElement) op *= +getComputedStyle(x).opacity; if (s.backgroundImage.includes("url") && s.visibility === "visible" && op > .05) { foto = corta(s.backgroundImage) + (op < .95 ? "~" : ""); break; } } }
-        const v = document.querySelector("#content"), t = [location.pathname.split("/").pop().slice(0, 16), "y" + Math.round(scrollY), "alto" + Math.round(document.documentElement.scrollHeight / 100), "filas" + document.querySelectorAll("#content .trackItem").length, "hero:" + foto, "op" + (v ? getComputedStyle(v).opacity : "") ].join(" ");
-        if (t !== antes) { antes = t; window.apuntes.push([Math.round(performance.now()), t]); } requestAnimationFrame(mirar); };
-      requestAnimationFrame(mirar);
-    } else if (location.pathname.startsWith("/n/")) {
-      let antes = "";
-      const mirar = () => { const ve = [...document.querySelectorAll("main *")].filter((el) => /Go\+/.test((el.getAttribute("aria-label") || "") + [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.data).join(""))).filter((el) => { let op = 1; for (let x = el; x; x = x.parentElement) op *= +getComputedStyle(x).opacity; const s = getComputedStyle(el), r = el.getBoundingClientRect(); return r.width > 2 && r.height > 2 && op > .05 && s.visibility === "visible" && s.display !== "none"; }).map((el) => el.tagName + (el.getAttribute("aria-label") || el.textContent).slice(0, 40) + (getComputedStyle(el).backgroundImage.includes("url") ? "[icono]" : "") + (el.matches("[data-sl-play-app]") ? "[play]" : "") + (el.querySelector("svg") && getComputedStyle(el.querySelector("svg")).visibility === "visible" ? "[dibujo]" : ""));
-        const t = location.pathname.slice(-20) + " sl=" + (document.documentElement?.dataset.sl ? 1 : 0) + " h1=" + !!document.querySelector("main h1") + " " + ve.join(" | "); if (t !== antes) { antes = t; parent.postMessage("OJO" + t, "*"); } requestAnimationFrame(mirar); };
-      requestAnimationFrame(mirar);
-    }
-  });
-  const saca = async (que, desde = 0) => { di("== " + que); const v = await p.evaluate(() => window.apuntes.splice(0)); const t0 = v[0]?.[0] || 0; for (const [t, x] of v.slice(0, 45)) di(String(t - t0).padStart(6), x); };
   const foto = async (n) => { const b = (await p.screenshot({ type: "jpeg", quality: 55 })).toString("base64"); console.log("FOTO " + n + "\n" + b + "\nFIN " + n); };
-  const l = listas.find((x) => x.v.length > 14) || listas[0]; di("LISTA", l.ruta, l.gos.length);
-  await p.goto("https://soundcloud.com" + l.ruta, { waitUntil: "domcontentloaded" }); await espera(9000);
-  await p.evaluate(() => document.documentElement.setAttribute("data-sl-sin-cuenta", "")); await p.evaluate(() => setInterval(() => { document.querySelector(".modal__closeButton")?.click(); }, 1500)); await espera(2500);
-  const normal = l.v.find((u) => !l.gos.includes(u));
-  const toca = (u) => p.evaluate((u) => { const f = [...document.querySelectorAll("#content .trackItem")].find((x) => x.querySelector(`a[href^="${u}"]`)); f?.querySelector(".sc-button-play")?.click(); return !!f; }, u);
-  for (let i = 0; i < 3; i++) { di("toca normal", await toca(normal)); await espera(3000); }
-  di("toca Go+", l.gos[0], await toca(l.gos[0])); await espera(4000);
-  di("ESTADO", JSON.stringify(await p.evaluate(() => { const v = window.motor.ver(); delete v.urls; return { v, clase: document.documentElement.className.slice(0, 80), hero: document.querySelector(".fullHero__artwork")?.outerHTML.replace(/<svg.*?<\/svg>/gs, "").slice(0, 1800) }; })));
-  await p.evaluate(() => { window.avisos = []; document.addEventListener("sl-app-avisa", ({ detail }) => window.avisos.push(detail.slice(0, 700))); });
-  for (const b of ["/search/go?q=nino%20bravo", "/search/sounds?q=nino%20bravo"]) {
-    await ir(b); await espera(4500); for (let i = 0; i < 10; i++) { await p.evaluate(() => scrollBy(0, 350)); await espera(350); } const y = await p.evaluate(() => scrollY);
-    await ir("/marshmellomusic/alone"); await espera(4000); await p.evaluate(() => { window.apuntes.length = 0; history.back(); }); await espera(5000); di("IBA POR", y); await saca("atrás a " + b); }
+  await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" }); await espera(11000);
+  await p.evaluate(() => { document.documentElement.setAttribute("data-sl-sin-cuenta", ""); setInterval(() => document.querySelector(".modal__closeButton")?.click(), 1500); });
+  di("MARCOS", p.frames().map((f) => f.url().slice(0, 90)).join(" | ")); await foto("1_inicio");
+  const casa = p.frames().find((f) => f.url().includes("/n/embeds/home"));
+  if (casa) {
+    di("PLAYS", await casa.evaluate(() => [...document.querySelectorAll("button, a")].filter((b) => b.getClientRects().length).slice(0, 40).map((b) => b.tagName + "|" + (b.getAttribute("aria-label") || b.textContent).slice(0, 40) + "|" + (b.getAttribute("href") || "")).join("\nMIRA .. ")));
+    const plays = casa.locator('button[aria-label*="lay" i]'), n = await plays.count(); di("cuántos", n);
+    for (let i = 0; i < Math.min(n, 14); i += 2) {
+      await plays.nth(i).click({ force: true, timeout: 4000 }).catch((e) => di("no", i, String(e).slice(0, 120))); await espera(4500);
+      const cuenta = async (q) => di(q, JSON.stringify(await p.evaluate(() => { const v = window.motor.ver(); return { ruta: v.ruta, n: v.n, va: v.va, otras: v.otras, toca: v.toca, puesta: v.puesta, llegando: v.llegando, eleccion: v.eleccion, urls: v.urls?.slice(0, 6), eventos: window.eventos.splice(0) }; })));
+      await cuenta("TOCO " + i); for (let k = 0; k < 2; k++) { await p.evaluate(() => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "pasar:1" }))); await espera(2500); } await cuenta("  PASO 2"); }
+  }
   await nav.close();
 })().catch((e) => { di("ERROR", e.stack); process.exit(0); });
