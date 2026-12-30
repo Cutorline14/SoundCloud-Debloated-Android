@@ -39,6 +39,7 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
     await x.fulfill({ status: res.status(), headers: h, body: (await res.text()).replace(/<head[^>]*>/i, (m) => m + "<script>" + codigo.replace(/<\/script/gi, "<\\/script") + "</script>") });
   });
   await ctx.route(/audio-ads|adswizz|doubleclick|securepubads|aditude|criteo|amazon-adsystem|prebid/, (x) => x.abort());
+  if (fs.existsSync("pruebas/lento.txt")) await ctx.route(/api-v2\.soundcloud\.com|playback\.media/, async (x) => { await new Promise((t) => setTimeout(t, 800 + Math.random() * 2500)); await x.continue().catch(() => {}); });
   const abre = async () => { await p.goto("https://soundcloud.com" + listas[0].ruta, { waitUntil: "domcontentloaded" }); await espera(8000); await p.evaluate(() => {  }); };
   const ver = () => p.evaluate(() => window.motor.ver());
   const ir = async (ruta) => { await p.evaluate((x) => { const a = document.createElement("a"); a.href = x; document.body.append(a); a.click(); a.remove(); scrollTo(0, 0); }, ruta); for (let i = 0; i < 40 && !(await p.evaluate((x) => location.pathname === x && !!document.querySelector("#content .trackItem, #content .soundTitle__playButton, #content .sc-button-play, #content iframe"), ruta)); i++) await espera(200); await espera(500 + azar(900)); };
@@ -50,7 +51,7 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
   /* Lo que debería sonar */
   let m = null; // { v: lista, i, suelta }
   const debe = () => m.v[m.i], mal = []; let pasos = 0, comprobadas = 0; const hechas = [];
-  const asienta = async (que, max = 9000) => {
+  const asienta = async (que, max = fs.existsSync("pruebas/lento.txt") ? 22000 : 9000) => {
     const fin = Date.now() + max; let e, seguidas = 0, antes = "";
     while (Date.now() < fin) { e = await ver(); const quieto = !e.objetivo && !e.pasos && !e.eleccion && e.toca === e.puesta && e.barra === e.puesta && !e.anuncio; seguidas = quieto && e.puesta === antes ? seguidas + 1 : 0; antes = e.puesta; if (seguidas >= 4 && (!m || m.suelta || e.puesta === debe())) break; await espera(150); }
     return e;
