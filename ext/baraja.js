@@ -30,7 +30,7 @@ if (!EN_MARCO) (() => {
     const id = "sl-app-" + Date.now();
     window.webpackJsonp.push([[id], { [id]: (m, e, r) => { pedirModulo = r; } }, [[id]]]);
     for (const { exports: e } of Object.values(pedirModulo?.c || {})) {
-      if (["playSource", "playNext", "playPrev", "setCurrentItem", "getQueueState", "injectExplicitQueueItem"].every((n) => typeof e?.[n] === "function")) pm = e;
+      if (["playSource", "playCurrent", "playNext", "playPrev", "setCurrentItem", "getQueueState", "injectExplicitQueueItem"].every((n) => typeof e?.[n] === "function")) pm = e;
       if (["like", "follow", "repost"].every((n) => typeof e?.[n] === "function")) acciones = e;
       if (["isLoggedIn", "currentUserId"].every((n) => typeof e?.[n] === "function")) sesion = e;
       const clase = e?.default || e;
@@ -38,7 +38,7 @@ if (!EN_MARCO) (() => {
       if (typeof clase === "function" && clase.prototype?.resource_type === "sound") Sonido = clase;
     }
     if (!pm || !Sonido) return !!(pm = null);
-    suyo = Object.fromEntries(["playSource", "playNext", "playPrev", "injectExplicitQueueItem"].map((n) => [n, pm[n].bind(pm)]));
+    suyo = Object.fromEntries(["playSource", "playCurrent", "playNext", "playPrev", "injectExplicitQueueItem"].map((n) => [n, pm[n].bind(pm)]));
     ponerseAlMando();
     return true;
   }
@@ -298,7 +298,7 @@ if (!EN_MARCO) (() => {
     if (datos.has(url)) crear(datos.get(url));
     else datosDe(url).then((dato) => { if (objetivo?.url === url) crear(dato); }, () => { if (objetivo?.url === url) noSePuede(); });
   }
-  let poniendo = false, rechazada = false;
+  let poniendo = false, rechazada = false, dandoAlPlay = false;
   function ponerElemento(elemento, seek) {
     poniendo = true;
     rechazada = false;
@@ -353,9 +353,12 @@ if (!EN_MARCO) (() => {
       mirarEleccion();
       return salida;
     };
+    // Darle al play a una que no se deja hace que SoundCloud pase a otra, como si hubieras pulsado siguiente. Eso no es pasar
+    pm.playCurrent = (como) => { const antes = dandoAlPlay; dandoAlPlay = true; try { return suyo.playCurrent(como); } finally { dandoAlPlay = antes; } };
     // El botón, las teclas, los auriculares, el final de cada canción y las que no se pueden poner
     pm.playNext = (como = {}) => {
       if (poniendo) return void (rechazada = true);
+      if (orden && !eleccion && dandoAlPlay) return void (!yt && puesta() === toca() && noSePuede());
       if (!orden || eleccion) return suyo.playNext(como); // SoundCloud busca la primera que se pueda poner
       if (como.userInitiated === true) return void pasar(1);
       if (yt || (objetivo && objetivo.url !== puesta())) return; // un aviso atrasado de otra
