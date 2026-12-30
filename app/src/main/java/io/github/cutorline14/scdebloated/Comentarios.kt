@@ -240,7 +240,7 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
         pintarFicha() // se puede haber encendido en Opciones
         filas.notifyDataSetChanged()
         val textos = datos?.lista?.map { it.texto }.orEmpty()
-        if (traduciendo && textos.isNotEmpty()) Traductor.traducir(pantalla, textos, idioma, "hoja") { que ->
+        if (traduciendo && textos.isNotEmpty()) Traductor.traducir(pantalla, textos, idioma, Traductor.HOJA) { que ->
             if (que == 0) progreso.text = "" else progreso.setText(que)
             filas.notifyDataSetChanged()
         }

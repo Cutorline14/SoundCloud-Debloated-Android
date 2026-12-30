@@ -19,7 +19,9 @@ import java.util.concurrent.TimeUnit
 
 private const val IDIOMAS_DE_UNA_VEZ = 3 // cada idioma nuevo son unos 30 MB: no se baja uno por un comentario suelto
 
-private const val TANDA = 80 // comentarios que se le mandan a la IA de una vez
+private const val TANDA = 50 // comentarios que se le mandan a la IA de una vez
+
+private val REINTENTOS = longArrayOf(4_000, 12_000, 35_000) // si no se ha podido, se vuelve a probar solo
 
 private const val DUDA = "?"
 private val CON_OTRAS_LETRAS = setOf("ru", "uk", "be", "bg", "mk", "ar", "fa", "ur", "he", "el", "hi", "mr", "bn", "gu", "ta", "te", "kn", "th", "ka", "ja", "ko", "zh")
@@ -29,11 +31,13 @@ private val CON_OTRAS_LETRAS = setOf("ru", "uk", "be", "bg", "mk", "ar", "fa", "
  * móvil con el traductor sin conexión de Google, que se pierde con la jerga pero no manda nada fuera.
  */
 object Traductor {
+    const val HOJA = "hoja" // los del reproductor, que se están mirando: van delante de los de la página
     private val hechas = LruCache<String, String>(3000)
     private val hechasConIA = LruCache<String, String>(3000)
-    private val repasados = mutableSetOf<String>() // los que la IA ha mirado dos veces: no se le insiste más
+    private val repasados = ConcurrentHashMap.newKeySet<String>() // los que la IA ha mirado dos veces: no se le insiste más
     private val fondo = Executors.newSingleThreadExecutor()
     private val pantalla = Handler(Looper.getMainLooper())
+    @Volatile private var hojaEsperando = 0 // la petición del reproductor que aún no ha empezado
     private val vueltas = ConcurrentHashMap<String, Int>() // quién lo pide → cuál es su última petición
 
     private fun guardado(contexto: Context) = contexto.getSharedPreferences("aspecto", Context.MODE_PRIVATE)
@@ -70,17 +74,27 @@ object Traductor {
     fun hecha(texto: String, a: String): String? = hechasConIA[a + texto] ?: hechas[a + texto]
 
     /** [alAvanzar] recibe lo que está pasando, o cero cuando ha terminado. Si el mismo [quien] pide otra cosa, se corta lo anterior. */
-    fun traducir(contexto: Context, textos: List<String>, a: String, quien: String, alAvanzar: (Int) -> Unit) {
-        val esta = vueltas.merge(quien, 1, Int::plus)
+    fun traducir(contexto: Context, textos: List<String>, a: String, quien: String, alAvanzar: (Int) -> Unit) = traducir(contexto, textos, a, quien, 0, alAvanzar)
+
+    private fun traducir(contexto: Context, textos: List<String>, a: String, quien: String, intento: Int, alAvanzar: (Int) -> Unit) {
+        val esta = vueltas.merge(quien, 1, Int::plus)!!
         fun vale() = esta == vueltas[quien]
+        fun otraVez(cuando: Long, cual: Int) = pantalla.postDelayed({ if (vale()) traducir(contexto, textos, a, quien, cual, alAvanzar) }, cuando)
+        if (quien == HOJA) hojaEsperando = esta
+        // Los de la página dejan pasar a los del reproductor y siguen después, sin repetir los que ya están
+        fun cede() = quien != HOJA && hojaEsperando != 0 && hojaEsperando == vueltas[HOJA]
         fun contar(que: Int) = pantalla.post { if (vale()) alAvanzar(que) }
         val clave = Gemini.clave(contexto)
         fondo.execute {
+            if (quien == HOJA) { if (hojaEsperando == esta) hojaEsperando = 0 }
+            else if (vale() && cede()) { otraVez(500, intento); return@execute }
+            if (!vale()) return@execute
             var aviso = 0
             if (clave.isNotEmpty()) try {
                 contar(R.string.traduciendo_ia)
                 for (tanda in textos.distinct().filter { !conIA(it, a) && it.count(Char::isLetter) > 1 }.chunked(TANDA)) {
                     if (!vale()) return@execute
+                    if (cede()) { otraVez(500, intento); return@execute }
                     for ((texto, traducido) in Gemini.traducir(clave, tanda, a)) hechasConIA.put(a + texto, traducido)
                     contar(R.string.traduciendo_ia)
                 }
@@ -105,6 +119,7 @@ object Traductor {
                 val porIdioma = vistos.keys.filter { hecha(it, a) == null }.groupBy { vistos[it].let { idioma -> if (idioma == DUDA) comun else idioma } }.filterKeys { it != null && it != a }
                 for ((idioma, suyos) in porIdioma.entries.sortedByDescending { it.value.size }.take(IDIOMAS_DE_UNA_VEZ)) {
                     if (!vale()) return@execute
+                    if (cede()) { otraVez(500, intento); return@execute }
                     contar(R.string.preparando_idioma)
                     Translation.getClient(TranslatorOptions.Builder().setSourceLanguage(idioma!!).setTargetLanguage(a).build()).use { traductor ->
                         Tasks.await(traductor.downloadModelIfNeeded(), 5, TimeUnit.MINUTES)
@@ -120,6 +135,8 @@ object Traductor {
             }.exceptionOrNull()
             if (fallo != null) Motor.probar("Traductor: $fallo")
             contar(if (fallo == null) aviso else R.string.no_traducido)
+            // Con la clave mal no sirve insistir; con lo demás, casi siempre es cosa de unos segundos
+            if ((fallo != null || aviso != 0) && aviso != R.string.ia_clave_mal && intento < REINTENTOS.size) otraVez(REINTENTOS[intento], intento + 1)
         }
     }
 

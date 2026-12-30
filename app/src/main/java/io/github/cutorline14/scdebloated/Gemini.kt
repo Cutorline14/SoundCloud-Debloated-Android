@@ -3,6 +3,7 @@ package io.github.cutorline14.scdebloated
 import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.Locale
@@ -70,6 +71,8 @@ object Gemini {
                 val malaClave = codigo == 401 || codigo == 403 || "API_KEY_INVALID" in detalle || "API key not valid" in detalle
                 ultimo = Fallo(if (malaClave) R.string.ia_clave_mal else if (codigo == 429) R.string.ia_sin_cupo else R.string.ia_no_contesta, "$codigo ${detalle.replace(Regex("\\s+"), " ").take(300)}")
                 if (malaClave) throw ultimo
+            } catch (e: IOException) { // tarda o se ha cortado: se prueba con el otro
+                ultimo = Fallo(R.string.ia_no_contesta, "$e")
             } finally { conexion.disconnect() }
         }
         throw ultimo!!
