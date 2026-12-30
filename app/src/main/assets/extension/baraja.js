@@ -351,6 +351,8 @@ if (!EN_MARCO) (() => {
     // Todo lo que eliges de SoundCloud pasa por aquí: una fila, una playlist, algo de Inicio…
     pm.playSource = (fuente, sonido, ...resto) => {
       if (cerrado()) return suyo.playSource(fuente, sonido, ...resto);
+      // Al cargar la página de una playlist, a veces SoundCloud le da al play sola a la primera. Si no has tocado nada, no vale
+      if (!tocado && Date.now() - arranque < 10000 && conNombre(location.pathname) && restaurar()) { orden.dormida = true; return void anunciar(); }
       olvidarLoPendiente();
       const sonidos = (() => { try { return (fuente.getSounds?.() || []).map((s) => ({ ...deSonido(s), id: s.id })); } catch { return []; } })();
       eleccion = { ruta: rutaDeFuente(fuente), url: rutaDeSonido(sonido), pista: sonido && deSonido(sonido), sonidos, desdeInicio: !sonido || Date.now() - playGrande < 4000, cuando: Date.now(), antes: pm.getCurrentQueueItem() };
@@ -419,7 +421,7 @@ if (!EN_MARCO) (() => {
   })) cambiar({ deLista, normalTras, intercalar, adelantar, retroceder, esperarTurno, anadirACola, seguir, volverAtras }[como]);
   // Las Go+ que eliges tú
   const rutaDeCaja = (caja) => { const tarjeta = caja.closest(".sound.playlist"); return tarjeta ? soloRuta(uno("a.soundTitle__title", tarjeta)?.getAttribute("href")) : location.pathname; };
-  let enCaja = null, playGrande = 0;
+  let enCaja = null, playGrande = 0, tocado = false; // tocado: ya has pulsado algo en esta página
   ponerGo = (caja, parte) => { enCaja = caja; try { return delScript.ponerGo(caja, parte); } finally { enCaja = null; } };
   ponerYoutube = (pista, lugar, ...resto) => {
     if (mia || !buscarGestor() || pista.url === toca()) return delScript.ponerYoutube(pista, lugar, ...resto);
@@ -459,7 +461,9 @@ if (!EN_MARCO) (() => {
     });
     return true;
   };
+  for (const tipo of ["pointerdown", "keydown"]) window.addEventListener(tipo, () => { tocado = true; }, true);
   window.addEventListener("click", ({ target }) => {
+    tocado = true;
     const caja = target.closest?.(".sc-button-play") && target.closest(PISTA);
     if (caja) COMUN.tocadaLaMisma(caja);
     // El play de una playlist entera, no el de una de sus canciones
@@ -620,6 +624,7 @@ if (!EN_MARCO) (() => {
     if (detail === "despertar") return void (orden?.dormida && despertar());
     if (detail === "atras") return void (orden ? atras() : pasar(-1));
     const [, que, datos] = detail.match(/^(pasar|cola-\w+):(.*)$/) || [];
+    tocado = true;
     if (que === "pasar") return void pasar(+datos);
     if (que === "cola-mirar") { mirando = datos === "si"; contada = ""; return contarCola(); }
     if (que && orden) enLaCola[que.slice(5)]?.(datos);
