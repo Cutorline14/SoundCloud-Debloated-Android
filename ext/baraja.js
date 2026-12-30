@@ -67,7 +67,7 @@ if (!EN_MARCO) (() => {
     return datos.get(url);
   }
   const sirve = (pista) => !!pista?.url && !!pista.titulo && (!pista.go || activa("youtube"));
-  const sinClave = (ruta) => ruta.replace(/\/s-[^/]+$/, "");
+  const sinClave = quitarClave;
   const mezclar = (cosas) => { for (let i = cosas.length; i > 1;) { const j = alAzar(i--); [cosas[i], cosas[j]] = [cosas[j], cosas[i]]; } return cosas; };
 
   /* ---------- Las listas enteras ---------- */

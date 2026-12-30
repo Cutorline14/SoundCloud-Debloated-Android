@@ -24,6 +24,9 @@ window.addEventListener("storage", ({ key, newValue }) => {
   if (key?.startsWith(GUARDADO) && newValue) cambiarFuera(key.slice(GUARDADO.length), leerValor(newValue, {}));
 });
 
+// Las privadas llevan una clave detrás: /artista/cancion/s-Ab1… Solo cuenta ahí: hay canciones que se llaman así, como «Sí que sí» (/artista/s-que-s)
+const quitarClave = (ruta) => ruta.replace(/^((?:\/n)?\/[^/]+\/(?:sets\/[^/]+|(?!sets\/)[^/]+))\/s-[^/]+$/, "$1");
+
 const COMUN = {}; // lo que toques.js le presta a baraja.js
 
 /* La paleta elegida en la app. Se guarda para pintar la página desde el primer momento */

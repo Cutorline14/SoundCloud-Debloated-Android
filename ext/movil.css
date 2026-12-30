@@ -220,6 +220,11 @@
 /* Formas suaves, a juego con la app */
 :root :is(.playableTile__artwork, .sound__artwork, .fullHero__artwork) :is(.image, .sc-artwork), :root .playableTile__artwork { border-radius: 16px !important; overflow: hidden; }
 :root :is(.trackItem__image, .soundBadge__artwork) :is(.image, .sc-artwork) { border-radius: 10px !important; }
+/* Deja a la derecha un hueco para una columna que en el móvil no está */
+:root .l-hero-content { padding-right: 0 !important; }
+:root .systemPlaylistDetails__controls { display: flex !important; flex-wrap: wrap; gap: 8px; padding: 8px 0 !important; border: 0 !important; }
+:root .systemPlaylistDetails__button { margin: 0 !important; }
+:root .systemPlaylistDetails__controls .sc-button-label { display: none !important; }
 /* Las listas que hace SoundCloud, las de Inicio: con su propio nombre, pero igual que las demás */
 :root .systemPlaylistTrackList, :root .systemPlaylistTrackList :is(ul, li, .trackItem) { display: block; width: 100% !important; min-width: 0 !important; box-sizing: border-box; }
 :root .systemPlaylistTrackList .trackItem { display: flex !important; }

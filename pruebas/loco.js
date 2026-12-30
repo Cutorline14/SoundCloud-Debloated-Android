@@ -3,7 +3,7 @@
 const { firefox } = require("playwright"), fs = require("fs"), leer = (f) => fs.readFileSync("ext/" + f, "utf8");
 const SEMILLA = +fs.readFileSync("pruebas/semilla.txt", "utf8"), MODO = fs.readFileSync("pruebas/modo.txt", "utf8").trim();
 let r = SEMILLA; const azar = (n) => { r = (r * 1103515245 + 12345) % 2147483648; return Math.floor(r / 2147483648 * n); };
-const g = leer("guion.user.js"), fin = g.lastIndexOf("})();");
+const g = eval("(" + leer("fondo.js").match(/const arreglar = (.*);/)[1] + ")")(leer("guion.user.js")), fin = g.lastIndexOf("})();");
 let motor = leer("baraja.js"); const marca = "  /* ---------- En marcha ---------- */\n"; if (motor.split(marca).length !== 2) throw new Error("marca");
 motor = motor.replace(marca, marca + `  buscarVideos = async () => ["x"];
   window.motor = { ver: () => ({ toca: toca(), puesta: puesta(), yt: !!yt, va: orden?.va, n: orden?.urls.length, urls: orden?.urls, ruta: orden?.ruta, otras: orden?.otras, azar: orden?.azar, objetivo: objetivo?.url, pasos, eleccion: !!eleccion, barra: laQueSuena(), llegando: !!orden?.llegando, manda: RAIZ.dataset.slManda, lados: RAIZ.dataset.slLados, anuncio: RAIZ.dataset.slObjetivo, cola: pm?.getQueue().length, mias: pm?.getQueue().filter((x) => x.mio).length }), pm: () => pm, acabaYt: () => { yt.empezado = true; alTerminarYoutube(); }, Sonido: () => Sonido, olvidar: () => enteras.clear(), go: () => [...(orden?.pistas.values() || [])].filter((p) => p.go).map((p) => p.url) };\n`);

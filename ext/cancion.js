@@ -7,7 +7,7 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
   const PAUSA = "M10 4.5c0-.276-.252-.5-.563-.5H5.563C5.252 4 5 4.224 5 4.5v15c0 .276.252.5.563.5h3.875c.31 0 .562-.224.562-.5v-15ZM19 4.5c0-.276-.252-.5-.563-.5h-3.875c-.31 0-.562.224-.562.5v15c0 .276.252.5.563.5h3.875c.31 0 .562-.224.562-.5v-15Z";
   const esGo = (el) => /\bGo\+/i.test(el.getAttribute("aria-label") || el.textContent);
   const seVe = (el) => el.getClientRects().length > 0;
-  const rutaCancion = () => location.pathname.replace(/^\/n(?=\/)/, "").replace(/\/s-[^/]+$/, "");
+  const rutaCancion = () => quitarClave(location.pathname.replace(/^\/n(?=\/)/, ""));
   const decir = (sl, datos) => window.parent.postMessage(JSON.stringify({ sl, ...datos }), location.origin);
   let sonando = {}; // lo que cuenta la página principal de la canción de YouTube
 
