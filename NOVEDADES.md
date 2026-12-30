@@ -1,7 +1,7 @@
-Instala **SC-Debloated-0.5.16.apk** encima de la anterior: no se pierde la sesión.
+Instala **SC-Debloated-0.5.17.apk** encima de la anterior: no se pierde la sesión.
 
-- **Buscar, como en la app de SoundCloud:** estilos con portada al entrar, búsquedas recientes, propuestas mientras escribes y un apartado solo para Go+.
-- **La canción que suena en el buscador** ya no lleva recuadro: el título en color y «Playing» debajo.
-- **Volver atrás:** la página aparece ya por donde ibas, sin verse cómo baja.
-- **Portadas:** al entrar en una playlist con una canción de YouTube puesta ya no asoma la de otra canción. Al tocar la foto se abre la que se ve.
-- **Comentarios:** en las canciones de YouTube solo se leen. Se ha quitado «Follow track».
+- **Playlists desde Inicio:** al pasar suenan las canciones de esa playlist y en su orden. «Next up» ya no se llena de otras. Si la conexión falla, se vuelve a pedir la lista.
+- **Listas que hace SoundCloud (Inicio):** ya se ven los títulos y los botones enteros.
+- **Buscador:** la canción que suena se ve de lejos, con la fila iluminada y las barras de sonido sobre su portada.
+- **Traducir comentarios:** si falla un momento, se vuelve a intentar solo. Ya no hay que quitarlo y ponerlo.
+- **Canciones cuya dirección empieza por «s-»** (muchas que empiezan por «Sí», «Sé» o «Sólo»): se confundían con canciones privadas y fallaban.
