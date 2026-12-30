@@ -149,7 +149,7 @@
       if (viene) {
         const nueva = JSON.parse(viene);
         nueva.portada = enGrande(`url("${nueva.portada}")`);
-        ahora = { ...ahora, ...nueva, ...vecinas(nueva.cancion, ahora.aleatorio), tiempo: 0, suena: true, gusta: nueva.cancion === sinClave(ahora.cancion) ? ahora.gusta : "" };
+        ahora = { ...ahora, ...nueva, ...vecinas(nueva.cancion, ahora.aleatorio), tiempo: 0, gusta: nueva.cancion === sinClave(ahora.cancion) ? ahora.gusta : "" };
       }
       const texto = JSON.stringify(ahora);
       if (texto !== ultimo) app.postMessage(ahora);
@@ -263,7 +263,7 @@
     const manda = () => !!document.documentElement.dataset.slManda;
     const pedir = (detail) => { ultima = null; document.dispatchEvent(new CustomEvent("sl-app-orden", { detail })); };
     const pulsar = {
-      play: () => pieza(".playControls__play")?.click(),
+      play: () => (document.documentElement.dataset.slDormida ? pedir("despertar") : pieza(".playControls__play")?.click()),
       siguiente() {
         if (manda()) return pedir("pasar:1");
         const antes = estado();

@@ -268,6 +268,7 @@ if (!EN_MARCO) (() => {
   /* Poner la que toca. Si vienen muchas seguidas, solo la primera y la última: las de en medio ni se piden */
   let ultimaVez = 0, espera = 0;
   function ejecutar(otraVez = false) {
+    orden.dormida = false;
     objetivo = { url: toca(), cuando: Date.now(), veces: 0, otraVez };
     cambiado();
     anunciar();
@@ -300,7 +301,7 @@ if (!EN_MARCO) (() => {
       ponerElemento(elemento, 0);
     };
     if (datos.has(url)) crear(datos.get(url));
-    else datosDe(url).then((dato) => { if (objetivo?.url === url) crear(dato); }, () => { if (objetivo?.url === url) noSePuede(); });
+    else datosDe(url).then((dato) => { if (objetivo?.url === url) crear(dato); }, () => { if (objetivo?.url === url) noSePuede(true); });
   }
   let poniendo = false, rechazada = false, dandoAlPlay = false;
   function ponerElemento(elemento, seek) {
@@ -318,8 +319,9 @@ if (!EN_MARCO) (() => {
   // SoundCloud no la deja poner (falta un permiso, no está en tu país…). No se salta: se pone con YouTube, como las Go+. Solo si
   // tampoco se puede, se va a la siguiente en el sentido en el que ibas
   let seguidas = 0, ultimoFallo = 0;
-  function noSePuede() {
+  function noSePuede(rendirse = false) {
     const url = toca(), pista = orden.pistas.get(url);
+    if (pista.go && !yt && !rendirse) return; // ya se está poniendo con YouTube
     avisar("no se puede poner " + url);
     if (!pista.go && pista.titulo && activa("youtube")) {
       orden.pistas.set(url, { ...pista, go: true, apagada: true });
@@ -351,14 +353,14 @@ if (!EN_MARCO) (() => {
       if (cerrado()) return suyo.playSource(fuente, sonido, ...resto);
       olvidarLoPendiente();
       const sonidos = (() => { try { return (fuente.getSounds?.() || []).map((s) => ({ ...deSonido(s), id: s.id })); } catch { return []; } })();
-      eleccion = { ruta: rutaDeFuente(fuente), url: rutaDeSonido(sonido), pista: sonido && deSonido(sonido), sonidos, desdeInicio: !sonido, cuando: Date.now(), antes: pm.getCurrentQueueItem() };
+      eleccion = { ruta: rutaDeFuente(fuente), url: rutaDeSonido(sonido), pista: sonido && deSonido(sonido), sonidos, desdeInicio: !sonido || Date.now() - playGrande < 4000, cuando: Date.now(), antes: pm.getCurrentQueueItem() };
       if (yt) cerrarYoutube();
       const salida = suyo.playSource(fuente, sonido, ...resto);
       mirarEleccion();
       return salida;
     };
     // Darle al play a una que no se deja hace que SoundCloud pase a otra, como si hubieras pulsado siguiente. Eso no es pasar
-    pm.playCurrent = (como) => { const antes = dandoAlPlay; dandoAlPlay = true; try { return suyo.playCurrent(como); } finally { dandoAlPlay = antes; } };
+    pm.playCurrent = (como) => { if (orden?.dormida && !poniendo) return void despertar(); const antes = dandoAlPlay; dandoAlPlay = true; try { return suyo.playCurrent(como); } finally { dandoAlPlay = antes; } };
     // El botón, las teclas, los auriculares, el final de cada canción y las que no se pueden poner
     pm.playNext = (como = {}) => {
       if (poniendo) return void (rechazada = true);
@@ -416,7 +418,7 @@ if (!EN_MARCO) (() => {
   })) cambiar({ deLista, normalTras, intercalar, adelantar, retroceder, esperarTurno, anadirACola, seguir, volverAtras }[como]);
   // Las Go+ que eliges tú
   const rutaDeCaja = (caja) => { const tarjeta = caja.closest(".sound.playlist"); return tarjeta ? soloRuta(uno("a.soundTitle__title", tarjeta)?.getAttribute("href")) : location.pathname; };
-  let enCaja = null;
+  let enCaja = null, playGrande = 0;
   ponerGo = (caja, parte) => { enCaja = caja; try { return delScript.ponerGo(caja, parte); } finally { enCaja = null; } };
   ponerYoutube = (pista, lugar, ...resto) => {
     if (mia || !buscarGestor() || pista.url === toca()) return delScript.ponerYoutube(pista, lugar, ...resto);
@@ -441,10 +443,14 @@ if (!EN_MARCO) (() => {
   window.addEventListener("click", ({ target }) => {
     const caja = target.closest?.(".sc-button-play") && target.closest(PISTA);
     if (caja) COMUN.tocadaLaMisma(caja);
+    // El play de una playlist entera, no el de una de sus canciones
+    playGrande = target.closest?.(".sc-button-play") && (!caja || /\/sets\//.test(rutaDe(caja))) && !target.closest(".playControls") ? Date.now() : 0;
   }, true);
 
   /* ---------- Vigilar ---------- */
   let ajena = { url: "", desde: 0 };
+  const arranque = Date.now();
+  function despertar() { orden.dormida = false; ejecutar(); }
   function vigilar() {
     mirarEleccion();
     if (eleccion || reintentando()) return;
@@ -452,16 +458,21 @@ if (!EN_MARCO) (() => {
     if (objetivo) {
       if (cerrado()) objetivo.cuando = Date.now() - 2200; // en cuanto se pueda
       else if (ahora === objetivo.url && !!yt === !!orden.pistas.get(objetivo.url)?.go) objetivo = null;
-      else if (Date.now() - objetivo.cuando > 2500 && navigator.onLine) { if (objetivo.veces++ < 2) ponerYa(); else noSePuede(); }
+      else if (Date.now() - objetivo.cuando > 2500 && navigator.onLine) { if (objetivo.veces++ < 2) ponerYa(); else noSePuede(true); }
       return;
     }
-    if (!ahora || ahora === toca()) return void (ajena.url = "");
+    // Al volver a abrir, SoundCloud a veces trae otra, o ninguna: se enseña la que dejaste, en pausa, hasta que le des al play
+    if (orden?.dormida && !yt && !pm.isPlaying()) return;
+    if (!orden && guardada && guardada.url !== ahora && !yt && !pm.isPlaying()) {
+      if (localStorage.getItem("sl-app-ultima")) return; // la de YouTube la guarda y la enseña puente.js, con su minuto
+      if (Date.now() - arranque > 2500 && restaurar()) { orden.dormida = true; anunciar(); }
+      return;
+    }
+    if (!ahora || ahora === toca()) { if (orden) orden.dormida = false; return void (ajena.url = ""); }
     // Suena otra que no se ha pedido aquí, como al volver a abrir la app: es la que manda
     if (ajena.url !== ahora) ajena = { url: ahora, desde: Date.now() };
     if (orden && Date.now() - ajena.desde < 600) return;
     if (!orden && guardada?.url === ahora && restaurar()) return;
-    // La última fue de YouTube y la enseña la app: esta de SoundCloud no cuenta mientras no suene
-    if (!orden && guardada && localStorage.getItem("sl-app-ultima") && !yt && !pm.isPlaying()) return;
     const modelo = !yt && pm.getCurrentQueueItem()?.originalModel;
     empezar(/playlist/.test(modelo?.resource_type) ? rutaDeFuente(modelo) : "", pistaPuesta());
   }
@@ -495,13 +506,14 @@ if (!EN_MARCO) (() => {
   let anunciada = null;
   const apuntar = (dato, texto) => { if (RAIZ.dataset[dato] !== texto) { RAIZ.dataset[dato] = texto; return true; } };
   function anunciar() {
-    const pista = objetivo && orden?.pistas.get(objetivo.url);
+    const pista = orden?.pistas.get(objetivo?.url || (orden.dormida ? toca() : ""));
+    apuntar("slDormida", orden?.dormida ? "si" : "");
     anunciada = pista ? { url: pista.url, desde: Date.now() } : null;
-    const texto = pista ? JSON.stringify({ cancion: pista.url, titulo: pista.titulo, artista: pista.artista, autor: pista.urlArtista || "", portada: enlaceDePortada(pista.portada), duracion: pista.duracion || 0, youtube: !!pista.go }) : "";
+    const texto = pista ? JSON.stringify({ cancion: pista.url, titulo: pista.titulo, artista: pista.artista, autor: pista.urlArtista || "", portada: enlaceDePortada(pista.portada), duracion: pista.duracion || 0, youtube: !!pista.go, suena: !orden.dormida }) : "";
     if (apuntar("slObjetivo", texto) && texto) document.dispatchEvent(new CustomEvent("sl-app-ya"));
   }
   function quitarAnuncio() {
-    if (anunciada && ((!objetivo && laQueSuena() === anunciada.url) || Date.now() - anunciada.desde > 12000)) { anunciada = null; apuntar("slObjetivo", ""); }
+    if (anunciada && !orden?.dormida && ((!objetivo && laQueSuena() === anunciada.url) || Date.now() - anunciada.desde > 12000)) { anunciada = null; apuntar("slObjetivo", ""); }
   }
 
   const nombres = new Map(); // playlist → su nombre
@@ -584,6 +596,7 @@ if (!EN_MARCO) (() => {
       return void sesion?.logout?.();
     }
     if (detail === "gusta-esta") return darGusta();
+    if (detail === "despertar") return void (orden?.dormida && despertar());
     if (detail === "atras") return void (orden ? atras() : pasar(-1));
     const [, que, datos] = detail.match(/^(pasar|cola-\w+):(.*)$/) || [];
     if (que === "pasar") return void pasar(+datos);
