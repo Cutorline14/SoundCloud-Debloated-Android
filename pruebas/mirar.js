@@ -69,7 +69,7 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
   const pone = async (l, k) => { limpia(); if (!await tocaFila(l.v[k])) return false; m = { v: l.v, gos: l.gos, i: k }; return true; };
   let en = null; const listaEn = async (l) => { if (en !== l) { await ir(l.ruta); en = l; } };
   // Arrancar
-  for (let v = 0; v < 6; v++) { const l = listas[0]; for (let i = 0; i < 4; i++) { const k = l.v.findIndex((u) => !l.gos.includes(u)); await tocaFila(l.v[k]); await espera(4000); if ((await ver()).puesta) { m = { v: l.v, gos: l.gos, i: k }; break; } } if (m) break; await abre(); }
+  for (let v = 0; v < 9; v++) { const l = listas[0]; for (let i = 0; i < 6; i++) { const k = l.v.findIndex((u) => !l.gos.includes(u)); await tocaFila(l.v[k]); await espera(4000); if ((await ver()).puesta) { m = { v: l.v, gos: l.gos, i: k }; break; } } if (m) break; await abre(); await oye(); }
   en = listas[0]; if (!m) { di("NO ARRANCA"); return nav.close(); }
   await comprueba("arranque");
   const limite = Date.now() + (MODO === "corto" ? 150000 : 400000), tipos = {};
