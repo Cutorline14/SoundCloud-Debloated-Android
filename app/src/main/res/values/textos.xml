@@ -37,7 +37,7 @@
     <string name="que_guion">What is hidden and what stays</string>
     <string name="que_ublock">Ad blocker, from Mozilla</string>
     <string name="versiones">Version</string>
-    <string name="que_actualizar">uBlock Origin and the script also update on their own</string>
+    <string name="que_actualizar">uBlock Origin and the script update on their own. Tap to check now</string>
     <string name="buscando">Looking for updates…</string>
     <string name="volver">Back</string>
     <string name="buscar">Search</string>
@@ -53,9 +53,9 @@
     <string name="que_perfil">Your songs and playlists, as others see them</string>
     <string name="ajustes_cuenta">SoundCloud settings</string>
     <string name="que_cuenta">Email, notifications and privacy</string>
-    <string name="actualizar">Update everything</string>
-    <string name="al_dia">Everything is up to date</string>
-    <string name="bajando">Downloading version %1$s…</string>
+    <string name="actualizar">Update app</string>
+    <string name="al_dia">You have the latest version</string>
+    <string name="bajando">Downloading… %1$d%%</string>
     <string name="no_instalada">It could not be installed</string>
     <string name="idioma">Language</string>
     <string name="mas">More options</string>
@@ -68,7 +68,7 @@
     <string name="no_se_pudo">That didn’t work. Try again</string>
     <string name="ver_artista">Go to artist</string>
     <string name="compartir">Share</string>
-    <string name="app_sin_mirar">uBlock Origin and the script are up to date. The app can’t check for its own new versions</string>
+    <string name="app_sin_mirar">Could not check for a new version. Try again in a moment</string>
     <string name="sobre_cancion">%1$s · About this track</string>
     <string name="local">Local</string>
     <string name="en_el_movil">Music on this phone</string>
@@ -134,4 +134,7 @@
     <string name="busquedas_recientes">Recent searches</string>
     <string name="borrar_todo">Clear all</string>
     <string name="estilos">Vibes</string>
+    <string name="actualizar_a">Update to %1$s</string>
+    <string name="instalando_app">Installing…</string>
+    <string name="hay_version">Version %1$s is available. Update it in Options</string>
 </resources>

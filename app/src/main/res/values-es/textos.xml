@@ -37,7 +37,7 @@
     <string name="que_guion">Qué se quita y qué se queda</string>
     <string name="que_ublock">Bloqueador de anuncios, de la tienda de Mozilla</string>
     <string name="versiones">Versión</string>
-    <string name="que_actualizar">uBlock Origin y el script también se actualizan solos</string>
+    <string name="que_actualizar">uBlock Origin y el script se actualizan solos. Toca para mirarlo ahora</string>
     <string name="buscando">Buscando novedades…</string>
     <string name="volver">Volver</string>
     <string name="buscar">Buscar</string>
@@ -53,9 +53,9 @@
     <string name="que_perfil">Tus canciones y playlists, como las ven los demás</string>
     <string name="ajustes_cuenta">Ajustes de SoundCloud</string>
     <string name="que_cuenta">Correo, avisos y privacidad</string>
-    <string name="actualizar">Actualizar todo</string>
-    <string name="al_dia">Todo está al día</string>
-    <string name="bajando">Descargando la versión %1$s…</string>
+    <string name="actualizar">Actualizar app</string>
+    <string name="al_dia">Tienes la última versión</string>
+    <string name="bajando">Descargando… %1$d %%</string>
     <string name="no_instalada">No se ha podido instalar</string>
     <string name="idioma">Idioma</string>
     <string name="mas">Más opciones</string>
@@ -68,7 +68,7 @@
     <string name="no_se_pudo">No se ha podido. Prueba otra vez</string>
     <string name="ver_artista">Ir al artista</string>
     <string name="compartir">Compartir</string>
-    <string name="app_sin_mirar">uBlock Origin y el script están al día. La app no puede ver si hay versión nueva</string>
+    <string name="app_sin_mirar">No se ha podido mirar si hay versión nueva. Prueba en un momento</string>
     <string name="sobre_cancion">%1$s · Sobre esta canción</string>
     <string name="local">Local</string>
     <string name="en_el_movil">Música del móvil</string>
@@ -134,4 +134,7 @@
     <string name="busquedas_recientes">Búsquedas recientes</string>
     <string name="borrar_todo">Borrar todo</string>
     <string name="estilos">Vibes</string>
+    <string name="actualizar_a">Actualizar a la %1$s</string>
+    <string name="instalando_app">Instalando…</string>
+    <string name="hay_version">Ya está la versión %1$s. Actualízala en Opciones</string>
 </resources>

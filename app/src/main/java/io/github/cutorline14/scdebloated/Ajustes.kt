@@ -51,6 +51,11 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
             addView(texto(pantalla.getString(R.string.opciones), 24f, Paleta.texto, true).apply { setPadding(dp(8), 0, 0, 0) })
         })
         addView(rollo, LayoutParams(MATCH_PARENT, 0, 1f))
+        var antes = Actualizador.nueva
+        Actualizador.alCambiar = {
+            if (visibility == VISIBLE && antes?.version != Actualizador.nueva?.version) { rellenar(); rollo.post { rollo.smoothScrollTo(0, 0) } } else pintarBoton()
+            antes = Actualizador.nueva
+        }
     }
 
     fun abrir(animado: Boolean = true, desde: Int = 0) {
@@ -64,7 +69,7 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
 
     private fun rellenar() {
         contenido.removeAllViews()
-        val app = Actualizador.instalada(pantalla)
+        if (Actualizador.nueva != null) version()
 
         titulo(R.string.color)
         contenido.addView(tarjeta().apply {
@@ -111,15 +116,33 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
             })
         }
 
+        if (Actualizador.nueva == null) version()
+    }
+
+    /** La versión y su botón. Si hay una nueva, va arriba del todo. */
+    private fun version() {
         titulo(R.string.versiones)
         contenido.addView(tarjeta().apply {
-            addView(entrada(pantalla.getString(R.string.app), app, R.string.que_actualizar) { actualizar() })
-            addView(texto(pantalla.getString(R.string.actualizar), 16f, Paleta.sobreAcento, true).apply {
-                gravity = Gravity.CENTER
-                background = Dibujo.pulsable(Paleta.acento, dp(24))
-                setOnClickListener { actualizar() }
-            }, LayoutParams(MATCH_PARENT, dp(48)).apply { setMargins(dp(8), dp(4), dp(8), dp(8)) })
+            addView(entrada(pantalla.getString(R.string.app), Actualizador.instalada(pantalla), R.string.que_actualizar) { actualizarLoDemas() })
+            addView(botonActualizar, LayoutParams(MATCH_PARENT, dp(48)).apply { setMargins(dp(8), dp(4), dp(8), dp(8)) })
         })
+        pintarBoton()
+    }
+    private val botonActualizar get() = texto("", 16f, Paleta.sobreAcento, true).apply {
+        gravity = Gravity.CENTER
+        background = Dibujo.pulsable(Paleta.acento, dp(24))
+        setOnClickListener { actualizarApp() }
+        boton = this
+    }
+    private var boton: TextView? = null
+
+    private fun pintarBoton() {
+        boton?.text = when (Actualizador.paso) {
+            Actualizador.Paso.BUSCANDO -> pantalla.getString(R.string.buscando)
+            Actualizador.Paso.BAJANDO -> pantalla.getString(R.string.bajando, Actualizador.porcentaje)
+            Actualizador.Paso.INSTALANDO -> pantalla.getString(R.string.instalando_app)
+            Actualizador.Paso.QUIETO -> Actualizador.nueva?.let { pantalla.getString(R.string.actualizar_a, it.version) } ?: pantalla.getString(R.string.actualizar)
+        }
     }
 
     private fun preguntarSalir() = AlertDialog.Builder(pantalla, android.R.style.Theme_DeviceDefault_Dialog_Alert)
@@ -173,20 +196,20 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
         }
     }
 
-    /** Revisa las tres cosas: uBlock Origin y el script se ponen solos; la app la instala Android si aceptas. */
-    private fun actualizar() {
-        val decir = { que: Int -> Toast.makeText(pantalla, que, Toast.LENGTH_LONG).show() }
-        decir(R.string.buscando)
-        Motor.buscarActualizaciones {
-            Actualizador.buscar(pantalla) { nueva, mirado ->
-                if (visibility == VISIBLE) rellenar()
-                if (nueva == null) decir(if (mirado) R.string.al_dia else R.string.app_sin_mirar)
-                else {
-                    Toast.makeText(pantalla, pantalla.getString(R.string.bajando, nueva.version), Toast.LENGTH_LONG).show()
-                    Actualizador.instalar(pantalla, nueva) { decir(R.string.no_instalada) }
-                }
-            }
+    private fun decir(que: Int) = Toast.makeText(pantalla, que, Toast.LENGTH_LONG).show()
+
+    /** Un solo toque: busca, descarga e instala. Android pregunta antes de ponerla. */
+    private fun actualizarApp() {
+        if (Actualizador.nueva != null) return Actualizador.instalar(pantalla) { decir(R.string.no_instalada) }
+        Actualizador.buscar(pantalla) { mirado ->
+            if (Actualizador.nueva != null) actualizarApp() else decir(if (mirado) R.string.al_dia else R.string.app_sin_mirar)
         }
+    }
+
+    /** uBlock Origin y el script, que se ponen solos. */
+    private fun actualizarLoDemas() {
+        decir(R.string.buscando)
+        Motor.buscarActualizaciones { if (visibility == VISIBLE) rellenar(); decir(R.string.al_dia) }
     }
 
     /* ---------- Colores ---------- */

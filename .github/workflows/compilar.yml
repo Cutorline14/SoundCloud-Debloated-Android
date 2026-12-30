@@ -1,6 +1,6 @@
 name: Compilar
 # main: compila las APK del móvil y las publica, en unos minutos.
-# montaje: compila solo la del emulador y prueba la app en él. Es lo lento, para cambios grandes.
+# montaje: compila solo la del emulador y prueba la app en él, como si fuera una versión vieja para probar a actualizar. Es lo lento, para cambios grandes.
 on:
   push: { branches: [main, montaje], paths-ignore: ['*.md'] }
   workflow_dispatch:
@@ -30,7 +30,7 @@ jobs:
       - name: Compilar
 # main: compila las APK del móvil y las publica, en unos minutos.
 # montaje: compila solo la del emulador y prueba la app en él. Es lo lento, para cambios grandes.
-        run: gradle assembleRelease --console=plain --build-cache -Papp.abis=${{ github.ref_name == 'main' && 'arm64-v8a,armeabi-v7a' || 'x86_64' }} && ls -la app/build/outputs/apk/release
+        run: gradle assembleRelease --console=plain --build-cache -Papp.abis=${{ github.ref_name == 'main' && 'arm64-v8a,armeabi-v7a' || 'x86_64 -Papp.version=0.1.0' }} && ls -la app/build/outputs/apk/release
 
       - name: Preparar el emulador (aceleración y sitio en disco)
         if: github.ref_name == 'montaje'

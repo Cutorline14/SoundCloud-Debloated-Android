@@ -21,6 +21,9 @@ adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; foto bienvenida; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 1; foto estreno_cargando; sleep 25; foto estreno_continuar; pulsa "Continue"; sleep 1; foto inicio
 toca 475 1100 3; adb shell input swipe 270 900 270 300 300; sleep 2; foto opciones; atras 2; foto tras_opciones
 adb shell am start -W -n $P/.MainActivity --ez salir true >/dev/null; sleep 1; foto saliendo; sleep 22; foto fuera; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 3
+# Actualizar la app: hay una nueva, se descarga y Android pregunta. En el emulador no puede acabar de instalarse, que es de otro procesador
+adb shell appops set io.github.cutorline14.scdebloated REQUEST_INSTALL_PACKAGES allow
+toca 475 1100 3; foto u_opciones; pulsa "Update to[^\"]*"; sleep 4; foto u_bajando; for n in $(seq 25); do adb logcat -d | grep -aq "Instalación:\|No se ha podido instalar" && break; adb shell dumpsys window | grep -q "mCurrentFocus.*nstaller" && { sleep 1; foto u_pregunta; pulsa "Update"; }; sleep 3; done; sleep 2; foto u_final; adb logcat -d | grep -a "Instalación:\|No se ha podido instalar\|Versión nueva" | tail -4 | cut -c1-260; atras 3; toca 65 1100 5
 # Traducir los comentarios al español, encendido desde Opciones: tiene que traducirse solo al abrirlos, sin tocar nada
 toca 475 1100 3; adb shell input swipe 270 900 270 300 300; sleep 2; pulsa "Translate into"; sleep 2; for n in $(seq 14); do pulsa "Spanish" | grep -q "[0-9]" && break; adb shell input swipe 270 850 270 350 250; sleep 1; done; sleep 2; foto t_idioma; pulsa "Translate comments"; sleep 1; foto t_opciones; atras 3
 abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 12; toca 60 300 4; for n in 1 2 3 4; do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && break; toca 72 $((260+n*40)) 6; done

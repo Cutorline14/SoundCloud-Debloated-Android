@@ -106,6 +106,7 @@ class MainActivity : Activity(), Motor.Oyente {
         Motor.arrancar(this)
         web.setSession(Motor.sesion)
         alCambiar(Motor.estado)
+        if (savedInstanceState == null) Actualizador.buscar(applicationContext) { Actualizador.nueva?.let { Toast.makeText(this, getString(R.string.hay_version, it.version), Toast.LENGTH_LONG).show() } }
         if (Paleta.reabrirAjustes) { Paleta.reabrirAjustes = false; ajustes.abrir(animado = false) }
     }
 
