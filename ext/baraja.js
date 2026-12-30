@@ -360,11 +360,12 @@ if (!EN_MARCO) (() => {
       return salida;
     };
     // Darle al play a una que no se deja hace que SoundCloud pase a otra, como si hubieras pulsado siguiente. Eso no es pasar
-    pm.playCurrent = (como) => { if (orden?.dormida && !poniendo) return void despertar(); const antes = dandoAlPlay; dandoAlPlay = true; try { return suyo.playCurrent(como); } finally { dandoAlPlay = antes; } };
+    pm.playCurrent = (como) => { if (!poniendo && (orden?.dormida || deLaUltimaVez())) return void despertar(); const antes = dandoAlPlay; dandoAlPlay = true; try { return suyo.playCurrent(como); } finally { dandoAlPlay = antes; } };
     // El botón, las teclas, los auriculares, el final de cada canción y las que no se pueden poner
     pm.playNext = (como = {}) => {
       if (poniendo) return void (rechazada = true);
       if (orden && !eleccion && dandoAlPlay) return void (!yt && puesta() === toca() && noSePuede());
+      if (deLaUltimaVez()) return void despertar();
       if (!orden || eleccion) return suyo.playNext(como); // SoundCloud busca la primera que se pueda poner
       if (como.userInitiated === true) return void pasar(1);
       if (yt || (objetivo && objetivo.url !== puesta())) return; // un aviso atrasado de otra
@@ -468,6 +469,8 @@ if (!EN_MARCO) (() => {
   /* ---------- Vigilar ---------- */
   let ajena = { url: "", desde: 0 };
   const arranque = Date.now();
+  // Recién abierta, si SoundCloud va a arrancar por su cuenta con otra, se sigue con la que dejaste
+  const deLaUltimaVez = () => !orden && !eleccion && !!guardada && guardada.url !== puesta() && restaurar();
   function despertar() { orden.dormida = false; ejecutar(); }
   function vigilar() {
     mirarEleccion();
