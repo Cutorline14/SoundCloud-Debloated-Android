@@ -53,7 +53,7 @@
 
 /* Buscar */
 :root :is(.l-fixed-top, .l-fixed-left) { position: static !important; width: 100% !important; box-sizing: border-box; }
-:root .searchTitle { display: none !important; }
+:root :is(.searchTitle, .searchResultGroupHeading, .searchList__item:not(:has(.searchItem))) { display: none !important; }
 :root :is(.searchOptions, .searchOptions__scrollable) { position: static !important; height: auto !important; width: 100% !important; overflow: visible !important; }
 :root .searchOptions, :root .searchOptions :is(.searchOptions__scrollable, .searchOptions__scrollableInner, .searchOptions__container) { width: 100% !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box; overflow: visible !important; }
 /* Los apartados, como en la app de SoundCloud: letras con una raya debajo del elegido. Si no caben, se deslizan */
