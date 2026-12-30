@@ -37,7 +37,9 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
   const ir = async (ruta) => { await p.evaluate((x) => { const a = document.createElement("a"); a.href = x; document.body.append(a); a.click(); a.remove(); scrollTo(0, 0); }, ruta); for (let i = 0; i < 40 && !(await p.evaluate((x) => location.pathname === x && !!document.querySelector("#content .trackItem, #content .soundTitle__playButton, #content .sc-button-play, #content iframe"), ruta)); i++) await espera(200); await espera(500 + azar(900)); };
   const manda = (detail) => p.evaluate((d) => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: d })), detail);
   const tocaFila = (url) => p.evaluate((u) => { const f = [...document.querySelectorAll("#content .trackItem")].find((x) => x.querySelector(`a[href^="${CSS.escape(u).replace(/\\\//g, "/")}"]`)); const b = f?.querySelector(".sc-button-play"); if (!b) return false; b.click(); return true; }, url);
-  await abre();
+  const oye = () => p.evaluate(() => { window.nopuede ||= []; if (window.oyendo) return; window.oyendo = 1; document.addEventListener("sl-app-avisa", ({ detail }) => { const u = detail.match(/^orden:no se puede poner (.*)$/)?.[1]; if (u) { const s = window.motor.pm().getQueue().find((x) => (x.sound.get("permalink_url") || "").endsWith(u))?.sound; window.nopuede.push([u, s ? `sePuede=${s.isPlayable()} policy=${s.get("policy")} bloqueada=${s.isBlocked?.()}` : "no está en la cola"]); } }); });
+  await abre(); await oye();
+  await p.exposeFunction("apuntaFallida", () => {});
   /* Lo que debería sonar */
   let m = null; // { v: lista, i, suelta }
   const debe = () => m.v[m.i], mal = []; let pasos = 0, comprobadas = 0; const hechas = [];
@@ -47,19 +49,24 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
     return e;
   };
   const comprueba = async (que) => {
-    const e = await asienta(que); comprobadas++; hechas.push(que);
+    let e = await asienta(que); comprobadas++; hechas.push(que);
+    // Las que SoundCloud no deja poner se saltan: se quitan de la cuenta, y lo que toca es la siguiente en el mismo sentido
+    const nuevas = (await p.evaluate(() => window.nopuede.splice(0))).filter(([u]) => !fallida.has(u));
+    for (const [u, por] of nuevas) { fallida.add(u); di("NO SE DEJA", corta(u), por); }
+    if (nuevas.length && m && !m.suelta) { m = null; return true; }
     const fallos = [];
     if (e.toca !== e.puesta || e.barra !== e.puesta) fallos.push(`no coinciden toca=${corta(e.toca)} puesta=${corta(e.puesta)} barra=${corta(e.barra)}`);
     if (!m.suelta) {
       if (e.puesta !== debe()) fallos.push(`suena ${corta(e.puesta)} y debía ${corta(debe())}`);
-      else { if (!e.azar && JSON.stringify(e.urls.slice(e.va, e.va + 12)) !== JSON.stringify(m.v.slice(m.i, m.i + 12)) && !e.otras) fallos.push("el orden de detrás no es el de la lista: " + e.urls.slice(e.va, e.va + 5).map(corta) + " / " + m.v.slice(m.i, m.i + 5).map(corta)); if (m.gos.includes(debe()) !== e.yt) fallos.push(e.yt ? "suena por YouTube y no es Go+" : "es Go+ y no suena por YouTube"); }
+      else { if (!e.azar && JSON.stringify(e.urls.slice(e.va).filter((u) => !fallida.has(u)).slice(0, 12)) !== JSON.stringify(m.v.slice(m.i, m.i + 12)) && !e.otras) fallos.push("el orden de detrás no es el de la lista: " + e.urls.slice(e.va, e.va + 5).map(corta) + " / " + m.v.slice(m.i, m.i + 5).map(corta)); if (m.gos.includes(debe()) !== e.yt) fallos.push(e.yt ? "suena por YouTube y no es Go+" : "es Go+ y no suena por YouTube"); }
     }
     if (e.anuncio || e.mias > 2) fallos.push("restos " + e.anuncio + " " + e.mias);
     if (fallos.length) { mal.push(que); di("MAL", `[${comprobadas}]`, que, "→", fallos.join("; "), "| antes:", hechas.slice(-5, -1).join(" ; ")); m = null; return false; }
     return true;
   };
   const fallida = new Set(); // las que SoundCloud no deja poner: se quitan de la cuenta
-  const pone = async (l, k) => { if (!await tocaFila(l.v[k])) return false; m = { v: l.v, gos: l.gos, i: k }; return true; };
+  const limpia = () => { for (const l of listas) if (l.v.some((u) => fallida.has(u))) l.v = l.v.filter((u) => !fallida.has(u)); };
+  const pone = async (l, k) => { limpia(); if (!await tocaFila(l.v[k])) return false; m = { v: l.v, gos: l.gos, i: k }; return true; };
   let en = null; const listaEn = async (l) => { if (en !== l) { await ir(l.ruta); en = l; } };
   // Arrancar
   for (let v = 0; v < 6; v++) { const l = listas[0]; for (let i = 0; i < 4; i++) { const k = l.v.findIndex((u) => !l.gos.includes(u)); await tocaFila(l.v[k]); await espera(4000); if ((await ver()).puesta) { m = { v: l.v, gos: l.gos, i: k }; break; } } if (m) break; await abre(); }

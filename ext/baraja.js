@@ -317,6 +317,7 @@ if (!EN_MARCO) (() => {
     ultimoFallo = Date.now();
     if (seguidas > 15) return void (objetivo = null); // si ninguna se deja, no se dan vueltas sin parar
     const hacia = sentido < 0 && orden.va > 0 ? -1 : 1;
+    avisar("no se puede poner " + toca());
     orden.quitadas.add(toca());
     setTimeout(() => { pasos += hacia; darPasos(); }, 0);
   }
@@ -396,12 +397,13 @@ if (!EN_MARCO) (() => {
     volverAtras: (f) => { volverAtras = () => { if (!alMando() || !orden) f(); else atras(); }; }
   })) cambiar({ deLista, normalTras, intercalar, adelantar, retroceder, esperarTurno, anadirACola, seguir, volverAtras }[como]);
   // Las Go+ que eliges tú
+  const rutaDeCaja = (caja) => { const tarjeta = caja.closest(".sound.playlist"); return tarjeta ? soloRuta(uno("a.soundTitle__title", tarjeta)?.getAttribute("href")) : location.pathname; };
   let enCaja = null;
   ponerGo = (caja, parte) => { enCaja = caja; try { return delScript.ponerGo(caja, parte); } finally { enCaja = null; } };
   ponerYoutube = (pista, lugar, ...resto) => {
     if (mia || !buscarGestor() || pista.url === toca()) return delScript.ponerYoutube(pista, lugar, ...resto);
     if (reintentando()) return true; // era otro intento de una que ya has dejado atrás
-    const tarjeta = enCaja?.closest(".sound.playlist"), ruta = !enCaja ? "" : tarjeta ? soloRuta(uno("a.soundTitle__title", tarjeta)?.getAttribute("href")) : location.pathname;
+    const ruta = enCaja ? rutaDeCaja(enCaja) : "";
     olvidarLoPendiente();
     eleccion = null;
     pm.pauseCurrent();
@@ -409,6 +411,19 @@ if (!EN_MARCO) (() => {
     if (bien !== false && !(guardada?.url === pista.url && !enCaja && restaurar())) empezar(ruta, pista);
     return bien;
   };
+
+  // Si tocas en una playlist la misma que ya suena, no se vuelve a poner, pero desde ahora se sigue por esa playlist
+  COMUN.tocadaLaMisma = (caja) => {
+    const ruta = rutaDeCaja(caja);
+    if (!pm || eleccion || !conNombre(ruta) || rutaDe(caja) !== puesta() || (sinClave(orden?.ruta || "") === sinClave(ruta) && !orden.otras)) return;
+    olvidarLoPendiente();
+    if (!yt) guardarLista(sitioDe(caja));
+    empezar(ruta, pistaPuesta());
+  };
+  window.addEventListener("click", ({ target }) => {
+    const caja = target.closest?.(".sc-button-play") && target.closest(PISTA);
+    if (caja) COMUN.tocadaLaMisma(caja);
+  }, true);
 
   /* ---------- Vigilar ---------- */
   let ajena = { url: "", desde: 0 };

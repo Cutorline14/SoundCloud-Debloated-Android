@@ -239,6 +239,7 @@ if (EN_LA_PRINCIPAL) {
     if (!play) return;
     parar(e);
     if (cancion.corta !== laQueSuena()) return play.click();
+    COMUN.tocadaLaMisma?.(caja);
     avisarApp("abrir");
     if (!deLaBarra(".playControls__play")?.classList.contains("playing")) play.click();
   }, true);
