@@ -28,7 +28,7 @@ toca 270 400 4; estado "otra vez sonando"
 # Una canción suelta: detrás tienen que venir recomendadas, y al pasar el reloj no puede ir hacia atrás
 suelta(){ echo "SUELTA $1 $(adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -oE '"(suena|titulo|tiempo|duracion|youtube|portadaSiguiente)":("[^"]*"|[^,}]*)' | tr '\n' ' ')"; }
 atras 2; abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 14; toca 60 300 4; for n in 1 2 3; do suelta puesta | grep -qi alone && break; toca 72 $((260+n*40)) 6; done
-suelta puesta; toca 150 1005 4; toca 475 1077 6; foto suelta_cola; atras 2
+suelta puesta; toca 150 1005 4; toca 475 1077 9; foto suelta_cola; atras 2
 for n in 1 2 3 4; do adb shell input swipe 420 400 80 400 200; sleep 1; foto "suelta_$n"; sleep 6; suelta $n; done
 atras 2; abrir "https://soundcloud.com/search/sounds?q=nino%20bravo"; sleep 12; toca 200 262 4; suene; toca 150 1005 5
 toca 312 1077 5; foto comentarios

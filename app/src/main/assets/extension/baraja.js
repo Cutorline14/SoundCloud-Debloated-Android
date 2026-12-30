@@ -160,7 +160,7 @@ if (!EN_MARCO) (() => {
     if (!actual || cola.length || (ruta && !encendido() && (!pedida || pedida.llegando))) return false; // la playlist aún puede llegar
     if (yt) return !yt.espera && !deLista(ancla).length && !normalTras(lugarDe(actual));
     const faltan = pm.getQueue().length - 1 - pm.getQueueState().currentIndex;
-    return faltan <= 0 && !deLista(actual).length && !(pm.getQueue().length > 1 && pm.hasMoreAhead?.());
+    return faltan <= 0 && !deLista(actual).length;
   }
   // Desde aquí también lleva el orden la app. Con «repetir» puesto se queda dando vueltas a lo que hay
   function recomendar() {
@@ -169,7 +169,8 @@ if (!EN_MARCO) (() => {
     baraja = { fija: !encendido(), ruta: "", elegida: lista.ruta, pistas, orden: [...pistas.keys()], va: pistas.size - 1, otras: repite() !== "all", completa: null };
     traerOtras();
   }
-  const seguirSuelta = () => { if (baraja || !sola()) return false; recomendar(); return pasar(1); };
+  const tieneMas = () => !yt && !!pm.hasMoreAhead?.(); // SoundCloud sabe seguir él, pero no las trae hasta que hacen falta
+  const seguirSuelta = () => { if (baraja || !sola() || tieneMas()) return false; recomendar(); return pasar(1); };
   let solaDesde = 0;
   let esperandola = false;
   function porLlegar() {
@@ -416,7 +417,8 @@ if (!EN_MARCO) (() => {
     if (!encendido() && !baraja) asumir();
     // Al ponerla, SoundCloud tarda un momento en llenar su cola
     if (baraja || !sola()) solaDesde = 0;
-    else if (Date.now() - (solaDesde ||= Date.now()) > 1000) recomendar();
+    else if (!solaDesde) { solaDesde = Date.now(); if (tieneMas()) pm.pullNext(10); } // que las traiga ya, para verlas en «A continuación»
+    else if (Date.now() - solaDesde > (tieneMas() ? 3000 : 1000)) recomendar();
     apuntarLados();
     if (!llevaElOrden()) return;
     if (!dentro()) return;

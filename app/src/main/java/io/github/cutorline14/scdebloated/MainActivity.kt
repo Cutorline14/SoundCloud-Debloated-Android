@@ -82,6 +82,7 @@ class MainActivity : Activity(), Motor.Oyente {
     private var destino = "" // la sección a la que se está yendo
     private var destinoHasta = 0L
     private var entrandoHasta = 0L
+    private var saliendoHasta = 0L
 
     private class Ventana(val sesion: GeckoSession, val vista: View, val web: GeckoView)
 
@@ -202,9 +203,11 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun salir() {
         sinCuenta = false
         sesionVista = false
+        saliendoHasta = System.currentTimeMillis() + 3000
         enLocal = false
         if (reproductor.visibility == View.VISIBLE) reproductor.cerrar()
         Motor.salir()
+        alCambiar(Motor.estado)
     }
 
     /** Sin sesión solo se ve la bienvenida o la página de entrar, nunca la web a medias. */
@@ -216,15 +219,16 @@ class MainActivity : Activity(), Motor.Oyente {
         val esperando = System.currentTimeMillis() < entrandoHasta
         val fuera = sesion == "no" && !sinCuenta
         val preparando = !estado.optBoolean("listo") && !sinCuenta // cargando las secciones por primera vez
+        val saliendo = System.currentTimeMillis() < saliendoHasta
         val lista = sesion.isNotEmpty() && !fuera && !entrando && !preparando
         if (lista && estreno == Estreno.PENDIENTE) estrenar(conSesion = sesion == "si")
         val estrenando = estreno == Estreno.CARGANDO || estreno == Estreno.CARGADO
         bienvenida.ensenar(when {
             estreno == Estreno.CARGADO -> Bienvenida.Paso.CONTINUAR
-            estrenando || sesion.isEmpty() || esperando || (preparando && !fuera) -> Bienvenida.Paso.CARGANDO
+            saliendo || estrenando || sesion.isEmpty() || esperando || (preparando && !fuera) -> Bienvenida.Paso.CARGANDO
             else -> Bienvenida.Paso.ENTRAR
         })
-        bienvenida.visibility = if (estrenando || (sesion.isEmpty() && !sinCuenta && !sesionVista) || (preparando && !entrando) || (fuera && !entrando)) View.VISIBLE else View.GONE
+        bienvenida.visibility = if (saliendo || estrenando || (sesion.isEmpty() && !sinCuenta && !sesionVista) || (preparando && !entrando) || (fuera && !entrando)) View.VISIBLE else View.GONE
         if (sesion.isNotEmpty()) sesionVista = true
         val solo = fuera || bienvenida.visibility == View.VISIBLE
         arriba.alpha = if (solo) 0f else 1f
