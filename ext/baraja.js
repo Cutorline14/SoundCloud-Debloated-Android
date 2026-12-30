@@ -96,6 +96,8 @@ if (!EN_MARCO) (() => {
 
   // La lista de la página de la que se ha pulsado. El script la apunta justo antes, con las Go+ en su sitio
   const deLaPagina = (ruta, url) => (lugarDe(url) >= 0 && sinClave(lista.ruta || "") === sinClave(ruta) ? [...lista.pistas] : null);
+  // Si en ella hay alguna en gris, que el script no apunta, no se sabe si es que no se puede nunca o solo ahora: mejor la entera
+  const hayGrises = () => !!lista.sitio?.isConnected && todos(PISTA, lista.sitio).some((caja) => uno(".sc-button-play.sc-button-disabled:not([data-sl-go-play])", caja));
 
   function empezar(ruta, actual, { sonidos = null, desdeInicio = false } = {}) {
     const azar = encendido(), cual = sinClave(ruta);
@@ -111,6 +113,7 @@ if (!EN_MARCO) (() => {
     }
     const esta = orden = { ruta, azar, manual: false, otras: false, base: null, pistas: new Map([[actual.url, actual]]), urls: [actual.url], va: 0, anadidas: new Set(), quitadas: new Set(), desdeInicio: desdeInicio && !azar && conNombre(ruta) ? Date.now() : 0 };
     const sabida = conNombre(ruta) && enteras.get(cual)?.pistas;
+    esta.dudosa = !sabida && conNombre(ruta) && hayGrises();
     const primera = sabida || deLaPagina(ruta, actual.url) || (sonidos?.length > 1 && sonidos.some((p) => p.url === actual.url) && sonidos.every((p) => p.titulo) ? sonidos : null);
     if (primera) colocar(esta, primera);
     if (sabida) desdeElPrincipio(esta);
@@ -232,6 +235,7 @@ if (!EN_MARCO) (() => {
   }
   // Un paso. Devuelve si se ha movido, o nada si hay que esperar a que llegue algo
   function unPaso(hacia) {
+    if (orden.dudosa && orden.llegando) return null;
     if (hacia < 0) { if (orden.va > 0) orden.va--; else return "principio"; return true; }
     if (orden.va + 1 < orden.urls.length) { orden.va++; return true; }
     if (orden.llegando) return null;
@@ -347,7 +351,7 @@ if (!EN_MARCO) (() => {
       if (cerrado()) return suyo.playSource(fuente, sonido, ...resto);
       olvidarLoPendiente();
       const sonidos = (() => { try { return (fuente.getSounds?.() || []).map((s) => ({ ...deSonido(s), id: s.id })); } catch { return []; } })();
-      eleccion = { ruta: rutaDeFuente(fuente), url: rutaDeSonido(sonido), sonidos, desdeInicio: !sonido, cuando: Date.now(), antes: pm.getCurrentQueueItem() };
+      eleccion = { ruta: rutaDeFuente(fuente), url: rutaDeSonido(sonido), pista: sonido && deSonido(sonido), sonidos, desdeInicio: !sonido, cuando: Date.now(), antes: pm.getCurrentQueueItem() };
       if (yt) cerrarYoutube();
       const salida = suyo.playSource(fuente, sonido, ...resto);
       mirarEleccion();
@@ -387,12 +391,13 @@ if (!EN_MARCO) (() => {
     if (!eleccion) return;
     const ahora = yt ? "" : puesta(), lleva = Date.now() - eleccion.cuando;
     if (lleva > 12000) { pasos = 0; return void (eleccion = null); }
-    // Si la elegida no se deja, SoundCloud pone la siguiente que pueda. Mientras siga la de antes, no ha llegado
-    if (!ahora || (eleccion.url ? ahora !== eleccion.url && (lleva < 2500 || pm.getCurrentQueueItem() === eleccion.antes) : pm.getCurrentQueueItem() === eleccion.antes && lleva < 2500)) return;
-    const { ruta, sonidos, desdeInicio } = eleccion;
+    if (!ahora || (ahora !== eleccion.url && pm.getCurrentQueueItem() === eleccion.antes && lleva < 2500)) return;
+    const { ruta, url, pista, sonidos, desdeInicio } = eleccion, otra = !!url && ahora !== url && !!pista.titulo;
     eleccion = null;
-    empezar(ruta, pistaPuesta(), { sonidos, desdeInicio });
-    darPasos();
+    // Si la que elegiste está en gris o es Go+, SoundCloud pone otra en su lugar: se pone la tuya con YouTube
+    empezar(ruta, otra ? pista : pistaPuesta(), { sonidos, desdeInicio });
+    if (!otra || pasos) return darPasos();
+    if (pista.go) ejecutar(); else noSePuede();
   }
 
   /* Lo que cambia en el script: ya no decide nada */
