@@ -88,6 +88,8 @@
 :root #content .sound :is(.soundTitle__additionalContainer, .sound__waveform, .commentForm, .sound__trackList, .soundContext, .purchaseLink__container) { display: none !important; }
 :root #content .sound__footer, :root #content .sound__soundActions { flex: none; width: auto !important; margin: 0 !important; padding: 0 !important; }
 
+/* Al tocar, el artista se queda como si tuviera el ratón encima: que no se apague */
+:root #content .sound .soundTitle__username, :root #content .sound .soundTitle__username:hover * { color: var(--secondary-color) !important; opacity: 1 !important; }
 /* Debajo del artista, las veces que se ha oído; en la que suena, «Playing» en su lugar */
 :root #content .sound__content { position: relative; }
 :root #content .sound:is(:has(.sc-ministats-plays), [data-sl-esta]) .sound__header { padding-bottom: 20px !important; }
