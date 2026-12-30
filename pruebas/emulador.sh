@@ -59,6 +59,13 @@ atras 2; foto sin_cola; atras 2; for n in 1 2; do adb shell input swipe 270 900 
 toca 150 1005 4; toca 63 1077 5; foto barajada; echo "ALEATORIO $(cual)"
 for n in $(seq 5); do adb shell input keyevent 87; sleep 4; echo "PASO $n $(cual)"; done
 adb logcat -d | grep -a "Aviso baraja" | tail -4 | cut -c1-200
+# Deslizar rapidísimo, en orden: de la primera, 6 seguidas tienen que llevar a la séptima; y 4 atrás, a la tercera
+adb shell input keyevent 127; sleep 1; toca 63 1077 3; atras 2; for n in 1 2 3 4; do adb shell input swipe 270 300 270 900 150; done; sleep 2; foto lista_arriba
+toca 72 513 7; echo "RAPIDO inicio $(cual)"; toca 150 1005 4
+adb shell "for i in 1 2 3 4 5 6; do input swipe 420 400 120 400 70; done"; sleep 1; foto rapido_1; sleep 6; echo "RAPIDO +6 $(cual)"; foto rapido_2
+adb shell "for i in 1 2 3 4; do input swipe 120 400 420 400 70; done"; sleep 7; echo "RAPIDO -4 $(cual)"; foto rapido_3
+adb shell "for i in 1 2 3; do input swipe 420 400 120 400 70; input swipe 120 400 420 400 70; done"; sleep 7; echo "RAPIDO vaiven $(cual)"
+adb logcat -d -s SCD:I | grep -a "Orden siguiente\|Orden anterior" | awk '{print $NF}' | sort | uniq -c | tr '\n' ' '; echo " ORDENES"
 # De un comentario al perfil de quien lo escribe, y del reproductor a la playlist
 donde(){ echo "DONDE $1 $(adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -oE '"(ruta|lista)":("[^"]*"|\{[^}]*\}|null)' | tr '\n' ' ')"; }
 donde antes; toca 312 1077 6; foto comentarios_lista; toca 42 471 10; foto perfil; donde perfil
