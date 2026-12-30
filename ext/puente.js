@@ -91,7 +91,7 @@
     function vecinas(cancion, aleatorio) {
       // En una playlist, baraja.js dice cuáles son de verdad
       const { de, antes, despues } = JSON.parse(document.documentElement.dataset.slLados || "{}");
-      if (de && de === sinClave(cancion)) return { portadaAnterior: enGrande(antes), portadaSiguiente: enGrande(despues) };
+      if (de && de === sinClave(cancion)) return { portadaAnterior: enGrande(`url("${antes}")`), portadaSiguiente: enGrande(`url("${despues}")`) };
       const guardada = localStorage.getItem("sl-lista") || "", clave = cancion + aleatorio + guardada.length;
       if (clave === lados.clave && (lados.portadaSiguiente || Date.now() - lados.cuando < 5000)) return lados;
       let pistas = [];
@@ -139,15 +139,24 @@
       };
     }
     let ultimo = "";
-    setInterval(() => {
+    function contar() {
       if (document.documentElement.hasAttribute("data-sl-reintento")) return;
       let ahora = estado();
       recordar(ahora);
       if (ultima) ahora = { ...ahora, ...ultima, youtube: true, gusta: "" };
+      // Si se acaba de pasar de canción, se enseña ya la que viene aunque la web aún la esté poniendo
+      const viene = document.documentElement.dataset.slObjetivo;
+      if (viene) {
+        const nueva = JSON.parse(viene);
+        nueva.portada = enGrande(`url("${nueva.portada}")`);
+        ahora = { ...ahora, ...nueva, ...vecinas(nueva.cancion, ahora.aleatorio), tiempo: 0, suena: true, gusta: nueva.cancion === sinClave(ahora.cancion) ? ahora.gusta : "" };
+      }
       const texto = JSON.stringify(ahora);
       if (texto !== ultimo) app.postMessage(ahora);
       ultimo = texto;
-    }, 500);
+    }
+    setInterval(contar, 500);
+    document.addEventListener("sl-app-ya", contar);
 
     document.addEventListener("sl-app-avisa", ({ detail }) => browser.runtime.sendMessage({ tipo: "aviso", texto: detail }));
 
@@ -250,9 +259,13 @@
       if (boton) boton.click();
       else if (veces) setTimeout(poner, 500, ruta, veces - 1, turno);
     }
+    // Quien lleva el orden es baraja.js: se le dice cuántas hay que pasar, y no se pierde ninguna. Si no está, los botones de siempre
+    const manda = () => !!document.documentElement.dataset.slManda;
+    const pedir = (detail) => { ultima = null; document.dispatchEvent(new CustomEvent("sl-app-orden", { detail })); };
     const pulsar = {
       play: () => pieza(".playControls__play")?.click(),
       siguiente() {
+        if (manda()) return pedir("pasar:1");
         const antes = estado();
         pieza(".playControls__next")?.click();
         // Alguna vez SoundCloud no hace caso al primer toque: si sigue la misma, se repite una vez
@@ -263,6 +276,7 @@
       },
       // Al deslizar se quiere la de antes, no empezar esta de nuevo
       "anterior-ya"() {
+        if (manda()) return pedir("pasar:-1");
         document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "saltar:0" }));
         setTimeout(() => pieza(".playControls__prev")?.click(), 200);
       },
@@ -273,7 +287,7 @@
         if (boton) boton.click();
         else ir("/signin");
       },
-      anterior: () => pieza(".playControls__prev")?.click(),
+      anterior: () => (manda() ? pedir("atras") : pieza(".playControls__prev")?.click()),
       gusta() {
         const suyo = uno(".playbackSoundBadge__like", pieza(".playControls__soundBadge") || document.createElement("i"));
         if (suyo) suyo.click();
@@ -302,7 +316,7 @@ app.onMessage.addListener(({ orden, ruta, parte }) => {
   const youtube = !!ultima ||
     !!uno(".playControls.sl-con-yt");
 
-  if (ultima && ["play", "siguiente"].includes(orden)) {
+  if (ultima && (orden === "play" || (orden === "siguiente" && !document.documentElement.dataset.slManda))) {
     retomar();
 
     if (orden === "siguiente")

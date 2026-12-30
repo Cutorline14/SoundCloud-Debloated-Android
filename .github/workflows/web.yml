@@ -8,4 +8,4 @@ jobs:
       - run: npm i --silent playwright && npx playwright install --with-deps firefox >/dev/null 2>&1
       # Sin tarjeta de sonido las canciones no avanzan
       - run: sudo apt-get install -y -qq ffmpeg pulseaudio >/dev/null 2>&1; pulseaudio --start --exit-idle-time=-1; pactl load-module module-null-sink; pactl info | grep -i sink
-      - run: timeout 500 node pruebas/mirar.js
+      - run: timeout 640 node pruebas/mirar.js
