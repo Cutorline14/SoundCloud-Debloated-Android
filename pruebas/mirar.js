@@ -39,7 +39,7 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
     await x.fulfill({ status: res.status(), headers: h, body: (await res.text()).replace(/<head[^>]*>/i, (m) => m + "<script>" + codigo.replace(/<\/script/gi, "<\\/script") + "</script>") });
   });
   await ctx.route(/audio-ads|adswizz|doubleclick|securepubads|aditude|criteo|amazon-adsystem|prebid/, (x) => x.abort());
-  const abre = async () => { await p.goto("https://soundcloud.com" + listas[0].ruta, { waitUntil: "domcontentloaded" }); await espera(8000); await p.evaluate(() => { setInterval(() => document.querySelector(".modal__closeButton")?.click(), 700); }); };
+  const abre = async () => { await p.goto("https://soundcloud.com" + listas[0].ruta, { waitUntil: "domcontentloaded" }); await espera(8000); await p.evaluate(() => {  }); };
   const ver = () => p.evaluate(() => window.motor.ver());
   const ir = async (ruta) => { await p.evaluate((x) => { const a = document.createElement("a"); a.href = x; document.body.append(a); a.click(); a.remove(); scrollTo(0, 0); }, ruta); for (let i = 0; i < 40 && !(await p.evaluate((x) => location.pathname === x && !!document.querySelector("#content .trackItem, #content .soundTitle__playButton, #content .sc-button-play, #content iframe"), ruta)); i++) await espera(200); await espera(500 + azar(900)); };
   const manda = (detail) => p.evaluate((d) => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: d })), detail);
@@ -79,10 +79,11 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
   for (let v = 0; v < 8 && !m; v++) {
     if (v) { await abre(); await oye(); }
     const l = listas[0], k = l.v.findIndex((u) => !l.gos.includes(u));
-    for (let i = 0; i < 5 && !m; i++) { await tocaFila(l.v[k]); await espera(3500); if ((await ver()).puesta) m = { v: l.v, gos: l.gos, i: k }; }
+    for (let i = 0; i < 5 && !m; i++) { await tocaFila(l.v[k]); await espera(3500); await p.evaluate(() => document.querySelector(".modal__closeButton")?.click()); await espera(1800); if ((await ver()).puesta) m = { v: l.v, gos: l.gos, i: k }; }
     if (!m) di("ARRANCANDO", v, await p.evaluate(() => JSON.stringify({ pm: !!window.motor?.pm(), filas: document.querySelectorAll("#content .trackItem").length, modal: [...document.querySelectorAll(".modal, .webAuthContainerWrapper:not(.hidden)")].filter((x) => x.getClientRects().length).map((x) => x.className.slice(0, 60)), boton: document.querySelector("#content .trackItem .sc-button-play")?.className, ruta: location.pathname, texto: document.body.innerText.slice(0, 160) })));
   }
   en = listas[0]; if (!m) { di("NO ARRANCA"); return nav.close(); }
+  await p.evaluate(() => setInterval(() => document.querySelector(".modal__closeButton")?.click(), 2500));
   await comprueba("arranque");
   const limite = Date.now() + (MODO === "corto" ? 150000 : 400000), tipos = {};
   while (Date.now() < limite && mal.length < 12) {
