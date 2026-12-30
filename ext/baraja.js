@@ -441,9 +441,12 @@ if (!EN_MARCO) (() => {
       if (orden && !eleccion && dandoAlPlay) return void (!yt && puesta() === toca() && noSePuede());
       if (deLaUltimaVez()) return void despertar();
       if (!orden || eleccion) return suyo.playNext(como); // SoundCloud busca la primera que se pueda poner
-      if (como.userInitiated === true) return void pasar(1);
-      if (yt || (objetivo && objetivo.url !== puesta())) return; // un aviso atrasado de otra
-      if (!pm.getCurrentSound()?.isPlayable()) return noSePuede();
+      // Con YouTube puesto, o esperando la lista, esto solo es SoundCloud queriendo saltarse la suya, que no se puede poner. A veces
+      // tarda en darse cuenta y lo dice como si hubieras pulsado siguiente
+      if (yt || falta()) return;
+      if (como.userInitiated === true && pm.getCurrentSound()?.isPlayable()) return void pasar(1);
+      if ((objetivo && objetivo.url !== puesta())) return; // un aviso atrasado de otra
+      if (!pm.getCurrentSound()?.isPlayable()) return void (puesta() === toca() && noSePuede());
       if (repite() === "one") return suyo.playNext(como);
       pasar(1);
     };
