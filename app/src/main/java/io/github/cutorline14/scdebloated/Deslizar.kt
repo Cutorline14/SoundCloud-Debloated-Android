@@ -40,6 +40,8 @@ class Deslizar(
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     vista.isPressed = false
                     val suelta = toque.actionMasked == MotionEvent.ACTION_UP
+                    // Si va muy rápido, Android solo cuenta dónde empieza y dónde acaba: no es un toque
+                    if (eje == 0 && maxOf(abs(dx), abs(dy)) > margen) { eje = if (abs(dx) > abs(dy)) 1 else 2; if (eje == 1) paso.mover(dx) }
                     when {
                         suelta && eje == 0 -> alTocar()
                         // Lejos, o cerca pero de un tirón rápido
