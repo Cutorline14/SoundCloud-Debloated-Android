@@ -53,7 +53,7 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
   const debe = () => m.v[m.i], mal = []; let pasos = 0, comprobadas = 0; const hechas = [];
   const asienta = async (que, max = fs.existsSync("pruebas/lento.txt") ? 22000 : 9000) => {
     const fin = Date.now() + max; let e, seguidas = 0, antes = "";
-    while (Date.now() < fin) { e = await ver(); const quieto = !e.objetivo && !e.pasos && !e.eleccion && e.toca === e.puesta && e.barra === e.puesta && !e.anuncio; seguidas = quieto && e.puesta === antes ? seguidas + 1 : 0; antes = e.puesta; if (seguidas >= 4 && (!m || m.suelta || e.puesta === debe())) break; await espera(150); }
+    while (Date.now() < fin) { e = await ver(); const quieto = !e.llegando && !e.objetivo && !e.pasos && !e.eleccion && e.toca === e.puesta && e.barra === e.puesta && !e.anuncio; seguidas = quieto && e.puesta === antes ? seguidas + 1 : 0; antes = e.puesta; if (seguidas >= 4 && (!m || m.suelta || e.puesta === debe())) break; await espera(150); }
     return e;
   };
   const comprueba = async (que) => {
