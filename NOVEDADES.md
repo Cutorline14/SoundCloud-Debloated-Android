@@ -1,6 +1,6 @@
-Instala **SC-Debloated-0.5.14.apk** encima de la anterior: no se pierde la sesión.
+Instala **SC-Debloated-0.5.15.apk** encima de la anterior: no se pierde la sesión.
 
-- **Siempre hay otra canción:** si pones una suelta, como las de Inicio, detrás vienen las que recomienda SoundCloud. También se ven en «A continuación».
-- **El reloj del reproductor:** ya no salta hacia atrás ni enseña un momento los minutos de la canción anterior. La onda cambia de una a otra más suave.
-- **Traducción con IA:** repasa los comentarios que se deja sin traducir.
-- **Iniciar sesión** ya es obligatorio para usar la app. Para salir, Opciones → Cuenta → Cerrar sesión.
+- **Pasar de canción, rehecho entero:** el orden es siempre el de la lista de la que has puesto la canción, vengas de donde vengas. No se saltan canciones ni se cuelan de otras listas.
+- **Pasar muy rápido:** se cuentan todos los gestos y suena directamente la última. La pantalla cambia al momento.
+- **Canciones que SoundCloud no deja poner:** en vez de saltarlas, suenan con YouTube.
+- **Al volver a abrir la app** se sigue por la misma lista y por donde ibas.

@@ -42,7 +42,8 @@ class Deslizar(
                     val suelta = toque.actionMasked == MotionEvent.ACTION_UP
                     when {
                         suelta && eje == 0 -> alTocar()
-                        suelta && eje == 1 && abs(dx) > 70 * densidad -> paso.cambiar(if (dx < 0) 1 else -1)
+                        // Lejos, o cerca pero de un tirón rápido
+                        suelta && eje == 1 && abs(dx) > (if (toque.eventTime - toque.downTime < 250) 28 else 70) * densidad -> paso.cambiar(if (dx < 0) 1 else -1)
                         eje == 1 -> paso.volver()
                     }
                     if (eje == 2) alBajar?.invoke(dy.coerceAtLeast(0f), true)
@@ -60,20 +61,37 @@ class Deslizar(
 
 /** En la tarjeta pequeña: la canción sale por un lado y la nueva entra por el otro cuando ya se sabe cuál es. */
 class PasoDeTarjeta(private val vista: View) : Paso {
-    private var esperando = 0
+    private var esperando = 0 // hacia dónde ha salido la de antes
+    private var saliendo = false
+    private var llegada = false
 
-    override fun mover(dx: Float) { vista.translationX = dx; vista.alpha = 1 - (abs(dx) / vista.width).coerceAtMost(.7f) }
+    override fun mover(dx: Float) {
+        vista.animate().cancel()
+        vista.removeCallbacks(entrar)
+        esperando = 0
+        vista.translationX = dx
+        vista.alpha = 1 - (abs(dx) / vista.width).coerceAtMost(.7f)
+    }
     override fun volver() { vista.animate().translationX(0f).alpha(1f).setDuration(150).start() }
 
     override fun cambiar(sentido: Int) {
+        vista.removeCallbacks(entrar)
+        esperando = sentido
+        saliendo = true
+        llegada = false
         vista.animate().translationX(-sentido * vista.width.toFloat()).alpha(0f).setDuration(130).withEndAction {
-            esperando = sentido
-            Deslizar.pedir(sentido)
-            vista.postDelayed(entrar, 1800) // si no hay otra, vuelve la misma
+            saliendo = false
+            if (llegada) entrar.run() else vista.postDelayed(entrar, 1800) // si no hay otra, vuelve la misma
         }.start()
+        Deslizar.pedir(sentido) // ya, sin esperar a la animación: si deslizas otra vez enseguida, esta no se pierde
     }
 
-    fun llegar() { if (esperando != 0) { vista.removeCallbacks(entrar); entrar.run() } }
+    fun llegar() {
+        if (esperando == 0) return
+        if (saliendo) { llegada = true; return }
+        vista.removeCallbacks(entrar)
+        entrar.run()
+    }
 
     private val entrar = Runnable {
         if (esperando == 0) return@Runnable

@@ -64,7 +64,6 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
 
     /* ---------- Pasar de canción ---------- */
     private var vecinas = mapOf<Int, String>() // las portadas de los lados: 1 la siguiente, -1 la anterior
-    private var tituloAntes = ""
 
     private fun prepararVecinas(estado: JSONObject) {
         vecinas = mapOf(1 to estado.optString("portadaSiguiente"), -1 to estado.optString("portadaAnterior"))
@@ -74,15 +73,22 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         }
     }
 
-    /** Se mueve la canción entera, con la portada de al lado pegada detrás. */
+    /**
+     * Se mueve la canción entera, con la portada de al lado pegada detrás. La orden de pasar sale en cuanto se suelta el dedo, no al
+     * acabar la animación: si vuelves a deslizar antes, la animación se remata de golpe y no se pierde ninguna.
+     */
     private val paso = object : Paso {
         private var lado = 0
+        private var rematar: (() -> Unit)? = null
 
         override fun mover(dx: Float) {
+            rematar?.invoke()
+            for (parte in cancion + vecina) parte.animate().cancel()
             val nuevo = if (dx < 0) 1 else -1
             if (nuevo != lado || vecina.visibility != VISIBLE) {
                 lado = nuevo
-                vecina.setImageBitmap(fotos[vecinas[lado].orEmpty()])
+                // Si la de antes aún no ha llegado, no se sabe cuál es la de al lado
+                vecina.setImageBitmap(if (pasando) null else fotos[vecinas[lado].orEmpty()])
                 vecina.mover(0f)
                 vecina.visibility = VISIBLE
             }
@@ -96,13 +102,16 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         }
 
         override fun cambiar(sentido: Int) {
+            rematar?.invoke()
             if (vecina.visibility != VISIBLE || lado != sentido) mover(-sentido.toFloat())
+            val direccion = if (pasando) "" else vecinas[sentido].orEmpty()
+            if (!pasando) cancionAntes = cancionActual
+            removeCallbacks(llegar)
             pasando = true
-            tituloAntes = titulo.text.toString()
-            for (parte in cancion) parte.animate().translationX(-sentido * width.toFloat()).setDuration(220).start()
-            vecina.animate().translationX(0f).setDuration(220).withEndAction {
+            rematar = {
+                rematar = null
+                for (parte in cancion + vecina) parte.animate().cancel()
                 // La de al lado se queda como portada; las letras y la onda esperan a la canción nueva
-                val direccion = vecinas[sentido].orEmpty()
                 val foto = fotos[direccion]
                 puesta = if (foto != null) direccion else ""
                 portada.setImageBitmap(foto)
@@ -110,11 +119,20 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
                 for (parte in listOf(letras, onda)) parte.alpha = 0f
                 for (parte in cancion) parte.translationX = 0f
                 vecina.visibility = GONE
-                Deslizar.pedir(sentido)
                 postDelayed(llegar, 2500) // si no hay otra, vuelve la misma
-            }.start()
+                deslizando = false
+                guardado?.let { guardado = null; alCambiar(it) }
+            }
+            deslizando = true
+            for (parte in cancion) parte.animate().translationX(-sentido * width.toFloat()).setDuration(220).start()
+            vecina.animate().translationX(0f).setDuration(220).withEndAction { rematar?.invoke() }.start()
+            Deslizar.pedir(sentido)
         }
     }
+    private var deslizando = false // la canción está saliendo por un lado
+    private var guardado: JSONObject? = null // lo que ha llegado mientras tanto: se pinta al terminar
+    private var cancionActual = ""
+    private var cancionAntes = ""
 
     private val llegar: Runnable = Runnable {
         if (!pasando) return@Runnable
@@ -201,9 +219,11 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
 
     fun alCambiar(estado: JSONObject) {
         prepararVecinas(estado)
+        if (deslizando) { guardado = estado; return }
+        cancionActual = estado.optString("cancion")
         direccionActual = estado.optString("portada")
         titulo.text = estado.optString("titulo")
-        if (pasando && titulo.text.toString() != tituloAntes) { removeCallbacks(llegar); llegar.run() }
+        if (pasando && cancionActual != cancionAntes) { removeCallbacks(llegar); llegar.run() }
         artista.text = estado.optString("artista")
         artista.visibility = if (artista.text.isEmpty()) GONE else VISIBLE
         artista.setOnClickListener { estado.optString("autor").ifEmpty { null }?.let { autor -> cerrar(); Motor.ir(autor) } }
