@@ -7,6 +7,12 @@ const g = leer("guion.user.js"), fin = g.lastIndexOf("})();");
 let motor = leer("baraja.js"); const marca = "  /* ---------- En marcha ---------- */\n"; if (motor.split(marca).length !== 2) throw new Error("marca");
 motor = motor.replace(marca, marca + `  buscarVideos = async () => ["x"];
   window.motor = { ver: () => ({ toca: toca(), puesta: puesta(), yt: !!yt, va: orden?.va, n: orden?.urls.length, urls: orden?.urls, ruta: orden?.ruta, otras: orden?.otras, azar: orden?.azar, objetivo: objetivo?.url, pasos, eleccion: !!eleccion, barra: laQueSuena(), llegando: !!orden?.llegando, manda: RAIZ.dataset.slManda, lados: RAIZ.dataset.slLados, anuncio: RAIZ.dataset.slObjetivo, cola: pm?.getQueue().length, mias: pm?.getQueue().filter((x) => x.mio).length }), pm: () => pm, acabaYt: () => alTerminarYoutube(), Sonido: () => Sonido, olvidar: () => enteras.clear(), go: () => [...(orden?.pistas.values() || [])].filter((p) => p.go).map((p) => p.url) };\n`);
+{ const pon = (a, b) => { if (motor.split(a).length !== 2) throw new Error("rastro " + a); motor = motor.replace(a, b); };
+  const R = (que) => `(window.rastro ||= []).push([Math.round(performance.now()), ${que}, (new Error().stack || "").split("\\n").slice(1, 6).map((l) => l.split("@")[0].slice(0, 26)).join("<")].join(" "));`;
+  pon("    pasos += cuantos;\n", "    " + R('"pasar " + cuantos + " desde " + toca()') + "\n    pasos += cuantos;\n");
+  pon("    const url = toca(), pista = orden.pistas.get(url);\n", "    const url = toca(), pista = orden.pistas.get(url);\n    " + R('"noSePuede " + url') + "\n");
+  pon("    ultimaVez = objetivo.cuando = Date.now();\n", "    ultimaVez = objetivo.cuando = Date.now();\n    " + R('"ponerYa " + objetivo.url + " puesta " + puesta()') + "\n");
+  pon("    const azar = encendido(), cual = sinClave(ruta);\n", "    const azar = encendido(), cual = sinClave(ruta);\n    " + R('"empezar " + ruta + " " + actual.url') + "\n"); }
 const codigo = `(() => { const ASPECTO = "", ASPECTO_CANCION = "", VERSION = "1.1.5";\n${leer("entorno.js").replace("if (vigilada.tuya ||", "if (true ||")}\n${leer("toques.js").replace('datosDe(camino(buscar(".header__userNavUsernameButton")))', 'datosDe("/monstercat")')}\n${leer("traducir.js")}\n${leer("cancion.js")}\n${g.slice(0, fin)}${motor}${g.slice(fin)}\n})();`;
 const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split("/").pop().slice(0, 24);
 (async () => {
@@ -37,7 +43,7 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
   const ir = async (ruta) => { await p.evaluate((x) => { const a = document.createElement("a"); a.href = x; document.body.append(a); a.click(); a.remove(); scrollTo(0, 0); }, ruta); for (let i = 0; i < 40 && !(await p.evaluate((x) => location.pathname === x && !!document.querySelector("#content .trackItem, #content .soundTitle__playButton, #content .sc-button-play, #content iframe"), ruta)); i++) await espera(200); await espera(500 + azar(900)); };
   const manda = (detail) => p.evaluate((d) => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: d })), detail);
   const tocaFila = (url) => p.evaluate((u) => { const f = [...document.querySelectorAll("#content .trackItem")].find((x) => x.querySelector(`a[href^="${CSS.escape(u).replace(/\\\//g, "/")}"]`)); const b = f?.querySelector(".sc-button-play"); if (!b) return false; b.click(); return true; }, url);
-  const oye = () => p.evaluate(() => { window.nopuede ||= []; if (window.oyendo) return; window.oyendo = 1; document.addEventListener("sl-app-avisa", ({ detail }) => { const u = detail.match(/^orden:no se puede poner (.*)$/)?.[1]; if (u) { const s = window.motor.pm().getQueue().find((x) => (x.sound.get("permalink_url") || "").endsWith(u))?.sound; window.nopuede.push([u, s ? `sePuede=${s.isPlayable()} policy=${s.get("policy")} bloqueada=${s.isBlocked?.()}` : "no está en la cola"]); } }); });
+  const oye = () => p.evaluate(() => { window.nopuede ||= []; window.rastro ||= []; if (window.oyendo) return; window.oyendo = 1; document.addEventListener("sl-app-avisa", ({ detail }) => { const u = detail.match(/^orden:no se puede poner (.*)$/)?.[1]; if (u) { const s = window.motor.pm().getQueue().find((x) => (x.sound.get("permalink_url") || "").endsWith(u))?.sound; window.nopuede.push([u, s ? `sePuede=${s.isPlayable()} policy=${s.get("policy")} bloqueada=${s.isBlocked?.()}` : "no está en la cola"]); } }); });
   await abre(); await oye();
   await p.exposeFunction("apuntaFallida", () => {});
   /* Lo que debería sonar */
@@ -61,7 +67,7 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
       else { if (!e.azar && JSON.stringify(e.urls.slice(e.va, e.va + 12)) !== JSON.stringify(m.v.slice(m.i, m.i + 12)) && !e.otras) fallos.push("el orden de detrás no es el de la lista: " + e.urls.slice(e.va, e.va + 5).map(corta) + " / " + m.v.slice(m.i, m.i + 5).map(corta)); if (m.gos.includes(debe()) !== e.yt && !(e.yt && fallida.has(debe()))) fallos.push(e.yt ? "suena por YouTube y no es Go+" : "es Go+ y no suena por YouTube"); }
     }
     if (e.anuncio || e.mias > 2) fallos.push("restos " + e.anuncio + " " + e.mias);
-    if (fallos.length) { mal.push(que); di("MAL", `[${comprobadas}]`, que, "→", fallos.join("; "), "| antes:", hechas.slice(-5, -1).join(" ; ")); m = null; return false; }
+    if (fallos.length) { mal.push(que); di("MAL", `[${comprobadas}]`, que, "→", fallos.join("; "), "| antes:", hechas.slice(-5, -1).join(" ; ")); for (const l of (await p.evaluate(() => window.rastro.slice(-9)))) di("   ", l.slice(0, 330)); m = null; return false; }
     return true;
   };
   const fallida = new Set(); // las que SoundCloud no deja poner: se quitan de la cuenta
@@ -77,7 +83,7 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
     pasos++;
     if (!m) { const l = listas[azar(listas.length)]; await listaEn(l); if (!await pone(l, azar(Math.min(l.v.length, 12)))) { en = null; continue; } if (!await comprueba("recolocar")) continue; }
     const que = ["rafaga", "rafaga", "vaiven", "uno", "otra-lista", "otra-lista", "suelta", "elige-y-pasa", "elige-y-pasa", "acaba", "atras", "navega-y-pasa", "misma-otra-lista"][azar(13)]; tipos[que] = (tipos[que] || 0) + 1;
-    const mueve = async (n, ms) => { for (let i = 0; i < Math.abs(n); i++) { await manda("pasar:" + Math.sign(n)); if (ms) await espera(ms); } if (!m.suelta) m.i = Math.max(0, m.i + n); };
+    await p.evaluate(() => { window.rastro = []; }); const mueve = async (n, ms) => { for (let i = 0; i < Math.abs(n); i++) { await manda("pasar:" + Math.sign(n)); if (ms) await espera(ms); } if (!m.suelta) m.i = Math.max(0, m.i + n); };
     const cabe = (n) => m.suelta || (m.i + n < m.v.length - 1);
     if (que === "uno") { const n = azar(4) ? 1 : -1; if (!cabe(n)) { m = null; continue; } await mueve(n, 0); await comprueba("uno " + n); }
     else if (que === "rafaga") { const n = 2 + azar(9), ms = [0, 20, 60, 120, 220, 400][azar(6)]; if (!cabe(n)) { await mueve(-Math.min(n, m.i), ms); await comprueba(`rafaga atras cada ${ms}`); continue; } await mueve(n, ms); await comprueba(`rafaga +${n} cada ${ms}`); }
