@@ -93,7 +93,7 @@ function cuidarVuelta() {
   let turno = 0, volviendo = false;
   window.addEventListener("scroll", () => { if (!volviendo) alturas.set(location.href, scrollY); }, { passive: true });
   window.addEventListener("popstate", () => {
-    const meta = alturas.get(location.href) || 0, este = ++turno, limite = performance.now() + 4000;
+    const meta = alturas.get(location.href) || 0, este = ++turno, limite = performance.now() + 2500;
     volviendo = meta > 40;
     document.documentElement.toggleAttribute("data-sl-volviendo", volviendo);
     if (!volviendo) return;

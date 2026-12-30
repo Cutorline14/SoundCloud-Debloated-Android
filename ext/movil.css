@@ -53,7 +53,7 @@
 
 /* Buscar */
 :root :is(.l-fixed-top, .l-fixed-left) { position: static !important; width: 100% !important; box-sizing: border-box; }
-:root :is(.searchTitle, .searchResultGroupHeading, .resultCounts, .searchList__item:not(:has(.searchItem))) { display: none !important; }
+:root :is(.searchTitle, .searchResultGroupHeading, .resultCounts, .searchPremiumContentHeader, .searchList__item:not(:has(.searchItem))) { display: none !important; }
 :root :is(.searchOptions, .searchOptions__scrollable) { position: static !important; height: auto !important; width: 100% !important; overflow: visible !important; }
 :root .searchOptions, :root .searchOptions :is(.searchOptions__scrollable, .searchOptions__scrollableInner, .searchOptions__container) { width: 100% !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box; overflow: visible !important; }
 /* Los apartados, como en la app de SoundCloud: letras con una raya debajo del elegido. Si no caben, se deslizan */
@@ -98,7 +98,7 @@
 :root #content .sound .soundStats .sc-ministats-item:not(:has(.sc-ministats-plays)) { display: none !important; }
 :root #content .sound .sc-ministats-plays { font-size: 13px !important; line-height: 18px !important; }
 :root #content .sound[data-sl-esta] .sound__footerRight { visibility: hidden; }
-:root #content .sound .sound__header[data-sl-dice]::after { content: attr(data-sl-dice); position: absolute; left: 12px; bottom: 0; color: var(--special-color); font: 700 13px/18px var(--font-main), sans-serif; }
+:root #content .sound[data-sl-esta] .sound__header[data-sl-dice]::after { content: attr(data-sl-dice); position: absolute; left: 12px; bottom: 0; color: var(--special-color); font: 700 13px/18px var(--font-main), sans-serif; }
 
 :root #content :is(.searchList__item, .soundList__item) { margin: 0 !important; padding: 0 !important; }
 
