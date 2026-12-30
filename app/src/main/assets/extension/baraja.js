@@ -52,7 +52,7 @@ if (!EN_MARCO) (() => {
 
   const datos = new Map(); // url → lo que dice SoundCloud de ella
   const dePista = (t) => ({
-    titulo: t.title, artista: t.publisher_metadata?.artist || t.user?.username || "", url: soloRuta(t.permalink_url), urlArtista: soloRuta(t.user?.permalink_url),
+    id: t.id,    titulo: t.title, artista: t.publisher_metadata?.artist || t.user?.username || "", url: soloRuta(t.permalink_url), urlArtista: soloRuta(t.user?.permalink_url),
     portada: t.artwork_url || t.user?.avatar_url ? `url("${(t.artwork_url || t.user.avatar_url).replace("-large.", "-t500x500.")}")` : "", duracion: Math.round((t.full_duration || t.duration || 0) / 1000),
     go: t.policy === "SNIP", apagada: t.policy === "SNIP"
   });
@@ -67,7 +67,7 @@ if (!EN_MARCO) (() => {
     return datos.get(url);
   }
   const sirve = (pista) => !!pista?.url && !!pista.titulo && (!pista.go || activa("youtube"));
-  const sinClave = (ruta) => ruta.replace(/\/s-[^/]+$/, "");
+  const sinClave = quitarClave;
   const mezclar = (cosas) => { for (let i = cosas.length; i > 1;) { const j = alAzar(i--); [cosas[i], cosas[j]] = [cosas[j], cosas[i]]; } return cosas; };
 
   /* ---------- Las listas enteras ---------- */
@@ -110,7 +110,7 @@ if (!EN_MARCO) (() => {
   // Si en ella hay alguna en gris, que el script no apunta, no se sabe si es que no se puede nunca o solo ahora: mejor la entera
   const hayGrises = () => !!lista.sitio?.isConnected && todos(PISTA, lista.sitio).some((caja) => uno(".sc-button-play.sc-button-disabled:not([data-sl-go-play])", caja));
 
-  function empezar(ruta, actual, { sonidos = null, desdeInicio = false, numero = "" } = {}) {
+  function empezar(ruta, actual, { sonidos = null, desdeInicio = false, numero = "", cancion = "" } = {}) {
     const azar = encendido(), cual = sinClave(ruta);
     // Con el aleatorio, si eliges otra de la misma lista, pasa a ser esta y las demás siguen pendientes
     if (azar && orden?.azar && conNombre(ruta) && sinClave(orden.ruta) === cual && !orden.otras && orden.urls.includes(actual.url)) {
@@ -122,7 +122,7 @@ if (!EN_MARCO) (() => {
       }
       return cambiado();
     }
-    const esta = orden = { ruta, numero, entera: false, intentos: 0, azar, manual: false, otras: false, base: null, pistas: new Map([[actual.url, actual]]), urls: [actual.url], va: 0, anadidas: new Set(), quitadas: new Set(), desdeInicio: desdeInicio && !azar && conNombre(ruta) ? Date.now() : 0 };
+    const esta = orden = { ruta, numero, cancion, entera: false, intentos: 0, azar, manual: false, otras: false, base: null, pistas: new Map([[actual.url, actual]]), urls: [actual.url], va: 0, anadidas: new Set(), quitadas: new Set(), desdeInicio: desdeInicio && !azar && conNombre(ruta) ? Date.now() : 0 };
     const sabida = conNombre(ruta) && enteras.get(cual)?.pistas;
     esta.dudosa = !sabida && conNombre(ruta) && hayGrises();
     const primera = sabida || deLaPagina(ruta, actual.url) || (sonidos?.length > 1 && sonidos.some((p) => p.url === actual.url) && sonidos.every((p) => p.titulo) ? sonidos : null);
@@ -140,7 +140,12 @@ if (!EN_MARCO) (() => {
     const llega = (pistas) => {
       if (!pistas || orden !== esta) return;
       esta.entera = true;
+      // La que pidió Inicio, por su número: si es Go+ o no se deja, SoundCloud puede haber puesto otra, o nada
+      const pedida = esta.cancion && !esta.base && pistas.find((p) => p.id === +esta.cancion.split(":").pop());
+      esta.cancion = "";
+      if (pedida && pedida.url !== toca()) { esta.urls = [pedida.url]; esta.va = 0; esta.pistas = new Map([[pedida.url, pedida]]); }
       colocar(esta, pistas);
+      if (pedida && !objetivo && puesta() !== pedida.url) return pasos ? void 0 : ejecutar();
       if (esta.pistas.get(toca())?.go && !yt && !objetivo && !pasos) ejecutar(); // desde Inicio no se sabía que era Go+
     };
     if (conNombre(esta.ruta) && enteras.get(sinClave(esta.ruta))?.pistas) esta.entera = true;
@@ -408,7 +413,7 @@ if (!EN_MARCO) (() => {
       if (!ahora || !elemento || cerrado()) return suyo.replaceQueue(elementos, cual, ...resto);
       olvidarLoPendiente();
       const pista = deSonido(elemento.sound);
-      eleccion = { ruta: "", numero, url: pista.url, pista, sonidos: [], desdeInicio: false, cuando: Date.now(), antes: null };
+      eleccion = { ruta: "", numero, cancion: delMarco.cancion, url: pista.url, pista, sonidos: [], desdeInicio: false, cuando: Date.now(), antes: null };
       if (yt) cerrarYoutube();
       const salida = suyo.replaceQueue(elementos, cual, ...resto);
       mirarEleccion();
@@ -450,10 +455,10 @@ if (!EN_MARCO) (() => {
     const ahora = yt ? "" : puesta(), lleva = Date.now() - eleccion.cuando;
     if (lleva > 12000) { pasos = 0; return void (eleccion = null); }
     if (!ahora || (ahora !== eleccion.url && pm.getCurrentQueueItem() === eleccion.antes && lleva < 2500)) return;
-    const { ruta, numero, url, pista, sonidos, desdeInicio } = eleccion, otra = !!url && ahora !== url && !!pista.titulo;
+    const { ruta, numero, cancion, url, pista, sonidos, desdeInicio } = eleccion, otra = !!url && ahora !== url && !!pista.titulo;
     eleccion = null;
     // Si la que elegiste está en gris o es Go+, SoundCloud pone otra en su lugar: se pone la tuya con YouTube
-    empezar(ruta, otra ? pista : pistaPuesta(), { sonidos, desdeInicio, numero });
+    empezar(ruta, otra ? pista : pistaPuesta(), { sonidos, desdeInicio, numero, cancion });
     if (!otra && !yt && !pasos && orden.pistas.get(toca())?.go) return ejecutar(); // una Go+ de Inicio: a YouTube
     if (!otra || pasos || toca() !== url) return darPasos();
     if (pista.go) ejecutar(); else noSePuede();

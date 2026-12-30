@@ -17,7 +17,9 @@ const masNueva = (a, b) => a.localeCompare(b, "en", { numeric: true }) > 0;
 const leer = async (archivo) => (await fetch(browser.runtime.getURL(archivo))).text();
 
 // El aleatorio de la app va al final del script, dentro de él: necesita sus funciones
-const conBaraja = (guion, baraja) => { const fin = guion.lastIndexOf("})();"); return guion.slice(0, fin) + baraja + guion.slice(fin); };
+const conBaraja = (guion, baraja) => { const fin = guion.lastIndexOf("})();"); return arreglar(guion.slice(0, fin)) + baraja + guion.slice(fin); };
+// El script toma por clave privada cualquier dirección que acabe en /s-…, y rompe las canciones que se llaman así
+const arreglar = (guion) => guion.replace('.pathname.replace(/\\/s-[^/]+$/, "")', "['pathname'].replace(/^.*$/, quitarClave)");
 
 async function preparar() {
   const [propio, entorno, toques, traducir, cancion, baraja, aspecto, aspectoCancion, { descargado }] = await Promise.all(

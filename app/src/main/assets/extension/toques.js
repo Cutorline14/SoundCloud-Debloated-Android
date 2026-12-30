@@ -9,7 +9,7 @@ if (EN_LA_PRINCIPAL) {
 
   const buscar = (selector, dentro = document) => dentro.querySelector(selector);
   const camino = (el) => new URL(el?.getAttribute("href") || "/", location.origin).pathname;
-  const sinClave = (ruta) => ruta.replace(/\/s-[^/]+$/, ""); // las privadas llevan una clave al final
+  const sinClave = quitarClave;
   const letras = (el) => (el?.textContent || "").replace(/\s+/g, " ").trim();
   const esperar = async (mirar, veces = 40) => {
     for (; veces; veces--) {

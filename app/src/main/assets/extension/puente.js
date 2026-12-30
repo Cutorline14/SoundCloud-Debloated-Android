@@ -35,7 +35,7 @@
     };
     const textoDe = (el) => el?.title || el?.lastElementChild?.textContent.trim() || el?.textContent.trim() || "";
 
-    const sinClave = (camino) => camino.replace(/\/s-[^/]+$/, "");
+    const sinClave = (camino) => camino.replace(/^((?:\/n)?\/[^/]+\/(?:sets\/[^/]+|(?!sets\/)[^/]+))\/s-[^/]+$/, "$1"); // lo mismo que en entorno.js, que está en la página
     const rutaDe = (enlace) => { const href = enlace?.getAttribute("href"); return href ? new URL(href, location.origin).pathname : ""; };
 
     const ENTRAR = ".header .loginButton, .header__loginMenu, .header .signupButton";
@@ -96,7 +96,7 @@
       if (clave === lados.clave && (lados.portadaSiguiente || Date.now() - lados.cuando < 5000)) return lados;
       let pistas = [];
       try { pistas = JSON.parse(guardada).pistas || []; } catch { /* no hay */ }
-      const url = cancion.replace(/\/s-[^/]+$/, ""), i = aleatorio || !url ? -1 : pistas.findIndex((p) => p.url === url);
+      const url = sinClave(cancion), i = aleatorio || !url ? -1 : pistas.findIndex((p) => p.url === url);
       const deLado = (pista) => {
         if (i < 0 || !pista) return "";
         const enPagina = document.querySelector(`#content a[href^="${CSS.escape(pista.url).replace(/\\([/])/g, "$1")}"]`)?.closest(".sound, .playableTile, .trackItem, .soundBadge");
