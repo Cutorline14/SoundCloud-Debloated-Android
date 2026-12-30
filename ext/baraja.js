@@ -146,7 +146,7 @@ if (!EN_MARCO) (() => {
     const vistas = new Set(), buenas = pistas.filter((p) => sirve(p) && !esta.quitadas.has(p.url) && !vistas.has(p.url) && vistas.add(p.url));
     if (!buenas.length) return;
     esta.base = pistas;
-    for (const p of buenas) if (!esta.pistas.has(p.url) || p.portada) esta.pistas.set(p.url, p);
+    for (const p of buenas) if (!esta.pistas.get(p.url)?.go) esta.pistas.set(p.url, p); // la que se haya pasado a YouTube, se queda
     if (esta.otras) return;
     const nuevas = buenas.map((p) => p.url).filter((url) => !esta.urls.includes(url));
     if (esta.manual) esta.urls.push(...nuevas);
@@ -310,15 +310,21 @@ if (!EN_MARCO) (() => {
     for (const vieja of pm.getQueue().filter((x) => x.mio && x !== elemento)) pm.removeItem(vieja);
     if (rechazada) noSePuede();
   }
-  // Esa canción no se puede poner: a la siguiente, en el sentido en el que ibas
+  // SoundCloud no la deja poner (falta un permiso, no está en tu país…). No se salta: se pone con YouTube, como las Go+. Solo si
+  // tampoco se puede, se va a la siguiente en el sentido en el que ibas
   let seguidas = 0, ultimoFallo = 0;
   function noSePuede() {
+    const url = toca(), pista = orden.pistas.get(url);
+    avisar("no se puede poner " + url);
+    if (!pista.go && pista.titulo && activa("youtube")) {
+      orden.pistas.set(url, { ...pista, go: true, apagada: true });
+      return ejecutar();
+    }
     seguidas = Date.now() - ultimoFallo < 5000 ? seguidas + 1 : 0;
     ultimoFallo = Date.now();
-    if (seguidas > 15) return void (objetivo = null); // si ninguna se deja, no se dan vueltas sin parar
+    objetivo = null;
+    if (seguidas > 15) return; // si ninguna se deja, no se dan vueltas sin parar
     const hacia = sentido < 0 && orden.va > 0 ? -1 : 1;
-    avisar("no se puede poner " + toca());
-    orden.quitadas.add(toca());
     setTimeout(() => { pasos += hacia; darPasos(); }, 0);
   }
 
@@ -351,6 +357,7 @@ if (!EN_MARCO) (() => {
       if (!orden || eleccion) return suyo.playNext(como); // SoundCloud busca la primera que se pueda poner
       if (como.userInitiated === true) return void pasar(1);
       if (yt || (objetivo && objetivo.url !== puesta())) return; // un aviso atrasado de otra
+      if (!pm.getCurrentSound()?.isPlayable()) return noSePuede();
       if (repite() === "one") return suyo.playNext(como);
       pasar(1);
     };

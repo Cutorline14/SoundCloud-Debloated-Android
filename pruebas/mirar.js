@@ -53,19 +53,19 @@ const di = (...x) => console.log("MIRA", ...x), corta = (u) => (u || "-").split(
     // Las que SoundCloud no deja poner se saltan: se quitan de la cuenta, y lo que toca es la siguiente en el mismo sentido
     const nuevas = (await p.evaluate(() => window.nopuede.splice(0))).filter(([u]) => !fallida.has(u));
     for (const [u, por] of nuevas) { fallida.add(u); di("NO SE DEJA", corta(u), por); }
-    if (nuevas.length && m && !m.suelta) { m = null; return true; }
+    if (nuevas.length) e = await asienta(que);
     const fallos = [];
     if (e.toca !== e.puesta || e.barra !== e.puesta) fallos.push(`no coinciden toca=${corta(e.toca)} puesta=${corta(e.puesta)} barra=${corta(e.barra)}`);
     if (!m.suelta) {
       if (e.puesta !== debe()) fallos.push(`suena ${corta(e.puesta)} y debía ${corta(debe())}`);
-      else { if (!e.azar && JSON.stringify(e.urls.slice(e.va).filter((u) => !fallida.has(u)).slice(0, 12)) !== JSON.stringify(m.v.slice(m.i, m.i + 12)) && !e.otras) fallos.push("el orden de detrás no es el de la lista: " + e.urls.slice(e.va, e.va + 5).map(corta) + " / " + m.v.slice(m.i, m.i + 5).map(corta)); if (m.gos.includes(debe()) !== e.yt) fallos.push(e.yt ? "suena por YouTube y no es Go+" : "es Go+ y no suena por YouTube"); }
+      else { if (!e.azar && JSON.stringify(e.urls.slice(e.va, e.va + 12)) !== JSON.stringify(m.v.slice(m.i, m.i + 12)) && !e.otras) fallos.push("el orden de detrás no es el de la lista: " + e.urls.slice(e.va, e.va + 5).map(corta) + " / " + m.v.slice(m.i, m.i + 5).map(corta)); if (m.gos.includes(debe()) !== e.yt && !(e.yt && fallida.has(debe()))) fallos.push(e.yt ? "suena por YouTube y no es Go+" : "es Go+ y no suena por YouTube"); }
     }
     if (e.anuncio || e.mias > 2) fallos.push("restos " + e.anuncio + " " + e.mias);
     if (fallos.length) { mal.push(que); di("MAL", `[${comprobadas}]`, que, "→", fallos.join("; "), "| antes:", hechas.slice(-5, -1).join(" ; ")); m = null; return false; }
     return true;
   };
   const fallida = new Set(); // las que SoundCloud no deja poner: se quitan de la cuenta
-  const limpia = () => { for (const l of listas) if (l.v.some((u) => fallida.has(u))) l.v = l.v.filter((u) => !fallida.has(u)); };
+  const limpia = () => {};
   const pone = async (l, k) => { limpia(); if (!await tocaFila(l.v[k])) return false; m = { v: l.v, gos: l.gos, i: k }; return true; };
   let en = null; const listaEn = async (l) => { if (en !== l) { await ir(l.ruta); en = l; } };
   // Arrancar
