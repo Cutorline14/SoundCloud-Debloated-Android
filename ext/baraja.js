@@ -390,7 +390,7 @@ if (!EN_MARCO) (() => {
   }
   // SoundCloud ya ha puesto lo que elegiste
   function mirarEleccion() {
-    if (!eleccion) return;
+    if (!eleccion || eleccion.propia) return;
     const ahora = yt ? "" : puesta(), lleva = Date.now() - eleccion.cuando;
     if (lleva > 12000) { pasos = 0; return void (eleccion = null); }
     if (!ahora || (ahora !== eleccion.url && pm.getCurrentQueueItem() === eleccion.antes && lleva < 2500)) return;
@@ -398,7 +398,7 @@ if (!EN_MARCO) (() => {
     eleccion = null;
     // Si la que elegiste está en gris o es Go+, SoundCloud pone otra en su lugar: se pone la tuya con YouTube
     empezar(ruta, otra ? pista : pistaPuesta(), { sonidos, desdeInicio });
-    if (!otra || pasos) return darPasos();
+    if (!otra || pasos || toca() !== url) return darPasos();
     if (pista.go) ejecutar(); else noSePuede();
   }
 
@@ -439,6 +439,24 @@ if (!EN_MARCO) (() => {
     olvidarLoPendiente();
     if (!yt) guardarLista(sitioDe(caja));
     empezar(ruta, pistaPuesta());
+  };
+  // El play grande de la página de una playlist. Si es la que ya suena, SoundCloud y el script saben pausarla y seguirla; si no, se
+  // empieza por su primera canción, sea normal o Go+
+  let sinMi = false;
+  COMUN.playGrande = (boton) => {
+    const ruta = location.pathname;
+    if (sinMi || !pm || cerrado() || !conNombre(ruta) || (orden && !orden.otras && sinClave(orden.ruta) === sinClave(ruta))) return false;
+    olvidarLoPendiente();
+    const esta = eleccion = { ruta, propia: true, cuando: Date.now() };
+    conTope(Promise.resolve(pedirEntera(ruta)), 8000).then(() => {
+      if (eleccion !== esta) return;
+      eleccion = null;
+      const buenas = (enteras.get(sinClave(ruta))?.pistas || []).filter(sirve), primera = buenas[encendido() ? alAzar(buenas.length) : 0];
+      if (!primera) { sinMi = true; boton.click(); sinMi = false; return; }
+      empezar(ruta, primera);
+      if (pasos) darPasos(); else ejecutar(true);
+    });
+    return true;
   };
   window.addEventListener("click", ({ target }) => {
     const caja = target.closest?.(".sc-button-play") && target.closest(PISTA);

@@ -222,6 +222,8 @@ if (EN_LA_PRINCIPAL) {
   // En cualquier parte de una canción se pone; si es la que suena, se abre en grande. Los clics del script no se tocan.
   window.addEventListener("click", (e) => {
     const { target } = e;
+    const grande = target.closest?.(".fullHero")?.contains(target) && target.closest(".sc-button-play, [data-sl-go-lista]");
+    if (grande && COMUN.playGrande?.(grande)) return parar(e);
     if (!e.isTrusted || !target.closest) return;
     const deLista = target.closest(".addToPlaylistItem");
     if (deLista && !target.closest("button")) { parar(e); return buscar(".addToPlaylistButton", deLista)?.click(); }
