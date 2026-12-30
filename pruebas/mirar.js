@@ -35,14 +35,21 @@ const di = (...x) => console.log("MIRA", ...x);
   await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" }); await espera(11000);
   await p.evaluate(() => { document.documentElement.setAttribute("data-sl-sin-cuenta", ""); setInterval(() => document.querySelector(".modal__closeButton")?.click(), 1500); });
   di("MARCOS", p.frames().map((f) => f.url().slice(0, 90)).join(" | ")); await foto("1_inicio");
-  const casa = p.frames().find((f) => f.url().includes("/n/embeds/home"));
-  if (casa) {
-    di("PLAYS", await casa.evaluate(() => [...document.querySelectorAll("button, a")].filter((b) => b.getClientRects().length).slice(0, 40).map((b) => b.tagName + "|" + (b.getAttribute("aria-label") || b.textContent).slice(0, 40) + "|" + (b.getAttribute("href") || "")).join("\nMIRA .. ")));
-    const plays = casa.locator('button[aria-label*="lay" i]'), n = await plays.count(); di("cuántos", n);
-    for (let i = 0; i < Math.min(n, 14); i += 2) {
-      await plays.nth(i).click({ force: true, timeout: 4000 }).catch((e) => di("no", i, String(e).slice(0, 120))); await espera(4500);
-      const cuenta = async (q) => di(q, JSON.stringify(await p.evaluate(() => { const v = window.motor.ver(); return { ruta: v.ruta, n: v.n, va: v.va, otras: v.otras, toca: v.toca, puesta: v.puesta, llegando: v.llegando, eleccion: v.eleccion, urls: v.urls?.slice(0, 6), eventos: window.eventos.splice(0) }; })));
-      await cuenta("TOCO " + i); for (let k = 0; k < 2; k++) { await p.evaluate(() => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "pasar:1" }))); await espera(2500); } await cuenta("  PASO 2"); }
-  }
+  // Lo que hace SoundCloud con lo que le llega del marco de Inicio
+  const trozos = await p.evaluate(async () => {
+    const sale = [];
+    for (const g of [...document.scripts].map((x) => x.src).filter((x) => /sndcdn.*assets.*js/.test(x))) {
+      const t = await (await fetch(g)).text(); 
+      for (const q of ["homeSduiEmbed", "sduiPlay", "webi_embed_id", "embeds/home", "play-playlist", "trackUrns", "PLAY_TRACKS", "playableUrn", "system-playlist"]) { let i = -1, v = 0; while ((i = t.indexOf(q, i + 1)) >= 0 && v++ < 3) sale.push(g.split("/").pop() + " [" + q + "@" + i + "] " + t.slice(Math.max(0, i - 700), i + 1500)); }
+    }
+    return sale;
+  });
+  di("TROZOS", trozos.length); for (const t of trozos) di("CODIGO", t.replace(/\s+/g, " "));
+  const cajas = await p.evaluate(() => [...document.querySelectorAll("#content .playableTile")].map((t) => t.querySelector("a")?.getAttribute("href") + " | " + t.innerText.replace(/\s+/g, " ").slice(0, 60))); di("CAJAS", cajas.join("\nMIRA .. "));
+  const cuenta = async (q) => di(q, JSON.stringify(await p.evaluate(() => { const v = window.motor.ver(); return { ruta: v.ruta, n: v.n, va: v.va, otras: v.otras, toca: v.toca, puesta: v.puesta, llegando: v.llegando, eleccion: v.eleccion, urls: v.urls?.slice(0, 6), eventos: window.eventos.splice(0) }; })));
+  const pasa = async (n) => { for (let k = 0; k < n; k++) { await p.evaluate(() => document.dispatchEvent(new CustomEvent("sl-app-orden", { detail: "pasar:1" }))); await espera(1500); } };
+  for (const i of [0, 7, 14, 21]) { if (!cajas[i]) break; await p.evaluate((i) => document.querySelectorAll("#content .playableTile")[i].querySelector(".sc-button-play")?.click(), i); await espera(4500); await cuenta("PLAY EN INICIO " + cajas[i]); await pasa(3); await cuenta("  PASO 3"); }
+  for (const i of [0, 14]) { const u = cajas[i]?.split(" | ")[0]; if (!u) break; await p.evaluate((x) => { const a = document.createElement("a"); a.href = x; document.body.append(a); a.click(); a.remove(); }, u); await espera(5000); await p.evaluate(() => document.querySelectorAll("#content .trackItem .sc-button-play")[1]?.click()); await espera(3500); await cuenta("ABIERTA " + u); await pasa(3); await cuenta("  PASO 3"); }
+  await p.evaluate(() => { const m = document.createElement("iframe"); m.src = "/n/embeds/home?webi_embed_id=x"; m.style.cssText = "position:fixed;inset:0;width:100%;height:100%;z-index:99999"; document.body.append(m); window.addEventListener("message", (e) => window.eventos.push("MENSAJE " + JSON.stringify(e.data).slice(0, 700))); }); await espera(9000); await foto("2_marco"); di("MENSAJES", (await p.evaluate(() => window.eventos.splice(0))).join("\nMIRA .. "));
   await nav.close();
 })().catch((e) => { di("ERROR", e.stack); process.exit(0); });

@@ -37,10 +37,14 @@ if (EN_LA_PRINCIPAL) {
     const url = laQueSuena(), hay = url !== "/", suena = !!deLaBarra(".playControls__play")?.classList.contains("playing");
     const estas = new Set(hay ? [...document.querySelectorAll(`#content a:is([href="${CSS.escape(url)}"], [href^="${CSS.escape(url)}?"], [href^="${CSS.escape(url)}/s-"])`)].map((a) => a.closest(CAJA)).filter((caja) => caja && cancionDe(caja)?.corta === url) : []);
     for (const caja of document.querySelectorAll("[data-sl-esta]")) if (!estas.has(caja)) caja.removeAttribute("data-sl-esta");
-    const texto = (suena ? "▶  " : "❚❚  ") + (enEspanol() ? (suena ? "Sonando" : "En pausa") : suena ? "Playing" : "Paused");
+    const dice = enEspanol() ? (suena ? "Sonando" : "En pausa") : suena ? "Playing" : "Paused", conIcono = (suena ? "▶  " : "❚❚  ") + dice;
     // Se mira cada vez, porque SoundCloud vuelve a pintar la fila al empezar. Va delante del artista o, si la playlist es toda del mismo y no lo pone, en su sitio
-    const poner = (el, dato) => { if (el && el.getAttribute(dato) !== texto) el.setAttribute(dato, texto); };
-    for (const caja of estas) { poner(caja, "data-sl-esta"); poner(buscar(".sound__header", caja) || buscar(AUTOR, caja) || buscar(".trackItem__content", caja), "data-sl-dice"); }
+    const poner = (el, dato, texto) => { if (el && el.getAttribute(dato) !== texto) el.setAttribute(dato, texto); };
+    for (const caja of estas) {
+      poner(caja, "data-sl-esta", suena ? "suena" : "pausa");
+      const cabeza = buscar(".sound__header", caja); // en el buscador ya lo dicen las barras de la portada
+      poner(cabeza || buscar(AUTOR, caja) || buscar(".trackItem__content", caja), "data-sl-dice", cabeza ? dice : conIcono);
+    }
   }, 400);
   document.documentElement.toggleAttribute("data-sl-es", enEspanol());
   const parar = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
