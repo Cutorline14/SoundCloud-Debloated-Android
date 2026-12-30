@@ -104,10 +104,16 @@ function cuidarVuelta() {
       if (Math.abs(scrollY - donde) > 2) { scrollTo(0, donde); quieta = 0; }
       else quieta = fin >= meta - 2 ? quieta + 1 : 0;
       if (quieta < 5 && performance.now() < limite) return void requestAnimationFrame(colocar);
+      ensenar();
+    };
+    const ensenar = () => {
+      if (este !== turno) return;
+      turno++;
       volviendo = false;
       document.documentElement.removeAttribute("data-sl-volviendo");
     };
     requestAnimationFrame(colocar);
+    setTimeout(ensenar, 2600); // aunque el móvil vaya tan justo que no dé para mover la página
   });
 }
 
