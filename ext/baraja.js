@@ -47,6 +47,7 @@ if (!EN_MARCO) (() => {
   // La que está puesta de verdad. La barra tarda un poco en enterarse
   const puesta = () => (yt ? yt.pista.url : rutaDeSonido(pm?.getCurrentSound()));
   const pistaPuesta = () => (yt ? yt.pista : deSonido(pm.getCurrentSound()));
+  const cerrado = () => !!pm.getState?.("globalPlayLock"); // SoundCloud no hace caso a nada mientras pone un anuncio
   const reintentando = () => RAIZ.hasAttribute("data-sl-reintento"); // entorno.js está volviendo a abrir el vídeo de la misma canción
 
   const datos = new Map(); // url → lo que dice SoundCloud de ella
@@ -275,7 +276,7 @@ if (!EN_MARCO) (() => {
     ultimaVez = objetivo.cuando = Date.now();
     const { url, otraVez } = objetivo, pista = orden.pistas.get(url);
     ultimoClic = { sentido: 1, cuando: 0 };
-    if (puesta() === url && !reintentando()) {
+    if (puesta() === url && !!yt === !!pista.go && !reintentando()) {
       if (yt) { if (otraVez) irA(yt.inicio); if (yt.pausada) alternarYoutube(); }
       else ponerElemento(pm.getCurrentQueueItem(), otraVez ? 0 : undefined);
       return;
@@ -343,9 +344,10 @@ if (!EN_MARCO) (() => {
   function ponerseAlMando() {
     // Todo lo que eliges de SoundCloud pasa por aquí: una fila, una playlist, algo de Inicio…
     pm.playSource = (fuente, sonido, ...resto) => {
+      if (cerrado()) return suyo.playSource(fuente, sonido, ...resto);
       olvidarLoPendiente();
       const sonidos = (() => { try { return (fuente.getSounds?.() || []).map((s) => ({ ...deSonido(s), id: s.id })); } catch { return []; } })();
-      eleccion = { ruta: rutaDeFuente(fuente), url: rutaDeSonido(sonido), sonidos, desdeInicio: !sonido, cuando: Date.now() };
+      eleccion = { ruta: rutaDeFuente(fuente), url: rutaDeSonido(sonido), sonidos, desdeInicio: !sonido, cuando: Date.now(), antes: pm.getCurrentQueueItem() };
       if (yt) cerrarYoutube();
       const salida = suyo.playSource(fuente, sonido, ...resto);
       mirarEleccion();
@@ -382,7 +384,8 @@ if (!EN_MARCO) (() => {
     if (!eleccion) return;
     const ahora = yt ? "" : puesta(), lleva = Date.now() - eleccion.cuando;
     if (lleva > 12000) { pasos = 0; return void (eleccion = null); }
-    if (!ahora || (eleccion.url && ahora !== eleccion.url && lleva < 2500)) return;
+    // Si la elegida no se deja, SoundCloud pone la siguiente que pueda. Mientras siga la de antes, no ha llegado
+    if (!ahora || (eleccion.url ? ahora !== eleccion.url && (lleva < 2500 || pm.getCurrentQueueItem() === eleccion.antes) : pm.getCurrentQueueItem() === eleccion.antes && lleva < 2500)) return;
     const { ruta, sonidos, desdeInicio } = eleccion;
     eleccion = null;
     empezar(ruta, pistaPuesta(), { sonidos, desdeInicio });
@@ -439,7 +442,8 @@ if (!EN_MARCO) (() => {
     if (eleccion || reintentando()) return;
     const ahora = puesta();
     if (objetivo) {
-      if (ahora === objetivo.url) objetivo = null;
+      if (cerrado()) objetivo.cuando = Date.now() - 2200; // en cuanto se pueda
+      else if (ahora === objetivo.url && !!yt === !!orden.pistas.get(objetivo.url)?.go) objetivo = null;
       else if (Date.now() - objetivo.cuando > 2500 && navigator.onLine) { if (objetivo.veces++ < 2) ponerYa(); else noSePuede(); }
       return;
     }
