@@ -189,7 +189,7 @@ const cargas = new WeakMap(); // lista → { cuantas, quietas }
 
 function cargarListas() {
   if (document.hidden) return;
-  for (const lista of document.querySelectorAll("#content :is(.trackList, .badgeList).lazyLoadingList")) {
+  for (const lista of document.querySelectorAll("#content :is(.trackList, .systemPlaylistTrackList, .badgeList).lazyLoadingList")) {
     const ultima = lista.querySelector("ul")?.lastElementChild, cuantas = lista.querySelectorAll(".trackItem, .playableTile").length;
     if (!ultima || !lista.getClientRects().length || cuantas >= TOPE) continue;
     const carga = cargas.get(lista) || { cuantas: 0, quietas: 0 };

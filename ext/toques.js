@@ -208,8 +208,11 @@ if (EN_LA_PRINCIPAL) {
       const { collection } = await deTuCuenta("users/{yo}/playlists/liked_and_owned?limit=100&linked_partitioning=1").catch(() => deTuCuenta("users/{yo}/playlists_without_albums?limit=100"));
       return collection.map((c) => c.playlist || c);
     }
-    // De una playlist solo vienen con datos las primeras: las demás se piden de 50 en 50
-    const { tracks } = await deTuCuenta("resolve?url=" + encodeURIComponent(location.origin + cual)), todas = tracks.slice(0, tope);
+    return enterar(await deTuCuenta("resolve?url=" + encodeURIComponent(location.origin + cual)), tope);
+  }
+  // De una playlist solo vienen con datos las primeras: las demás se piden de 50 en 50
+  async function enterar({ tracks }, tope) {
+    const todas = tracks.slice(0, tope);
     const faltan = todas.filter((t) => !t.title).map((t) => t.id), trozos = [];
     for (let i = 0; i < faltan.length; i += 50) trozos.push(deTuCuenta("tracks?ids=" + faltan.slice(i, i + 50).join()));
     const llegadas = new Map((await Promise.all(trozos)).flat().map((t) => [t.id, t]));
@@ -217,7 +220,7 @@ if (EN_LA_PRINCIPAL) {
   }
   // deLaQueSuena: los datos de SoundCloud de la canción puesta, también si va por YouTube
   const deLaQueSuena = () => (comentada && sinClave(comentada.ruta) === laQueSuena() ? comentada.datos : null);
-  Object.assign(COMUN, { deTuCuenta, listaDelCoche, deLaQueSuena });
+  Object.assign(COMUN, { deTuCuenta, listaDelCoche, enterar, deLaQueSuena });
   async function contarAlCoche(cual) {
     const lista = await listaDelCoche(cual).then((l) => l.filter((x) => x?.permalink_url).map(fichaDe)).catch(() => { cuenta = null; return null; });
     avisarApp("coche:" + JSON.stringify({ cual, lista }));
