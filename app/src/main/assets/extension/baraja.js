@@ -125,7 +125,7 @@ if (!EN_MARCO) (() => {
     const esta = orden = { ruta, numero, cancion, entera: false, intentos: 0, azar, manual: false, otras: false, base: null, pistas: new Map([[actual.url, actual]]), urls: [actual.url], va: 0, anadidas: new Set(), quitadas: new Set(), desdeInicio: desdeInicio && !azar && conNombre(ruta) ? Date.now() : 0 };
     const sabida = conNombre(ruta) && enteras.get(cual)?.pistas;
     esta.dudosa = !sabida && conNombre(ruta) && hayGrises();
-    const primera = sabida || deLaPagina(ruta, actual.url) || (sonidos?.length > 1 && sonidos.some((p) => p.url === actual.url) && sonidos.every((p) => p.titulo) ? sonidos : null);
+    const primera = sabida || (!numero && deLaPagina(ruta, actual.url) || (sonidos?.length > 1 && sonidos.some((p) => p.url === actual.url) && sonidos.every((p) => p.titulo) ? sonidos : null));
     if (primera) colocar(esta, primera);
     if (sabida) desdeElPrincipio(esta);
     completar(esta, sonidos);
@@ -143,6 +143,7 @@ if (!EN_MARCO) (() => {
       // La que pidió Inicio, por su número: si es Go+ o no se deja, SoundCloud puede haber puesto otra, o nada
       const pedida = esta.cancion && !esta.base && pistas.find((p) => p.id === +esta.cancion.split(":").pop());
       esta.cancion = "";
+      if (!pedida && !toca()) { const { url, ...suya } = pistas.find((p) => p.url === puesta()) || pistas[0]; esta.urls = [url]; esta.pistas = new Map([[url, { url, ...suya }]]); }
       if (pedida && pedida.url !== toca()) { esta.urls = [pedida.url]; esta.va = 0; esta.pistas = new Map([[pedida.url, pedida]]); }
       colocar(esta, pistas);
       if (pedida && !objetivo && puesta() !== pedida.url) return pasos ? void 0 : ejecutar();
@@ -263,7 +264,7 @@ if (!EN_MARCO) (() => {
   }
   // Un paso. Devuelve si se ha movido, o nada si hay que esperar a que llegue algo
   function unPaso(hacia) {
-    if (orden.dudosa && orden.llegando) return null;
+    if ((orden.dudosa && orden.llegando) || falta()) return null;
     if (hacia < 0) { if (orden.va > 0) orden.va--; else return "principio"; return true; }
     if (orden.va + 1 < orden.urls.length) { orden.va++; return true; }
     if (orden.llegando || seEspera(orden)) return null;
@@ -364,6 +365,8 @@ if (!EN_MARCO) (() => {
   }
 
   /* ---------- Al mando ---------- */
+  // Inicio ha pedido una playlist y aún no ha llegado: todavía no se sabe ni la dirección de la canción
+  const falta = () => !!orden?.cancion && (!!orden.llegando || seEspera(orden));
   // De dónde sale lo que pones con SoundCloud
   function rutaDeFuente(fuente) {
     if (/playlist/.test(fuente?.resource_type)) {
@@ -400,8 +403,11 @@ if (!EN_MARCO) (() => {
       if (!tocado && Date.now() - arranque < 10000 && conNombre(location.pathname) && restaurar()) { orden.dormida = true; return void anunciar(); }
       olvidarLoPendiente();
       const sonidos = (() => { try { return (fuente.getSounds?.() || []).map((s) => ({ ...deSonido(s), id: s.id })); } catch { return []; } })();
+      // Una lista entera: se empieza por su primera, sin esperar a que SoundCloud la cargue
+      const suRuta = rutaDeFuente(fuente);
+      if (!sonido && /playlist/.test(fuente?.resource_type) && conNombre(suRuta)) return void ponerEntera(suRuta, () => suyo.playSource(fuente, sonido, ...resto));
       const urn = /playlist/.test(fuente?.resource_type) ? urnDe(fuente) : "";
-      eleccion = { ruta: rutaDeFuente(fuente), numero: NUMERO.test(urn) ? urn : "", url: rutaDeSonido(sonido), pista: sonido && deSonido(sonido), sonidos, desdeInicio: !sonido || Date.now() - playGrande < 4000, cuando: Date.now(), antes: pm.getCurrentQueueItem() };
+      eleccion = { ruta: suRuta, numero: NUMERO.test(urn) ? urn : "", url: rutaDeSonido(sonido), pista: sonido && deSonido(sonido), sonidos, desdeInicio: !sonido || Date.now() - playGrande < 4000, cuando: Date.now(), antes: pm.getCurrentQueueItem() };
       if (yt) cerrarYoutube();
       delMarco = null;
       const salida = suyo.playSource(fuente, sonido, ...resto);
@@ -413,7 +419,15 @@ if (!EN_MARCO) (() => {
       if (!ahora || !elemento || cerrado()) return suyo.replaceQueue(elementos, cual, ...resto);
       olvidarLoPendiente();
       const pista = deSonido(elemento.sound);
-      eleccion = { ruta: "", numero, cancion: delMarco.cancion, url: pista.url, pista, sonidos: [], desdeInicio: false, cuando: Date.now(), antes: null };
+      // Manda la lista que ha pedido, aunque a SoundCloud aún le falten los datos de la canción
+      if (numero) {
+        eleccion = null;
+        if (yt) cerrarYoutube();
+        const salida = suyo.replaceQueue(elementos, cual, ...resto);
+        empezar("", pista, { numero, cancion: delMarco.cancion });
+        return salida;
+      }
+      eleccion = { ruta: "", numero, cancion: "", url: pista.url, pista, sonidos: [], desdeInicio: false, cuando: Date.now(), antes: null };
       if (yt) cerrarYoutube();
       const salida = suyo.replaceQueue(elementos, cual, ...resto);
       mirarEleccion();
@@ -427,9 +441,12 @@ if (!EN_MARCO) (() => {
       if (orden && !eleccion && dandoAlPlay) return void (!yt && puesta() === toca() && noSePuede());
       if (deLaUltimaVez()) return void despertar();
       if (!orden || eleccion) return suyo.playNext(como); // SoundCloud busca la primera que se pueda poner
-      if (como.userInitiated === true) return void pasar(1);
-      if (yt || (objetivo && objetivo.url !== puesta())) return; // un aviso atrasado de otra
-      if (!pm.getCurrentSound()?.isPlayable()) return noSePuede();
+      // Con YouTube puesto, o esperando la lista, esto solo es SoundCloud queriendo saltarse la suya, que no se puede poner. A veces
+      // tarda en darse cuenta y lo dice como si hubieras pulsado siguiente
+      if (yt || falta()) return;
+      if (como.userInitiated === true && pm.getCurrentSound()?.isPlayable()) return void pasar(1);
+      if ((objetivo && objetivo.url !== puesta())) return; // un aviso atrasado de otra
+      if (!pm.getCurrentSound()?.isPlayable()) return void (puesta() === toca() && noSePuede());
       if (repite() === "one") return suyo.playNext(como);
       pasar(1);
     };
@@ -508,18 +525,21 @@ if (!EN_MARCO) (() => {
   COMUN.playGrande = (boton) => {
     const ruta = location.pathname;
     if (sinMi || !pm || cerrado() || !conNombre(ruta) || (orden && !orden.otras && sinClave(orden.ruta) === sinClave(ruta))) return false;
+    ponerEntera(ruta, () => { sinMi = true; boton.click(); sinMi = false; });
+    return true;
+  };
+  function ponerEntera(ruta, siNo) {
     olvidarLoPendiente();
     const esta = eleccion = { ruta, propia: true, cuando: Date.now() };
     conTope(Promise.resolve(pedirEntera(ruta)), 8000).then(() => {
       if (eleccion !== esta) return;
       eleccion = null;
       const buenas = (enteras.get(sinClave(ruta))?.pistas || []).filter(sirve), primera = buenas[encendido() ? alAzar(buenas.length) : 0];
-      if (!primera) { sinMi = true; boton.click(); sinMi = false; return; }
+      if (!primera) return void siNo();
       empezar(ruta, primera);
       if (pasos) darPasos(); else ejecutar(true);
     });
-    return true;
-  };
+  }
   for (const tipo of ["pointerdown", "keydown"]) window.addEventListener(tipo, () => { tocado = true; }, true);
   window.addEventListener("click", ({ target }) => {
     tocado = true;
@@ -537,7 +557,7 @@ if (!EN_MARCO) (() => {
   function despertar() { orden.dormida = false; ejecutar(); }
   function vigilar() {
     mirarEleccion();
-    if (eleccion || reintentando()) return;
+    if (eleccion || reintentando() || falta()) return;
     const ahora = puesta();
     if (objetivo) {
       if (cerrado()) objetivo.cuando = Date.now() - 2200; // en cuanto se pueda
@@ -567,7 +587,7 @@ if (!EN_MARCO) (() => {
   function guardar() {
     guardando ||= setTimeout(() => {
       guardando = 0;
-      if (!orden) return;
+      if (!toca()) return;
       const desde = Math.max(orden.va - 50, 0), urls = orden.urls.slice(desde, orden.va + 250);
       const pistas = urls.map((url) => { const { titulo, artista, urlArtista, portada, duracion, go, apagada } = orden.pistas.get(url) || {}; return { url, titulo, artista, urlArtista, portada, duracion, go, apagada }; });
       const { ruta, azar, manual, otras } = orden;
