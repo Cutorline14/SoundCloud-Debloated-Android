@@ -53,7 +53,7 @@
 
 /* Buscar */
 :root :is(.l-fixed-top, .l-fixed-left) { position: static !important; width: 100% !important; box-sizing: border-box; }
-:root .searchTitle { display: none !important; }
+:root :is(.searchTitle, .searchResultGroupHeading, .searchList__item:not(:has(.searchItem))) { display: none !important; }
 :root :is(.searchOptions, .searchOptions__scrollable) { position: static !important; height: auto !important; width: 100% !important; overflow: visible !important; }
 :root .searchOptions, :root .searchOptions :is(.searchOptions__scrollable, .searchOptions__scrollableInner, .searchOptions__container) { width: 100% !important; min-width: 0 !important; max-width: none !important; margin: 0 !important; padding: 0 !important; box-sizing: border-box; overflow: visible !important; }
 /* Los apartados, como en la app de SoundCloud: letras con una raya debajo del elegido. Si no caben, se deslizan */
@@ -66,8 +66,10 @@
 :root .searchOptions__navigationItem:first-child { order: 0; }
 :root .searchOptions__navigation-sounds { order: 1; }
 :root .searchOptions__navigation-high_tier { order: 2; }
-:root .searchOptions__navigation-high_tier .searchOptions__navigationLink { font-size: 0 !important; }
-:root .searchOptions__navigation-high_tier .searchOptions__navigationLink::after { content: "Go+"; font-size: 15px; }
+:root .searchOptions :is(.searchOptions__navigation-high_tier, .searchOptions__navigationItem:first-child) .searchOptions__navigationLink { font-size: 0 !important; }
+:root .searchOptions__navigationItem:is(.searchOptions__navigation-high_tier, :first-child) .searchOptions__navigationLink::after { content: "Go+"; display: block; font-size: 15px; line-height: 22px; }
+:root .searchOptions__navigationItem:first-child .searchOptions__navigationLink::after { content: "All"; }
+:root[data-sl-es] .searchOptions__navigationItem:first-child .searchOptions__navigationLink::after { content: "Todo"; }
 :root .searchOptions__container > :not(.searchOptions__navigation) { display: none !important; }
 
 /* Canciones y listas del buscador y los perfiles: una fila por cada una. Se toca para ponerla; lo demás está en «···» */
@@ -89,6 +91,7 @@
 /* Debajo del artista, las veces que se ha oído; en la que suena, «Playing» en su lugar */
 :root #content .sound__content { position: relative; }
 :root #content .sound:is(:has(.sc-ministats-plays), [data-sl-esta]) .sound__header { padding-bottom: 20px !important; }
+:root #content .sound__footer { position: static !important; }
 :root #content .sound .sound__footerRight { position: absolute !important; left: 12px; bottom: 0; float: none !important; margin: 0 !important; }
 :root #content .sound .soundStats { display: flex !important; height: 18px; margin: 0 !important; }
 :root #content .sound .soundStats .sc-ministats-item:not(:has(.sc-ministats-plays)) { display: none !important; }

@@ -42,6 +42,7 @@ if (EN_LA_PRINCIPAL) {
     const poner = (el, dato) => { if (el && el.getAttribute(dato) !== texto) el.setAttribute(dato, texto); };
     for (const caja of estas) { poner(caja, "data-sl-esta"); poner(buscar(".sound__header", caja) || buscar(AUTOR, caja) || buscar(".trackItem__content", caja), "data-sl-dice"); }
   }, 400);
+  document.documentElement.toggleAttribute("data-sl-es", enEspanol());
   const parar = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 
   // La última que has tocado, con sus datos. Recién abierta la app, SoundCloud aún no tiene ficha de ninguna canción y el
