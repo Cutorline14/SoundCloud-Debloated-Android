@@ -173,6 +173,9 @@
       ultimo = texto;
     }
     setInterval(contar, 500);
+    // Recién abierta o yendo a otra página se cuenta más a menudo, para enseñarla en cuanto esté
+    let prisa = Date.now() + 20000;
+    setInterval(() => { if (Date.now() > prisa) return; contar(); if (listo && pintada()) prisa = 0; }, 100);
     document.addEventListener("sl-app-ya", contar);
 
     document.addEventListener("sl-app-avisa", ({ detail }) => browser.runtime.sendMessage({ tipo: "aviso", texto: detail }));
@@ -369,7 +372,7 @@ app.onMessage.addListener(({ orden, ruta, parte }) => {
   }
 
   if (orden === "ir") {
-    if (new URL(ruta, location.origin).pathname !== location.pathname) apuntarVieja();
+    if (new URL(ruta, location.origin).pathname !== location.pathname) { apuntarVieja(); setTimeout(() => { prisa = Date.now() + 6000; }, 100); }
     irSeguro(ruta);
   }
   else if (orden === "poner")
