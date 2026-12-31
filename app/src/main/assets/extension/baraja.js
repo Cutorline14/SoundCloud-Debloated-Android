@@ -52,7 +52,7 @@ if (!EN_MARCO) (() => {
 
   const datos = new Map(); // url → lo que dice SoundCloud de ella
   const dePista = (t) => ({
-    id: t.id,    titulo: t.title, artista: t.publisher_metadata?.artist || t.user?.username || "", url: soloRuta(t.permalink_url), urlArtista: soloRuta(t.user?.permalink_url),
+    id: t.id, titulo: t.title, artista: t.publisher_metadata?.artist || t.user?.username || "", url: soloRuta(t.permalink_url), urlArtista: soloRuta(t.user?.permalink_url),
     portada: t.artwork_url || t.user?.avatar_url ? `url("${(t.artwork_url || t.user.avatar_url).replace("-large.", "-t500x500.")}")` : "", duracion: Math.round((t.full_duration || t.duration || 0) / 1000),
     go: t.policy === "SNIP", apagada: t.policy === "SNIP"
   });
@@ -326,7 +326,10 @@ if (!EN_MARCO) (() => {
     const crear = (dato) => {
       const sonido = new Sonido(dato), elemento = pm.createExplicitQueueItem(sonido, sonido);
       elemento.mio = true;
+      // SoundCloud avisa de «añadida a Next up» con las que pones tú. Esta la pone la app al pasar: que no lo parezca
+      elemento.explicit = false;
       pm.getQueue().add(elemento, { at: pm.getQueueState().currentIndex + 1 });
+      elemento.explicit = true;
       ponerElemento(elemento, 0);
     };
     if (datos.has(url)) crear(datos.get(url));

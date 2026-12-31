@@ -24,6 +24,9 @@ private const val TANDA = 50 // comentarios que se le mandan a la IA de una vez
 private val REINTENTOS = longArrayOf(4_000, 12_000, 35_000) // si no se ha podido, se vuelve a probar solo
 
 private const val DUDA = "?"
+
+// Los de una o dos palabras no se reconocen, y casi todos los que no están en el idioma de la canción son de estos
+private val EN_INGLES = setOf("great", "nice", "love", "fire", "amazing", "awesome", "good", "best", "sick", "banger", "beautiful", "perfect", "thanks", "insane", "crazy", "song", "track", "music", "this", "the", "yeah", "classic", "underrated", "legend")
 private val CON_OTRAS_LETRAS = setOf("ru", "uk", "be", "bg", "mk", "ar", "fa", "ur", "he", "el", "hi", "mr", "bn", "gu", "ta", "te", "kn", "th", "ka", "ja", "ko", "zh")
 
 /**
@@ -42,7 +45,7 @@ object Traductor {
 
     private fun guardado(contexto: Context) = contexto.getSharedPreferences("aspecto", Context.MODE_PRIVATE)
     fun encendido(contexto: Context) = guardado(contexto).getBoolean("traducir", false)
-    fun encender(contexto: Context, si: Boolean) { guardado(contexto).edit().putBoolean("traducir", si).apply(); repasarPagina(contexto) }
+    fun encender(contexto: Context, si: Boolean) { guardado(contexto).edit().putBoolean("traducir", si).commit(); if (!si) parar(HOJA); repasarPagina(contexto) } // se guarda ya, aunque cierres la app en ese momento
 
     /* A qué idioma: el que elijas en Opciones o, si no, el de la app */
     fun elegido(contexto: Context): String = guardado(contexto).getString("traducir_a", "")!!
@@ -72,6 +75,9 @@ object Traductor {
 
     fun conIA(texto: String, a: String) = hechasConIA[a + texto] != null
     fun hecha(texto: String, a: String): String? = hechasConIA[a + texto] ?: hechas[a + texto]
+
+    /** Lo que estuviera traduciendo [quien] se corta, y ya no dice nada más. */
+    private fun parar(quien: String) { vueltas.merge(quien, 1, Int::plus) }
 
     /** [alAvanzar] recibe lo que está pasando, o cero cuando ha terminado. Si el mismo [quien] pide otra cosa, se corta lo anterior. */
     fun traducir(contexto: Context, textos: List<String>, a: String, quien: String, alAvanzar: (Int) -> Unit) = traducir(contexto, textos, a, quien, 0, alAvanzar)
@@ -154,6 +160,7 @@ object Traductor {
         if (resto.count(Char::isLetter) < 3) return null
         val visto = TranslateLanguage.fromLanguageTag(Tasks.await(reconocedor.identifyLanguage(resto), 10, TimeUnit.SECONDS))
         // Con dos palabras de jerga no lo reconoce, pero en letras rusas casi siempre es ruso
+        if (visto == null && resto.lowercase().split(Regex("[^a-z']+")).any(EN_INGLES::contains)) return TranslateLanguage.ENGLISH
         return visto ?: if (resto.count { it in 'а'..'я' || it in 'А'..'Я' } >= 3) TranslateLanguage.RUSSIAN else DUDA
     }
 }

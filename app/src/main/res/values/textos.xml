@@ -137,4 +137,5 @@
     <string name="actualizar_a">Update to %1$s</string>
     <string name="instalando_app">Installing…</string>
     <string name="hay_version">Version %1$s is available. Update it in Options</string>
+    <string name="nada_que_traducir">Already in %1$s</string>
 </resources>

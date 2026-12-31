@@ -27,7 +27,12 @@ toca 475 1100 3; foto u_opciones; pulsa "Update to[^\"]*"; sleep 4; foto u_bajan
 # Traducir los comentarios al español, encendido desde Opciones: tiene que traducirse solo al abrirlos, sin tocar nada
 toca 475 1100 3; adb shell input swipe 270 900 270 300 300; sleep 2; pulsa "Translate into"; sleep 2; for n in $(seq 14); do pulsa "Spanish" | grep -q "[0-9]" && break; adb shell input swipe 270 850 270 350 250; sleep 1; done; sleep 2; foto t_idioma; pulsa "Translate comments"; sleep 1; foto t_opciones; atras 3
 abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 12; toca 60 300 4; for n in 1 2 3 4; do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && break; toca 72 $((260+n*40)) 6; done
-sleep 5; toca 150 1005 4; toca 312 1077 3; foto t_abiertos; for n in 1 2 3; do sleep 20; foto t_van$n; done; adb logcat -d | grep -a "Traductor:\|Gemini:" | tail -3 | cut -c1-200; atras 2; atras 3; toca 475 1100 3; pulsa "Translate comments"; atras 2
+sleep 5; toca 150 1005 4; toca 312 1077 3; foto t_abiertos; for n in 1 2 3; do sleep 20; foto t_van$n; done; adb logcat -d | grep -a "Traductor:\|Gemini:" | tail -3 | cut -c1-200; 
+# El botón se queda como lo dejas, aunque se cierre la app de golpe: encendido, y luego apagado
+mira(){ adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 22; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 4; toca 475 1100 3; adb shell input swipe 270 900 270 300 300; sleep 2; adb shell uiautomator dump /sdcard/v.xml >/dev/null; foto $1; atras 3; }
+atras 2; atras 3; mira t_sigue_encendido
+abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 12; for n in 1 2 3 4; do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && break; toca 72 $((260+n*40)) 6; done
+sleep 3; toca 150 1005 4; toca 312 1077 3; foto t_abierto_encendido; pulsa "✓  Translate"; sleep 2; foto t_apagado; atras 2; atras 3; mira t_sigue_apagado
 # Buscar: los estilos, lo que propone al escribir, los resultados, sus apartados y lo reciente
 toca 162 1100 7; foto b_estilos; toca 250 95 2; adb shell input text "nino%sbrav"; sleep 4; foto b_escribiendo; adb shell input keyevent 66; sleep 11; foto b_resultados; estado "buscado"
 toca 200 262 5; for n in 1 2 3 4 5 6; do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && break; toca 200 262 6; done; foto b_sonando; pulsa "Go\\+"; toca 190 158 8; foto b_go; toca 200 250 2; foto b_go_suena; estado "Go+"; toca 150 1005 1; toca 312 1077 2; foto y_comentarios; atras 2; atras 2; toca 250 95 2; toca 490 95 2; foto b_reciente; atras 2; foto b_tras_atras; atras 3; foto b_inicio_buscar; toca 140 260 14; foto b_estilo
