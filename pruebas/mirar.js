@@ -34,19 +34,8 @@ let cual = "vieja";
   cual = "nueva"; let bien = 0, mal = 0; const nota = (que, ok, ...x) => { ok ? bien++ : mal++; di(ok ? "BIEN" : "MAL", que, ...x); };
   const boton = (n) => p.evaluate((n) => [...document.querySelectorAll("#content .playableTile")].filter((x) => /\/sets\//.test(x.querySelector("a")?.getAttribute("href") || ""))[n]?.querySelector(".sc-button-play")?.className.match(/sc-button-(pause|disabled)/g)?.join(), n);
   await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" }); await p.evaluate(() => { document.documentElement.setAttribute("data-sl-sin-cuenta", ""); setInterval(() => document.querySelectorAll(".modal__closeButton").forEach((x) => x.click()), 500); }); await esp(8000);
-  const llena = (e) => (e.va2 || e.yt);
-  for (const [n, pasos] of [[0, 5], [20, 9], [21, 3], [22, 12], [2, 1], [0, 7]]) {
-    const r = await tarjeta(n); await esp(5000); const uno = await estado(); nota("primera vez " + r, uno.va === 0 && llena(uno), JSON.stringify(uno)); await pasa(pasos); await esp(2500); const m = await estado();
-    await abre("/monstercat/tracks"); await p.evaluate(() => [...document.querySelectorAll("#content .sound:not(.playlist) .sc-button-play:not(.sc-button-disabled)")][1]?.click()); await esp(3000); const o = await estado(); nota("otra canción", o.ruta === "/monstercat/tracks", "estaba en", m.va, m.toca, "→", o.toca);
-    await abre("/discover", 5000); await tarjeta(n); const f = await traza("VUELVO", 6000); nota("vuelvo a ponerla", f.toca === uno.toca && f.va === 0 && llena(f));
-    await pasa(2); const a = await estado(), icono = await boton(n); await tarjeta(n); await esp(1500); const b = await estado(); nota("sonando, tocar la tarjeta (" + icono + ")", /pause/.test(icono || "") ? !b.va2 && b.va === a.va : b.va === 0, a.va, "→", b.va, b.va2);
-    if (/pause/.test(icono || "")) { await tarjeta(n); await esp(2500); const d = await estado(); nota("en pausa, sigue", d.va === a.va && llena(d), a.toca, "→", d.toca, d.t); }
-  }
-  // Dos playlists a medias, saltando de una a otra, y muy seguido
-  for (const n of [20, 0, 20, 21, 0]) { await tarjeta(n); await esp(3500); await pasa(3); } await tarjeta(20); await esp(5000); { const e = await estado(); nota("de una a otra", e.va === 0 && llena(e), JSON.stringify(e)); }
-  for (const n of [0, 21, 20, 0, 21]) { await tarjeta(n); await esp(250); } await esp(6000); { const e = await estado(); nota("cinco seguidas: manda la última", e.va === 0 && /sets/.test(e.ruta) && llena(e), JSON.stringify(e)); }
-  // Desde dentro, con el play grande
-  await p.evaluate(() => [...document.querySelectorAll("#content .playableTile")].filter((x) => /\/sets\//.test(x.querySelector("a")?.getAttribute("href") || ""))[20].querySelector("a").click()); await esp(6000); await p.evaluate(() => document.querySelector(".fullHero .sc-button-play")?.click()); await esp(5000); { const e = await estado(); nota("play grande dentro", e.va === 0 && llena(e), JSON.stringify(e)); }
-  di("TOTAL bien", bien, "mal", mal);
+  const como = (q) => p.evaluate((q) => { const b = document.querySelector(q); return b && b.outerHTML.slice(0, 900) + " ::before " + getComputedStyle(b, "::before").backgroundImage.slice(0, 160); }, q);
+  di("TARJETA PARADA", await como('#content .playableTile .sc-button-play'));
+  await abre("/monstercat/tracks"); di("FILA PARADA", await como('#content .sound .sc-button-play')); await p.evaluate(() => document.querySelector("#content .sound .sc-button-play").click()); await esp(4000); di("FILA SONANDO", await como('#content .sound .sc-button-play'));
   await nav.close();
 })().catch((e) => { di("ERROR", e.stack); process.exit(0); });
