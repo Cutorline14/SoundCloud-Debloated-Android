@@ -180,7 +180,8 @@ class MainActivity : Activity(), Motor.Oyente {
         revisarSesion(estado)
         // Si cambias el idioma en la propia web, la app te sigue
         val idioma = estado.optString("idioma")
-        if (Idioma.elegido(this).isNotEmpty() && idioma != Idioma.elegido(this) && Idioma.TODOS.any { it.first == idioma }) { Idioma.elegir(this, idioma); recreate(); return }
+        if (idioma == Motor.idiomaPedido) Motor.idiomaPedido = ""
+        if (Motor.idiomaPedido.isEmpty() && Idioma.elegido(this).isNotEmpty() && idioma != Idioma.elegido(this) && Idioma.TODOS.any { it.first == idioma }) { Idioma.elegir(this, idioma); recreate(); return }
 
         // Recién instalada, la primera Go+ puede sonar antes de que SoundCloud tenga ficha que enseñar
         val nombre = estado.optString("titulo").ifEmpty { if (estado.optBoolean("youtube")) "YouTube" else "" }

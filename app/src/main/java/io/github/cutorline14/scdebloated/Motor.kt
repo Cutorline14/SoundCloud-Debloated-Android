@@ -133,7 +133,9 @@ object Motor {
     fun pintarWeb() = orden("colores", Paleta.paraLaWeb())
 
     /** Pone SoundCloud en otro idioma. */
-    fun hablar(idioma: String) = orden("idioma", idioma)
+    /** El que se le acaba de pedir a la web. Mientras se vuelve a cargar sigue diciendo el de antes, y no hay que hacerle caso. */
+    var idiomaPedido = ""
+    fun hablar(idioma: String) { idiomaPedido = idioma; orden("idioma", idioma) }
 
     /** Los ajustes de uBlock Origin, en una ventana encima. */
     fun abrirUblock() {
