@@ -58,6 +58,7 @@
     <string name="bajando">Downloading… %1$d%%</string>
     <string name="no_instalada">It could not be installed</string>
     <string name="idioma">Language</string>
+    <string name="que_idioma">For the app and SoundCloud</string>
     <string name="mas">More options</string>
     <string name="poner_despues">Add to Next up</string>
     <string name="puesta_despues">Added to Next up</string>
@@ -124,7 +125,7 @@
     <string name="probando_clave">Testing the key…</string>
     <string name="clave_bien">It works: “%1$s”</string>
     <string name="traducir_comentarios">Translate comments</string>
-    <string name="que_traducir">In the player and on the track page</string>
+    <string name="que_traducir">In the player</string>
     <string name="traducir_a">Translate into</string>
     <string name="que_traducir_a">It can be different from the app language</string>
     <string name="el_de_la_app">Same as the app (%1$s)</string>

@@ -240,7 +240,7 @@ class Comentarios(private val pantalla: Activity, private val alVerPerfil: (Stri
         pintarFicha() // se puede haber encendido en Opciones
         filas.notifyDataSetChanged()
         val textos = datos?.lista?.map { it.texto }.orEmpty()
-        if (traduciendo && textos.isNotEmpty()) Traductor.traducir(pantalla, textos, idioma, Traductor.HOJA) { que ->
+        if (traduciendo && textos.isNotEmpty()) Traductor.traducir(pantalla, textos, idioma) { que ->
             // Si no había ninguno en otro idioma se dice, para que no parezca que no funciona
             if (que != 0) progreso.setText(que)
             else progreso.text = if (textos.any { t -> Traductor.hecha(t, idioma).let { it != null && it != t } }) "" else pantalla.getString(R.string.nada_que_traducir, Traductor.nombre(pantalla, idioma).lowercase().takeIf { Idioma.actual(pantalla) == "es" } ?: Traductor.nombre(pantalla, idioma))

@@ -32,12 +32,16 @@ if (EN_LA_PRINCIPAL) {
 
   /* ---------- La que suena, resaltada en las listas ---------- */
   // Igual si suena por SoundCloud o por YouTube. El dibujo está en movil.css; el texto va aquí, en el idioma de la web
-  const enEspanol = () => (document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || navigator.language).startsWith("es");
+  const PALABRAS = { // sonando, en pausa y todo
+    en: ["Playing", "Paused", "All"], es: ["Sonando", "En pausa", "Todo"], de: ["Läuft", "Pausiert", "Alles"], fr: ["En lecture", "En pause", "Tout"], it: ["In riproduzione", "In pausa", "Tutto"],
+    nl: ["Speelt", "Gepauzeerd", "Alles"], pl: ["Odtwarzane", "Wstrzymane", "Wszystko"], pt: ["Tocando", "Pausada", "Tudo"], sv: ["Spelas", "Pausad", "Allting"]
+  };
+  const palabras = () => PALABRAS[(document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || navigator.language).slice(0, 2)] || PALABRAS.en;
   setInterval(() => {
     const url = laQueSuena(), hay = url !== "/", suena = !!deLaBarra(".playControls__play")?.classList.contains("playing");
     const estas = new Set(hay ? [...document.querySelectorAll(`#content a:is([href="${CSS.escape(url)}"], [href^="${CSS.escape(url)}?"], [href^="${CSS.escape(url)}/s-"])`)].map((a) => a.closest(CAJA)).filter((caja) => caja && cancionDe(caja)?.corta === url) : []);
     for (const caja of document.querySelectorAll("[data-sl-esta]")) if (!estas.has(caja)) caja.removeAttribute("data-sl-esta");
-    const dice = enEspanol() ? (suena ? "Sonando" : "En pausa") : suena ? "Playing" : "Paused", conIcono = (suena ? "▶  " : "❚❚  ") + dice;
+    const dice = palabras()[suena ? 0 : 1], conIcono = (suena ? "▶  " : "❚❚  ") + dice;
     // Se mira cada vez, porque SoundCloud vuelve a pintar la fila al empezar. Va delante del artista o, si la playlist es toda del mismo y no lo pone, en su sitio
     const poner = (el, dato, texto) => { if (el && el.getAttribute(dato) !== texto) el.setAttribute(dato, texto); };
     for (const caja of estas) {
@@ -46,7 +50,7 @@ if (EN_LA_PRINCIPAL) {
       poner(cabeza || buscar(AUTOR, caja) || buscar(".trackItem__content", caja), "data-sl-dice", cabeza ? dice : conIcono);
     }
   }, 400);
-  document.documentElement.toggleAttribute("data-sl-es", enEspanol());
+  document.documentElement.style.setProperty("--sl-todo", `"${palabras()[2]}"`);
   const parar = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
 
   // La última que has tocado, con sus datos. Recién abierta la app, SoundCloud aún no tiene ficha de ninguna canción y el
@@ -123,15 +127,11 @@ if (EN_LA_PRINCIPAL) {
       const respuesta = !!suyo && c.timestamp === suyo.timestamp && cuando(c) > cuando(suyo);
       if (!respuesta) suyo = c;
       // «@alguien-123456 hola»: la mención va aparte, para enseñar su nombre de verdad y no traducirla
-      const [, antes, mencion, resto] = c.body.match(/^(\s*@([\w-]+)[:,]?\s+)(\S.*)$/s) || [, "", "", c.body];
-      return { c, respuesta, antes, a: mencion && (nombres.get(mencion) || mencion.replace(/-\d{5,}$/, "")), texto: resto.trim(), fecha: cuando(c) };
+      const [, mencion, resto] = c.body.match(/^\s*@([\w-]+)[:,]?\s+(\S.*)$/s) || [, "", c.body];
+      return { c, respuesta, a: mencion && (nombres.get(mencion) || mencion.replace(/-\d{5,}$/, "")), texto: resto.trim(), fecha: cuando(c) };
     });
   }
   const cualEs = (ruta, parte) => { const datos = parte("sound"); return { ruta, datos, clave: ruta.match(/\/(s-[^/]+)$/)?.[1] || "", id: datos.id, total: datos.comment_count || 0, cliente: parte("apiClient")?.id }; };
-  // Los de la canción que tienes abierta, suene o no
-  const esCancion = (ruta) => /^\/[^/]+\/[^/]+$/.test(sinClave(ruta)) && !DE_LA_WEB.test(ruta) && !APARTADO.test(ruta);
-  const comentariosDe = async (ruta) => leerComentarios(comentada?.ruta === ruta ? comentada : cualEs(ruta, await datosDe(ruta)));
-  Object.assign(COMUN, { esCancion, comentariosDe });
 
   async function traerComentarios() {
     if (!comentada) return;

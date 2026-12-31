@@ -91,12 +91,12 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
         })
 
         titulo(R.string.idioma)
-        contenido.addView(tarjeta().apply { addView(idiomas()) })
+        contenido.addView(tarjeta().apply { addView(entrada(Idioma.nombre(pantalla), "▾", R.string.que_idioma) { elegirIdioma() }) })
 
         titulo(R.string.traduccion)
         contenido.addView(tarjeta().apply {
             addView(interruptor(R.string.traducir_comentarios, R.string.que_traducir, Traductor.encendido(pantalla)) { si -> val y = posicion; Traductor.encender(pantalla, si); rellenar(); rollo.post { rollo.scrollTo(0, y) } })
-            addView(entrada(pantalla.getString(R.string.traducir_a), Traductor.nombre(pantalla, Traductor.idioma(pantalla)), R.string.que_traducir_a) { elegirIdioma() })
+            addView(entrada(pantalla.getString(R.string.traducir_a), Traductor.nombre(pantalla, Traductor.idioma(pantalla)), R.string.que_traducir_a) { elegirTraduccion() })
             addView(entrada(pantalla.getString(R.string.ia), pantalla.getString(if (Gemini.clave(pantalla).isEmpty()) R.string.sin_clave else R.string.puesta), R.string.que_ia) { pedirClave() })
         })
 
@@ -151,20 +151,32 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
         .setNegativeButton(R.string.cancelar, null)
         .show()
 
-    /** A qué idioma se traducen los comentarios. No cambia el de la app. */
-    private fun elegirIdioma() {
-        val todos = listOf("" to pantalla.getString(R.string.el_de_la_app, Traductor.nombre(pantalla, Idioma.actual(pantalla)))) + Traductor.idiomas(pantalla)
+    /** Una lista para elegir uno. */
+    private fun elegirDe(nombre: Int, todos: List<Pair<String, String>>, puesto: String, alElegir: (String) -> Unit) {
         AlertDialog.Builder(pantalla, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-            .setTitle(R.string.traducir_a)
-            .setSingleChoiceItems(todos.map { it.second }.toTypedArray(), todos.indexOfFirst { it.first == Traductor.elegido(pantalla) }) { ventana, cual ->
-                val y = posicion
-                Traductor.elegir(pantalla, todos[cual].first)
-                ventana.dismiss()
-                rellenar()
-                rollo.post { rollo.scrollTo(0, y) }
-            }
+            .setTitle(nombre)
+            .setSingleChoiceItems(todos.map { it.second }.toTypedArray(), todos.indexOfFirst { it.first == puesto }) { ventana, cual -> ventana.dismiss(); alElegir(todos[cual].first) }
             .setNegativeButton(R.string.cancelar, null)
             .show()
+    }
+
+    /** El idioma de SoundCloud y de la app, a la vez. La web se vuelve a cargar con él. */
+    private fun elegirIdioma() = elegirDe(R.string.idioma, Idioma.TODOS, Idioma.actual(pantalla)) { cual ->
+        Idioma.elegir(pantalla, cual)
+        Paleta.reabrirAjustes = true
+        Motor.hablar(cual)
+        pantalla.recreate()
+    }
+
+    /** A qué idioma se traducen los comentarios. No cambia el de la app. */
+    private fun elegirTraduccion() {
+        val laDeLaApp = "" to pantalla.getString(R.string.el_de_la_app, Traductor.nombre(pantalla, Traductor.deLaApp(pantalla)))
+        elegirDe(R.string.traducir_a, listOf(laDeLaApp) + Traductor.idiomas(pantalla), Traductor.elegido(pantalla)) { cual ->
+            val y = posicion
+            Traductor.elegir(pantalla, cual)
+            rellenar()
+            rollo.post { rollo.scrollTo(0, y) }
+        }
     }
 
     /** Tu clave de Gemini. Al guardarla se prueba con una frase, para saber ya si vale. */
@@ -191,7 +203,7 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
         decir(pantalla.getString(R.string.probando_clave))
         thread {
             val prueba = "yo this drop goes crazy fr fr, absolute banger"
-            decir(runCatching { pantalla.getString(R.string.clave_bien, Gemini.traducir(clave, listOf(prueba), Idioma.actual(pantalla)).values.first()) }
+            decir(runCatching { pantalla.getString(R.string.clave_bien, Gemini.traducir(clave, listOf(prueba), Traductor.deLaApp(pantalla)).values.first()) }
                 .getOrElse { Motor.probar("Gemini: $it"); pantalla.getString((it as? Gemini.Fallo)?.aviso ?: R.string.ia_no_contesta) })
         }
     }
@@ -256,23 +268,6 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
             thumbTintList = android.content.res.ColorStateList.valueOf(if (puesto) Paleta.acento else Paleta.suave)
             trackTintList = android.content.res.ColorStateList.valueOf(Paleta.suave)
         })
-    }
-
-    /** El idioma de SoundCloud y de la app, a la vez. La web se vuelve a cargar con él. */
-    private fun idiomas() = LinearLayout(pantalla).apply {
-        for ((id, nombre) in Idioma.TODOS) {
-            val puesto = id == Idioma.actual(pantalla)
-            addView(texto(nombre, 15f, if (puesto) Paleta.sobreAcento else Paleta.texto, puesto).apply {
-                gravity = Gravity.CENTER
-                background = Dibujo.pulsable(if (puesto) Paleta.acento else 0, dp(22))
-                setOnClickListener {
-                    Idioma.elegir(pantalla, id)
-                    Paleta.reabrirAjustes = true
-                    Motor.hablar(id)
-                    pantalla.recreate()
-                }
-            }, LayoutParams(0, dp(44), 1f))
-        }
     }
 
     /** Dos barras: el color y lo vivo que es. */

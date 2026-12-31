@@ -18,15 +18,16 @@ const leer = async (archivo) => (await fetch(browser.runtime.getURL(archivo))).t
 
 // El aleatorio de la app va al final del script, dentro de él: necesita sus funciones
 const conBaraja = (guion, baraja) => { const fin = guion.lastIndexOf("})();"); return arreglar(guion.slice(0, fin)) + baraja + guion.slice(fin); };
-// El script toma por clave privada cualquier dirección que acabe en /s-…, y rompe las canciones que se llaman así
-const arreglar = (guion) => guion.replace('.pathname.replace(/\\/s-[^/]+$/, "")', "['pathname'].replace(/^.*$/, quitarClave)");
+// El script toma por clave privada cualquier dirección que acabe en /s-…, y rompe las canciones que se llaman así. Y solo conoce
+// el botón de compartir en inglés y en español: se le dicen los demás idiomas de SoundCloud. En polaco se llama igual que el de repostear, que va detrás del de copiar
+const arreglar = (guion) => guion.replace('.pathname.replace(/\\/s-[^/]+$/, "")', "['pathname'].replace(/^.*$/, quitarClave)").replace('[aria-label="Compartir"]', '[aria-label="Compartir"], [aria-label="Teilen"], [aria-label="Partager"], [aria-label="Condividi"], [aria-label="Delen"], [aria-label="Udostępnij"]:not([aria-label="Kopiuj link"] ~ *), [aria-label="Compartilhar"], [aria-label="Dela"]');
 
 async function preparar() {
-  const [propio, entorno, toques, traducir, cancion, baraja, aspecto, aspectoCancion, { descargado }] = await Promise.all(
-    [...["guion.user.js", "entorno.js", "toques.js", "traducir.js", "cancion.js", "baraja.js", "movil.css", "cancion.css"].map(leer), browser.storage.local.get("descargado")]);
+  const [propio, entorno, toques, cancion, baraja, aspecto, aspectoCancion, { descargado }] = await Promise.all(
+    [...["guion.user.js", "entorno.js", "toques.js", "cancion.js", "baraja.js", "movil.css", "cancion.css"].map(leer), browser.storage.local.get("descargado")]);
   // El descargado solo se usa si es más nuevo que el que trae la app
   const usar = masNueva(versionDe(descargado), versionDe(propio)) ? descargado : propio;
-  const codigo = `(() => {\nconst ASPECTO = ${JSON.stringify(aspecto)}, ASPECTO_CANCION = ${JSON.stringify(aspectoCancion)}, VERSION = ${JSON.stringify(versionDe(usar))};\n${entorno}\n${toques}\n${traducir}\n${cancion}\n${conBaraja(usar, baraja)}\n})();`;
+  const codigo = `(() => {\nconst ASPECTO = ${JSON.stringify(aspecto)}, ASPECTO_CANCION = ${JSON.stringify(aspectoCancion)}, VERSION = ${JSON.stringify(versionDe(usar))};\n${entorno}\n${toques}\n${cancion}\n${conBaraja(usar, baraja)}\n})();`;
   await registrado?.unregister();
   registrado = await browser.contentScripts.register({
     matches: ["https://soundcloud.com/*"], allFrames: true, runAt: "document_start",

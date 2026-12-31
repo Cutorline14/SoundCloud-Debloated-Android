@@ -58,6 +58,7 @@
     <string name="bajando">Descargando… %1$d %%</string>
     <string name="no_instalada">No se ha podido instalar</string>
     <string name="idioma">Idioma</string>
+    <string name="que_idioma">De la app y de SoundCloud</string>
     <string name="mas">Más opciones</string>
     <string name="poner_despues">Añadir a continuación</string>
     <string name="puesta_despues">Añadida a continuación</string>
@@ -124,7 +125,7 @@
     <string name="probando_clave">Probando la clave…</string>
     <string name="clave_bien">Funciona: «%1$s»</string>
     <string name="traducir_comentarios">Traducir comentarios</string>
-    <string name="que_traducir">En el reproductor y en la página de la canción</string>
+    <string name="que_traducir">En el reproductor</string>
     <string name="traducir_a">Traducir al</string>
     <string name="que_traducir_a">Puede ser otro distinto del de la app</string>
     <string name="el_de_la_app">El de la app (%1$s)</string>

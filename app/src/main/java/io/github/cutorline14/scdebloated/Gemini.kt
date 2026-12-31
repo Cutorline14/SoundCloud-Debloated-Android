@@ -26,7 +26,7 @@ object Gemini {
 
     /** Los traduce de una vez, para que unos ayuden a entender los otros. Devuelve solo los que han llegado. Se llama fuera de la pantalla. */
     fun traducir(clave: String, textos: List<String>, a: String, insistir: Boolean = false): Map<String, String> {
-        val idioma = if (a == "es") "Spanish as spoken in Spain" else Locale.forLanguageTag(a).getDisplayLanguage(Locale.ENGLISH)
+        val idioma = when (a) { "es" -> "Spanish as spoken in Spain"; "pt" -> "Brazilian Portuguese"; else -> Locale.forLanguageTag(a).getDisplayLanguage(Locale.ENGLISH) }
         val encargo = """You translate comments that fans leave on SoundCloud tracks into $idioma.
             |They are full of slang, abbreviations, memes, typos and music jargon (drop, banger, ID?, kick...) from many languages.
             |Translate the meaning and the attitude, the way a young native speaker would write it in a comment, never word by word.

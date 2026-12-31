@@ -68,8 +68,7 @@
 :root .searchOptions__navigation-high_tier { order: 2; }
 :root .searchOptions :is(.searchOptions__navigation-high_tier, .searchOptions__navigationItem:first-child) .searchOptions__navigationLink { font-size: 0 !important; line-height: 0 !important; }
 :root .searchOptions__navigationItem:is(.searchOptions__navigation-high_tier, :first-child) .searchOptions__navigationLink::after { content: "Go+"; display: block; font-size: 15px; line-height: 22px; }
-:root .searchOptions__navigationItem:first-child .searchOptions__navigationLink::after { content: "All"; }
-:root[data-sl-es] .searchOptions__navigationItem:first-child .searchOptions__navigationLink::after { content: "Todo"; }
+:root .searchOptions__navigationItem:first-child .searchOptions__navigationLink::after { content: var(--sl-todo, "All"); }
 :root .searchOptions__container > :not(.searchOptions__navigation) { display: none !important; }
 
 /* Canciones y listas del buscador y los perfiles: una fila por cada una. Se toca para ponerla; lo demás está en «···» */
@@ -165,8 +164,10 @@
 :root .fullHero[data-sl-cabecera] .fullHero__artwork .image { visibility: visible !important; background: var(--sl-cabecera) center / cover !important; }
 :root .fullHero[data-sl-cabecera] .fullHero__artwork .image__full { visibility: hidden !important; }
 :root .fullHero[data-sl-cabecera] #sl-hero-portada { background-image: var(--sl-cabecera) !important; }
-/* En las de YouTube no se escriben comentarios */
-:root #content:has(.fullHero [class*="tierIndicator__go"]:not(.sc-hidden)) .commentForm { display: none !important; }
+/* Los comentarios solo se ven en el reproductor: en la página, ni leerlos ni escribirlos */
+:root .l-listen-wrapper :is(.commentForm, .listenEngagement__commentForm) { display: none !important; }
+/* La lista, lejos en vez de quitada: sin sitio en la página, SoundCloud cree que ya la has bajado entera y no para de cargar más */
+:root .l-listen-wrapper .commentsList { position: fixed !important; top: 300vh !important; visibility: hidden !important; }
 /* Al volver atrás no se ve la página hasta que está por donde ibas */
 :root :is(#content, iframe.webiIframe) { transition: opacity .14s; }
 :root[data-sl-volviendo] :is(#content, iframe.webiIframe) { opacity: 0 !important; transition: none; }
