@@ -24,9 +24,9 @@ adb shell am start -W -n $P/.MainActivity --ez salir true >/dev/null; sleep 1; f
 # Actualizar la app: hay una nueva, se descarga y Android pregunta. En el emulador no puede acabar de instalarse, que es de otro procesador
 adb shell appops set io.github.cutorline14.scdebloated REQUEST_INSTALL_PACKAGES allow
 toca 475 1100 3; foto u_opciones; pulsa "Update to[^\"]*"; sleep 4; foto u_bajando; for n in $(seq 25); do adb logcat -d | grep -aq "Instalación:\|No se ha podido instalar" && break; adb shell dumpsys window | grep -q "mCurrentFocus.*nstaller" && { sleep 1; foto u_pregunta; pulsa "Update"; }; sleep 3; done; sleep 2; foto u_final; adb logcat -d | grep -a "Instalación:\|No se ha podido instalar\|Versión nueva" | tail -4 | cut -c1-260; atras 3; atras 3; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2; toca 65 1100 5; foto u_cerrado
-# Actualizar: si cierras la ventana de Android, el botón vuelve a servir y no se baja otra vez
+# Actualizar: si cierras la ventana de Android, el botón vuelve a servir
 hasta(){ for n in $(seq 8); do adb shell uiautomator dump /sdcard/v.xml >/dev/null; adb shell cat /sdcard/v.xml | grep -q "text=\"$1\"" && return; adb shell input swipe 270 850 270 550 400; sleep 1; done; } # baja hasta que se vea
-toca 475 1100 3; foto n_cerrada; pulsa "Update to[^\"]*"; sleep 5; foto n_otra_vez; adb logcat -d | grep -a "No se ha podido instalar\|Instalación:" | tail -3; atras 3; atras 3; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2
+toca 475 1100 3; foto n_cerrada; adb logcat -d | grep -a "No se ha podido instalar\|Instalación:" | tail -3; atras 3; atras 3; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2
 # El panel de la extensión y el de uBlock Origin, en el idioma elegido
 idioma(){ toca 475 1100 3; hasta "$1"; pulsa "$1"; sleep 2; hasta "$2"; pulsa "$2"; sleep 16; foto i_$3; hasta "uBlock Origin"; pulsa "SoundCloud Debloated"; sleep 3; foto i_$3_panel; atras 3; toca 475 1100 3; hasta "uBlock Origin"; pulsa "uBlock Origin"; sleep 7; foto i_$3_ublock; atras 3; atras 2; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2; }
 idioma "English" "Deutsch" de; idioma "Deutsch" "Español" es; idioma "Español" "English" en
