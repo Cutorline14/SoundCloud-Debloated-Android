@@ -260,6 +260,8 @@ if (EN_LA_PRINCIPAL) {
     const { target } = e;
     const grande = target.closest?.(".fullHero")?.contains(target) && target.closest(".sc-button-play, [data-sl-go-lista]");
     if (grande && COMUN.playGrande?.(grande)) return parar(e);
+    const tarjeta = target.closest?.(".sc-button-play");
+    if (tarjeta && COMUN.playTarjeta?.(tarjeta)) return parar(e);
     if (!e.isTrusted || !target.closest) return;
     const deLista = target.closest(".addToPlaylistItem");
     if (deLista && !target.closest("button")) { parar(e); return buscar(".addToPlaylistButton", deLista)?.click(); }

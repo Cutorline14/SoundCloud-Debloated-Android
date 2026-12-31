@@ -412,9 +412,7 @@ if (!EN_MARCO) (() => {
       const tarjeta = playGrande && Date.now() - playGrande < 15000;
       if ((!sonido || tarjeta) && /playlist/.test(fuente?.resource_type) && conNombre(suRuta)) {
         playGrande = 0;
-        // Si es la que está puesta, en pausa, se sigue por donde iba
-        const esLaMisma = !!orden && !orden.otras && !eleccion && sinClave(orden.ruta) === sinClave(suRuta);
-        if (tarjeta && esLaMisma && (yt ? yt.pausada : !pm.isPlaying())) return void (orden.dormida ? despertar() : yt ? alternarYoutube() : suyo.playCurrent({ userInitiated: true }));
+        if (tarjeta && enMarchaYa(suRuta) && !sonandoYa()) return void continuar();
         return void ponerEntera(suRuta, () => suyo.playSource(fuente, sonido, ...resto));
       }
       const urn = /playlist/.test(fuente?.resource_type) ? urnDe(fuente) : "";
@@ -537,6 +535,27 @@ if (!EN_MARCO) (() => {
     const ruta = location.pathname;
     if (sinMi || !pm || cerrado() || !conNombre(ruta) || (orden && !orden.otras && sinClave(orden.ruta) === sinClave(ruta))) return false;
     ponerEntera(ruta, () => { sinMi = true; boton.click(); sinMi = false; });
+    return true;
+  };
+  // El play de la tarjeta de una playlist, como en la biblioteca. Pone siempre la primera, sin mirar por cuál ibas otra vez. Si es la que
+  // está puesta: sonando se pausa y en pausa sigue por donde iba, como en SoundCloud
+  const enMarchaYa = (ruta) => !!orden && !orden.otras && !eleccion && sinClave(orden.ruta) === sinClave(ruta);
+  const sonandoYa = () => (yt ? !yt.pausada : pm.isPlaying());
+  const continuar = () => (orden.dormida ? despertar() : yt ? alternarYoutube() : suyo.playCurrent({ userInitiated: true }));
+  const playlistDe = (boton) => {
+    const caja = boton.closest(".playableTile, .sound.playlist, .soundBadge"), dentro = boton.closest(".trackItem, .compactTrackList__item");
+    const enlace = caja && !(dentro && caja.contains(dentro)) && uno('a[href*="/sets/"]', caja)?.getAttribute("href");
+    return enlace ? new URL(enlace, location.origin).pathname : ""; // con su clave, si es privada
+  };
+  COMUN.playTarjeta = (boton) => {
+    const ruta = playlistDe(boton);
+    if (sinMi || !pm || cerrado() || !conNombre(ruta)) return false;
+    tocado = true;
+    if (!enMarchaYa(ruta)) ponerEntera(ruta, () => { sinMi = true; boton.click(); sinMi = false; });
+    else if (!sonandoYa()) continuar();
+    else if (!boton.classList.contains("sc-button-pause")) ponerEntera(ruta, () => {}); // enseña un play: se empieza otra vez
+    else if (yt) alternarYoutube();
+    else pm.pauseCurrent({ userInitiated: true });
     return true;
   };
   function ponerEntera(ruta, siNo) {
@@ -764,6 +783,8 @@ if (!EN_MARCO) (() => {
     // SoundCloud apaga su botón de siguiente cuando se le acaba la cola, y aún quedan canciones
     const boton = uno(".playControls__next:not(.sl-yt)");
     if (boton?.disabled) { boton.disabled = false; boton.classList.remove("disabled", "m-disabled"); }
+    // SoundCloud apaga el play de una playlist si por donde ibas es Go+. Aquí siempre se puede
+    for (const apagado of todos("#content :is(.playableTile, .sound.playlist, .soundBadge) .sc-button-play:is([disabled], .sc-button-disabled)")) if (playlistDe(apagado)) { apagado.disabled = false; apagado.classList.remove("sc-button-disabled"); }
     // La próxima de YouTube se deja buscada, para que empiece enseguida
     const proxima = orden.pistas.get(orden.urls[orden.va + 1]);
     if (proxima?.go && !objetivo && orden.buscada !== proxima.url) { orden.buscada = proxima.url; buscarVideos(proxima); }
