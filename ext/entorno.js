@@ -27,7 +27,11 @@ window.addEventListener("storage", ({ key, newValue }) => {
 // Las privadas llevan una clave detrás: /artista/cancion/s-Ab1… Solo cuenta ahí: hay canciones que se llaman así, como «Sí que sí» (/artista/s-que-s)
 const quitarClave = (ruta) => ruta.replace(/^((?:\/n)?\/[^/]+\/(?:sets\/[^/]+|(?!sets\/)[^/]+))\/s-[^/]+$/, "$1");
 
-const COMUN = {}; // lo que toques.js le presta a baraja.js
+const COMUN = { // lo que unos archivos les prestan a otros
+  // Si la última vez había una cuenta. Al abrir se sabe ya, sin esperar a que SoundCloud arranque. Lo apunta puente.js
+  conCuenta: () => localStorage.getItem(GUARDADO + "cuenta") === "si"
+};
+const idiomaWeb = () => (document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || navigator.language).slice(0, 2);
 
 /* La paleta elegida en la app. Se guarda para pintar la página desde el primer momento */
 const PINTURA = GUARDADO + "pintura";

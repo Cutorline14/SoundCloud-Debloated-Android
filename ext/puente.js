@@ -105,6 +105,21 @@
       return lados = { clave, cuando: Date.now(), portadaAnterior: deLado(pistas[i - 1]), portadaSiguiente: deLado(pistas[i + 1]) };
     }
 
+    // Si has entrado o no. Mientras SoundCloud arranca, lo que se supo la última vez
+    const CUENTA = "sl-app-cuenta";
+    function sesion() {
+      const ahora = uno(".header__userNavUsernameButton") ? "si" : uno(ENTRAR) ? "no" : "";
+      if (ahora && ahora !== localStorage.getItem(CUENTA)) localStorage.setItem(CUENTA, ahora);
+      return ahora || (localStorage.getItem(CUENTA) === "si" ? "si" : "");
+    }
+
+    // El segundo exacto lo sabe baraja.js, que está en la página: contesta en el momento
+    function reloj(cancion) {
+      document.dispatchEvent(new CustomEvent("sl-app-reloj"));
+      const { de, exacto, total, cargando } = JSON.parse(document.documentElement.dataset.slReloj || "{}");
+      return de && de === sinClave(cancion) ? { exacto, cargando, total } : {};
+    }
+
     function estado() {
       const ficha = pieza(".playControls__soundBadge"), linea = pieza(".playControls__timeline");
       const portada = ficha && uno(".playbackSoundBadge__avatar span", ficha)?.style.backgroundImage.match(/url\("?([^")]+)/)?.[1];
@@ -113,8 +128,9 @@
       const [deCual, apuntado] = (document.documentElement.dataset.slGusta || "").split(" ");
       const cancion = rutaDe(ficha && uno(".playbackSoundBadge__titleLink", ficha)), aleatorio = !!uno(".shuffleControl.m-shuffling");
       const { portadaAnterior, portadaSiguiente } = vecinas(cancion, aleatorio);
+      const { exacto = -1, total = 0, cargando = false } = reloj(cancion);
       return {
-        portadaAnterior, portadaSiguiente, cancion, aleatorio,
+        portadaAnterior, portadaSiguiente, cancion, aleatorio, exacto, cargando,
         titulo: ficha ? textoDe(uno(".playbackSoundBadge__titleLink", ficha)) : "",
         artista: ficha ? textoDe(uno(".playbackSoundBadge__lightLink", ficha)) : "",
         portada: portada?.replace(/-(?:t\d+x\d+|large|small|badge|tiny|mini)\.(jpg|png)/, "-t500x500.$1") || "",
@@ -123,8 +139,8 @@
         youtube: !!uno(".playControls.sl-con-yt"),
         gusta: gusta ? (gusta.classList.contains("sc-button-selected") ? "si" : "no") : deCual && deCual === sinClave(cancion) ? apuntado : "",
         tiempo: linea ? segundos(uno(".playbackTimeline__timePassed", linea)) : 0,
-        duracion: linea ? segundos(uno(".playbackTimeline__duration", linea)) : 0,
-        sesion: uno(".header__userNavUsernameButton") ? "si" : uno(ENTRAR) ? "no" : "",
+        duracion: linea ? segundos(uno(".playbackTimeline__duration", linea)) || total : total,
+        sesion: sesion(),
         entrando: !document.documentElement.hasAttribute("data-sl-sin-cuenta") && !!uno(CUADRO),
         perfil: uno(".header__userNavUsernameButton")?.getAttribute("href") || "",
         avatar: enGrande(uno('.header__userNavUsernameButton [style*="background-image"]')?.style.backgroundImage),
@@ -144,15 +160,15 @@
       if (document.documentElement.hasAttribute("data-sl-reintento")) return;
       let ahora = estado();
       recordar(ahora);
-      if (ultima) ahora = { ...ahora, ...ultima, youtube: true, gusta: "" };
+      if (ultima) ahora = { ...ahora, ...ultima, youtube: true, gusta: "", exacto: -1, cargando: false };
       // Si se acaba de pasar de canción, se enseña ya la que viene aunque la web aún la esté poniendo
       const viene = document.documentElement.dataset.slObjetivo;
       if (viene) {
         const nueva = JSON.parse(viene);
         nueva.portada = enGrande(`url("${nueva.portada}")`);
-        ahora = { ...ahora, ...nueva, ...vecinas(nueva.cancion, ahora.aleatorio), tiempo: 0, gusta: nueva.cancion === sinClave(ahora.cancion) ? ahora.gusta : "" };
+        ahora = { ...ahora, ...nueva, ...vecinas(nueva.cancion, ahora.aleatorio), tiempo: 0, exacto: 0, gusta: nueva.cancion === sinClave(ahora.cancion) ? ahora.gusta : "" };
       }
-      const texto = JSON.stringify(ahora);
+      const texto = JSON.stringify({ ...ahora, exacto: 0 }); // el milisegundo cambia siempre: se cuenta cuando cambia algo más
       if (texto !== ultimo) app.postMessage(ahora);
       ultimo = texto;
     }
@@ -172,13 +188,27 @@
       }
     };
     const aLaVista = (selector) => !!uno(selector)?.getClientRects().length;
+    const MARCO = "#sl-app-inicio[data-sl-visto] iframe, .homeSduiEmbed iframe";
+    // Una página cualquiera: vale cuando la de antes ya no está y hay algo de la nueva
+    let vieja = null, viejaHasta = 0;
+    const apuntarVieja = () => { vieja = [...uno("#content")?.children || []].filter((el) => el.getClientRects().length); viejaHasta = Date.now() + 2500; };
+    function llegada(pathname) {
+      const marco = uno("iframe.webiIframe:not(.sc-hidden)");
+      if (marco?.getClientRects().length) {
+        let dentro = "";
+        try { dentro = marco.contentWindow.location.pathname; } catch { /* aún no */ }
+        if (sinClave(dentro) === "/n" + sinClave(pathname)) return !!marco.contentDocument?.querySelector("main h1");
+      }
+      if (Date.now() < viejaHasta && vieja?.some((el) => el.isConnected && el.getClientRects().length)) return false;
+      return aLaVista("#content :is(.profileHeader, .fullHero, .settingsMain, .sound, .trackItem, .playableTile, .badgeList__item, .userBadgeListItem, h1, h2)");
+    }
     // Si la sección que está abierta ya tiene algo que enseñar
     function pintada() {
       const { pathname } = location;
       if (pathname.startsWith("/search")) return aLaVista(".searchOptions__navigationItem");
       if (pathname.startsWith("/you/")) return aLaVista("#content :is(.playableTile, .soundList__item, .collectionSection__top)");
-      if (!/^\/(discover)?$/.test(pathname)) return true;
-      const marco = uno(".homeSduiEmbed iframe"); // Inicio va en un marco
+      if (!/^\/(discover)?$/.test(pathname)) return llegada(pathname);
+      const marco = uno(MARCO); // Inicio va en un marco
       if (marco) {
         // Las portadas se bajan todas ya, no al llegar a ellas, y se espera a las que se ven
         const fotos = [...marco.contentDocument?.images || []];
@@ -192,7 +222,7 @@
     // que sale el nuevo. A quien no lo tiene en su cuenta solo se le intenta una vez.
     const VISTO = "sl-app-inicio-nuevo";
     async function traerInicio(pathname) {
-      const nuevo = () => location.pathname === pathname && !!uno(".homeSduiEmbed iframe"), antiguo = () => location.pathname === pathname && aLaVista("#content .mixedSelectionModule");
+      const nuevo = () => location.pathname === pathname && !!uno(MARCO), antiguo = () => location.pathname === pathname && aLaVista("#content .mixedSelectionModule");
       for (let van = localStorage.getItem(VISTO) ? 5 : 1; ; van--) {
         await hasta(() => nuevo() || antiguo(), 5000);
         if (nuevo() || !van || listo) break;
@@ -207,20 +237,22 @@
     }
     async function precargar() {
       const destino = location.pathname + location.search;
-      await hasta(() => uno(ENTRAR) || uno(".header__userNavUsernameButton"), 15000);
-      if (uno(ENTRAR) && !uno(".header__userNavUsernameButton")) return void (listo = true); // sin sesión no hay nada que preparar
+      await hasta(sesion, 15000);
+      if (sesion() === "no") return void (listo = true); // sin sesión no hay nada que preparar
       const { pathname } = new URL(destino, location.origin);
       // Si vienes de un enlace a una canción, se enseña esa cuanto antes
-      if (/^\/$|^\/(discover|search|you)(\/|$)/.test(pathname)) for (const [ruta, senal] of [["/you/likes", "#content .playableTile"], ["/search", ".searchOptions__navigationItem"], ["/you/sets", "#content .playableTile"]]) {
+      // Solo la primera vez: después ya lo tiene guardado y basta con abrir lo que toca
+      const RECORRIDO = "sl-app-recorrido", primera = !localStorage.getItem(RECORRIDO);
+      if (primera && /^\/$|^\/(discover|search|you)(\/|$)/.test(pathname)) for (const [ruta, senal] of [["/you/likes", "#content .playableTile"], ["/search", ".searchOptions__navigationItem"], ["/you/sets", "#content .playableTile"]]) {
         if (listo) return;
         ir(ruta);
         await hasta(() => location.pathname === ruta && aLaVista(senal), 4000);
       }
+      localStorage.setItem(RECORRIDO, "si");
       if (listo) return;
       if (location.pathname !== pathname) { ir(destino); await hasta(() => location.pathname === pathname, 1500); }
       if (/^\/(discover)?$/.test(pathname)) await traerInicio(pathname);
       else await hasta(() => location.pathname === pathname && aLaVista("#content .playableTile, #content .sound, #content .trackItem, #content .settingsMain, iframe.webiIframe:not(.sc-hidden), #content iframe"), 4000);
-      await hasta(() => false, 500); // para que termine de pintarse
       listo = true;
     }
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", precargar);
@@ -336,8 +368,10 @@ app.onMessage.addListener(({ orden, ruta, parte }) => {
     ultimo = "";
   }
 
-  if (orden === "ir")
+  if (orden === "ir") {
+    if (new URL(ruta, location.origin).pathname !== location.pathname) apuntarVieja();
     irSeguro(ruta);
+  }
   else if (orden === "poner")
     poner(ruta);
   else if (ultima && orden === "saltar")
@@ -345,7 +379,7 @@ app.onMessage.addListener(({ orden, ruta, parte }) => {
   else if (
     ["playlists", "idioma", "coche", "comentar",
      "comentario-gusta", "comentario-borrar",
-     "traducidos", "sugerir", "estilos", "cola-mirar", "cola-poner", "cola-mover", "cola-quitar"].includes(orden)
+     "sugerir", "estilos", "cola-mirar", "cola-poner", "cola-mover", "cola-quitar"].includes(orden)
   )
     document.dispatchEvent(
       new CustomEvent("sl-app-orden", {

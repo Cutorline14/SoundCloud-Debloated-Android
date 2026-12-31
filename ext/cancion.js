@@ -36,13 +36,23 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
     }
   }
 
+  // Los comentarios solo se ven en el reproductor. De la página se quitan el recuadro de «sé el primero en comentar» y el
+  // título con su botón de ordenar, que se conocen por su dibujo: así vale en cualquier idioma. La lista y la caja de escribir, en cancion.css.
+  function quitarComentarios(principal) {
+    for (const [dibujo, hastaTener] of [['svg[viewBox="0 0 61 58"]', "button"], ['path[d^="M2 3.33301H14M6 12.6663"]', "h2, h3, h4, h5, h6"]])
+      for (let el of principal.querySelectorAll(dibujo)) {
+        while (el !== principal && !el.querySelector(hastaTener)) el = el.parentElement;
+        while (el !== principal && el.parentElement !== principal && el.parentElement.children.length === 1) el = el.parentElement;
+        if (el !== principal && !el.querySelector("h1, ul, img")) el.setAttribute("data-sl-fuera", "");
+      }
+  }
+
   function arreglar() {
     const principal = [...document.querySelectorAll("main")].find(seVe);
+    if (principal) quitarComentarios(principal);
     if (!principal || !document.documentElement.dataset.sl?.includes("youtube")) return;
     for (const el of principal.querySelectorAll('div[aria-label*="Go+" i]:not(:has(h1))')) el.setAttribute("data-sl-insignia", "");
     ordenarBotones(principal);
-    // En las de YouTube no se escriben comentarios, solo se leen
-    document.documentElement.toggleAttribute("data-sl-solo-leer", [...principal.querySelectorAll("a, button")].some((b) => seVe(b) && (b.matches("[data-sl-play-app]") || (esGo(b) && b.querySelector("svg")))));
     for (const enlace of principal.querySelectorAll("a, button")) {
       if (!enlace.matches("[data-sl-play-app]") && !esGo(enlace)) continue;
       if (!enlace.querySelector("svg")) { enlace.parentElement.setAttribute("data-sl-fuera", ""); continue; } // «Listen with Go+»
@@ -51,24 +61,6 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
       trazo.dataset.play ??= trazo.getAttribute("d");
       const debe = suena ? PAUSA : trazo.dataset.play;
       if (trazo.getAttribute("d") !== debe) trazo.setAttribute("d", debe);
-    }
-  }
-
-  // La ventana de comentarios: alrededor de la caja de escribir SoundCloud deja una franja gris clara. Es la pieza más
-  // grande que rodea la caja, a todo lo ancho, sin llegar a ser la ventana entera.
-  function oscurecerComentarios() {
-    for (const caja of document.querySelectorAll("form, .MuiTextField-root")) {
-      if (!seVe(caja) || !caja.querySelector("input, textarea")) continue;
-      let franja = null, encima = false;
-      const capas = []; // lo que hay entre la caja y la franja, que también puede ser gris
-      for (let el = caja; el && el !== document.body; el = el.parentElement) {
-        const { width, height } = el.getBoundingClientRect();
-        if (height < 140) capas.push(el);
-        if (height < 140 && width > innerWidth * .9) franja = el;
-        encima ||= ["fixed", "sticky"].includes(getComputedStyle(el).position) || el.matches('[role="dialog"], .MuiModal-root');
-      }
-      if (!encima || !franja) continue;
-      for (const capa of capas) if (franja.contains(capa)) capa.setAttribute("data-sl-franja", capa === franja ? "" : "dentro");
     }
   }
 
@@ -94,12 +86,10 @@ if (!EN_LA_PRINCIPAL && location.pathname.startsWith("/n/")) {
     } });
   }, true);
 
-  document.addEventListener("DOMContentLoaded", () => decir("hola"));
   let pendiente = 0, enSeguida = 0;
   new MutationObserver(() => {
-    if (document.querySelector(".MuiModal-root")) oscurecerComentarios(); // sin esperar, para que no se vea ni un momento en gris
     enSeguida ||= requestAnimationFrame(() => { enSeguida = 0; arreglar(); }); // antes de que se pinte: lo de Go+ no llega a verse
-    pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); oscurecerComentarios(); }, 120);
+    pendiente ||= setTimeout(() => { pendiente = 0; arreglar(); }, 120);
   }).observe(document, { childList: true, subtree: true });
 }
 

@@ -6,6 +6,10 @@
 :root #content > .l-container { padding: 0 !important; }
 /* Inicio va en un marco que SoundCloud aparta por la izquierda: aquí ocupa todo el ancho */
 :root .homeSduiEmbed { margin-left: -16px !important; margin-right: -16px !important; }
+/* El nuestro, que se queda vivo al cambiar de sección (inicio.js) */
+:root #sl-app-inicio { position: fixed; top: 0; left: -200vw; z-index: 1; width: 100vw; min-height: 100vh; visibility: hidden; background: rgb(var(--sl-fondo, 18,18,18)); }
+:root #sl-app-inicio[data-sl-visto] { position: absolute; left: 0; visibility: visible; }
+:root #sl-app-inicio iframe { position: absolute; top: 0; left: 0; display: block; width: 100%; border: 0; }
 :root .l-main { margin: 0 !important; padding: 0 16px 24px !important; float: none !important; border: 0 !important; }
 :root .l-sidebar-right { display: none !important; }
 
@@ -68,8 +72,7 @@
 :root .searchOptions__navigation-high_tier { order: 2; }
 :root .searchOptions :is(.searchOptions__navigation-high_tier, .searchOptions__navigationItem:first-child) .searchOptions__navigationLink { font-size: 0 !important; line-height: 0 !important; }
 :root .searchOptions__navigationItem:is(.searchOptions__navigation-high_tier, :first-child) .searchOptions__navigationLink::after { content: "Go+"; display: block; font-size: 15px; line-height: 22px; }
-:root .searchOptions__navigationItem:first-child .searchOptions__navigationLink::after { content: "All"; }
-:root[data-sl-es] .searchOptions__navigationItem:first-child .searchOptions__navigationLink::after { content: "Todo"; }
+:root .searchOptions__navigationItem:first-child .searchOptions__navigationLink::after { content: var(--sl-todo, "All"); }
 :root .searchOptions__container > :not(.searchOptions__navigation) { display: none !important; }
 
 /* Canciones y listas del buscador y los perfiles: una fila por cada una. Se toca para ponerla; lo demás está en «···» */
@@ -86,6 +89,11 @@
 :root #content .sound :is(.soundTitle__title, .soundTitle__secondary) { display: block !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root #content .sound .soundTitle__secondary { font-size: 14px !important; line-height: 20px !important; }
 :root #content .sound :is(.soundTitle__additionalContainer, .sound__waveform, .commentForm, .sound__trackList, .soundContext, .purchaseLink__container) { display: none !important; }
+/* Las que llevan una foto grande detrás de la onda, como las demás filas */
+:root #content .sound .visualSound__wrapper { position: relative !important; display: flex !important; flex: 1; flex-flow: row !important; align-items: center !important; justify-content: flex-start !important; min-width: 0; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: none !important; }
+:root #content .sound .visualSound__wrapper :is(.visuals, .visualSound__progress) { display: none !important; }
+:root #content .sound .visualSound__wrapper .sound__header { position: relative !important; inset: auto !important; width: auto !important; height: auto !important; }
+:root #content .sound .visualSound__wrapper :is(.soundTitle, .soundTitle__titleContainer, .soundTitle__usernameTitleContainer, .soundTitle__title, .soundTitle__secondary, .soundTitle__username, .soundTitle__title span) { margin: 0 !important; padding: 0 !important; background: none !important; }
 :root #content .sound__footer, :root #content .sound__soundActions { flex: none; width: auto !important; margin: 0 !important; padding: 0 !important; }
 
 /* Al tocar, el artista se queda como si tuviera el ratón encima: que no se apague */
@@ -165,8 +173,10 @@
 :root .fullHero[data-sl-cabecera] .fullHero__artwork .image { visibility: visible !important; background: var(--sl-cabecera) center / cover !important; }
 :root .fullHero[data-sl-cabecera] .fullHero__artwork .image__full { visibility: hidden !important; }
 :root .fullHero[data-sl-cabecera] #sl-hero-portada { background-image: var(--sl-cabecera) !important; }
-/* En las de YouTube no se escriben comentarios */
-:root #content:has(.fullHero [class*="tierIndicator__go"]:not(.sc-hidden)) .commentForm { display: none !important; }
+/* Los comentarios solo se ven en el reproductor: en la página, ni leerlos ni escribirlos */
+:root .l-listen-wrapper :is(.commentForm, .listenEngagement__commentForm) { display: none !important; }
+/* La lista, lejos en vez de quitada: sin sitio en la página, SoundCloud cree que ya la has bajado entera y no para de cargar más */
+:root .l-listen-wrapper .commentsList { position: fixed !important; top: 300vh !important; visibility: hidden !important; }
 /* Al volver atrás no se ve la página hasta que está por donde ibas */
 :root :is(#content, iframe.webiIframe) { transition: opacity .14s; }
 :root[data-sl-volviendo] :is(#content, iframe.webiIframe) { opacity: 0 !important; transition: none; }
