@@ -229,7 +229,7 @@ object Local {
         val r = reproductor!!
         put("local", true).put("youtube", false).put("gusta", "").put("cancion", "").put("autor", "")
         put("titulo", pista.titulo).put("artista", pista.artista).put("portada", Portadas.DEL_MOVIL + pista.archivo)
-        put("suena", !listo || r.isPlaying).put("tiempo", if (listo) r.currentPosition / 1000 else 0)
+        put("suena", !listo || r.isPlaying).put("tiempo", if (listo) r.currentPosition / 1000 else 0).put("exacto", if (listo) r.currentPosition else 0).put("cargando", !listo)
         put("duracion", if (listo) r.duration / 1000 else pista.segundos)
         put("aleatorio", aleatorio).put("repetir", repetir)
         val portadaDe = { cual: Int -> cola[(cual + cola.size) % cola.size].let { Portadas.DEL_MOVIL + it.archivo } }

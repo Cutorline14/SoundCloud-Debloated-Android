@@ -24,13 +24,17 @@ adb shell am start -W -n $P/.MainActivity --ez salir true >/dev/null; sleep 1; f
 # Actualizar la app: hay una nueva, se descarga y Android pregunta. En el emulador no puede acabar de instalarse, que es de otro procesador
 adb shell appops set io.github.cutorline14.scdebloated REQUEST_INSTALL_PACKAGES allow
 toca 475 1100 3; foto u_opciones; pulsa "Update to[^\"]*"; sleep 4; foto u_bajando; for n in $(seq 25); do adb logcat -d | grep -aq "Instalación:\|No se ha podido instalar" && break; adb shell dumpsys window | grep -q "mCurrentFocus.*nstaller" && { sleep 1; foto u_pregunta; pulsa "Update"; }; sleep 3; done; sleep 2; foto u_final; adb logcat -d | grep -a "Instalación:\|No se ha podido instalar\|Versión nueva" | tail -4 | cut -c1-260; atras 3; atras 3; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2; toca 65 1100 5; foto u_cerrado
-# La página de una canción, sin comentarios; y la app en otros idiomas
+# Actualizar: si cierras la ventana de Android, el botón vuelve a servir y no se baja otra vez
 hasta(){ for n in $(seq 8); do adb shell uiautomator dump /sdcard/v.xml >/dev/null; adb shell cat /sdcard/v.xml | grep -q "text=\"$1\"" && return; adb shell input swipe 270 850 270 550 400; sleep 1; done; } # baja hasta que se vea
-idioma(){ toca 475 1100 3; hasta "$1"; foto i_$4_antes; pulsa "$1"; sleep 2; foto i_$4_lista; hasta "$2"; pulsa "$2"; sleep 14; foto i_$4_opciones; atras 3; foto i_$4_inicio; } # de cuál, a cuál y con qué nombre se guarda
-abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 14; foto p_arriba; adb shell input swipe 270 900 270 300 400; sleep 3; foto p_abajo
-abrir "https://soundcloud.com/discover"; sleep 8
-idioma "English" "Deutsch" x de; toca 162 1100 7; foto i_de_buscar; idioma "Deutsch" "Português .Brasil." x pt; idioma "Português .Brasil." "Polski" x pl; idioma "Polski" "English" x en; idioma "English" "Français" x fr; idioma "Français" "Español" x es; idioma "Español" "English" x en
-adb logcat -d -s SCD:I | grep Estado | tail -1 | cut -c1-400
+toca 475 1100 3; foto n_cerrada; pulsa "Update to[^\"]*"; sleep 5; foto n_otra_vez; adb logcat -d | grep -a "No se ha podido instalar\|Instalación:" | tail -3; atras 3; atras 3; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2
+# El panel de la extensión y el de uBlock Origin, en el idioma elegido
+idioma(){ toca 475 1100 3; hasta "$1"; pulsa "$1"; sleep 2; hasta "$2"; pulsa "$2"; sleep 16; foto i_$3; hasta "uBlock Origin"; pulsa "SoundCloud Debloated"; sleep 3; foto i_$3_panel; atras 3; toca 475 1100 3; hasta "uBlock Origin"; pulsa "uBlock Origin"; sleep 7; foto i_$3_ublock; atras 3; atras 2; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2; }
+idioma "English" "Deutsch" de; idioma "Deutsch" "Español" es; idioma "Español" "English" en
+# Lo que se toca se abre directamente, sin enseñar la página de antes
+abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 14; for n in 1 2 3 4; do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && break; toca 72 $((260+n*40)) 6; done
+toca 162 1100 7; toca 150 1005 4; foto d_reproductor; adb shell input tap 60 125; for n in 1 2 3 4 5 6; do foto d_perfil$n; done; sleep 5; foto d_perfil_fin
+# Volver a deslizar mientras aparecen las letras: no se quedan transparentes
+toca 150 1005 4; for n in 1 2 3; do adb shell input swipe 420 400 80 400 120; sleep 0.9; adb shell input swipe 300 500 330 500 60; done; sleep 4; foto d_letras; atras 2
 # Buscar: los estilos, lo que propone al escribir, los resultados, sus apartados y lo reciente
 toca 162 1100 7; foto b_estilos; toca 250 95 2; adb shell input text "nino%sbrav"; sleep 4; foto b_escribiendo; adb shell input keyevent 66; sleep 11; foto b_resultados; estado "buscado"
 toca 200 262 5; for n in 1 2 3 4 5 6; do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && break; toca 200 262 6; done; foto b_sonando; pulsa "Go\\+"; toca 190 158 8; foto b_go; toca 200 250 2; foto b_go_suena; estado "Go+"; toca 150 1005 1; toca 312 1077 2; foto y_comentarios; atras 2; atras 2; toca 250 95 2; toca 490 95 2; foto b_reciente; atras 2; foto b_tras_atras; atras 3; foto b_inicio_buscar; toca 140 260 14; foto b_estilo

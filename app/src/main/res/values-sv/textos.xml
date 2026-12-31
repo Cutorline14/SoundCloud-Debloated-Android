@@ -115,8 +115,8 @@
     <string name="ia_no_contesta">AI:n svarar inte</string>
     <string name="traduccion">Översättning</string>
     <string name="ia">Översätt med AI</string>
-    <string name="que_ia">Förstår slangen i kommentarer. Kräver en gratis Google-nyckel</string>
-    <string name="sin_clave">Ingen nyckel</string>
+    <string name="que_ia">Utan nyckel används Googles gratis översättare i telefonen. Med din gratis nyckel förstår AI:n även slang</string>
+    <string name="sin_clave">Gratis, utan AI</string>
     <string name="puesta">På</string>
     <string name="pega_clave">Klistra in din nyckel här</string>
     <string name="como_ia">1. Tryck på ”Skaffa nyckel” och logga in med ditt Google-konto.\n2. Skapa en nyckel och kopiera den.\n3. Kom tillbaka och klistra in den här.\n\nDen sparas bara i den här telefonen. Texten i kommentarerna skickas till Google för att översättas.</string>

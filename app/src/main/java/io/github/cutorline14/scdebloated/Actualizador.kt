@@ -33,6 +33,11 @@ object Actualizador {
     var porcentaje = 0; private set
     var alCambiar: (() -> Unit)? = null
 
+    private var sesion = -1 // la descarga que ya tiene Android
+    private var version = "" // y de qué versión es
+    private var pregunta: Intent? = null // su ventana de «¿Quieres actualizar?»
+    private var preguntado = false
+
     private fun poner(cual: Paso, cuanto: Int = 0) { paso = cual; porcentaje = cuanto; alCambiar?.invoke() }
 
     /** Mira si hay una versión nueva. [alSaber] recibe si se ha podido mirar. */
@@ -73,18 +78,23 @@ object Actualizador {
     /** Descarga la que se ha encontrado y se la da a Android, que comprueba que lleve la misma firma: si no, no la instala. */
     fun instalar(contexto: Context, alFallar: () -> Unit) {
         val esta = nueva ?: return
+        if (paso == Paso.INSTALANDO && preguntar(contexto)) return // la ventana se quedó por el camino: se vuelve a enseñar
         if (paso != Paso.QUIETO) return
+        // Ya descargada: si dijiste que luego, no se baja otra vez
+        if (version == esta.version && contexto.packageManager.packageInstaller.getSessionInfo(sesion) != null && preguntar(contexto)) return poner(Paso.INSTALANDO)
+        olvidar()
         poner(Paso.BAJANDO)
         fondo.execute {
             val instalador = contexto.packageManager.packageInstaller
             var id = -1
             runCatching {
                 id = instalador.createSession(PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL))
-                instalador.openSession(id).use { sesion ->
-                    sesion.openWrite("apk", 0, esta.tamano).use { salida -> abrir(esta.direccion).inputStream.use { bajar(it, salida, esta.tamano) }; sesion.fsync(salida) }
-                    pantalla.post { poner(Paso.INSTALANDO) }
+                instalador.openSession(id).use { escribir ->
+                    escribir.openWrite("apk", 0, esta.tamano).use { salida -> abrir(esta.direccion).inputStream.use { bajar(it, salida, esta.tamano) }; escribir.fsync(salida) }
+                    pantalla.post { poner(Paso.INSTALANDO); sesion = id; version = esta.version }
                     val aviso = PendingIntent.getBroadcast(contexto, id, Intent(contexto, AlInstalar::class.java), if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
-                    sesion.commit(aviso.intentSender)
+                    escribir.commit(aviso.intentSender)
+                    pantalla.postDelayed({ if (paso == Paso.INSTALANDO && sesion == id && pregunta == null) poner(Paso.QUIETO) }, 60_000) // Android no ha contestado
                 }
             }.onFailure {
                 Log.e("SCD", "No se ha podido instalar", it)
@@ -92,6 +102,23 @@ object Actualizador {
                 pantalla.post { poner(Paso.QUIETO); alFallar() }
             }
         }
+    }
+
+    private fun olvidar() { sesion = -1; version = ""; pregunta = null; preguntado = false }
+
+    /** Android ya tiene la descarga y manda su ventana. Con la app detrás no deja abrirla: se enseña al volver. */
+    fun alPreguntar(contexto: Context, ventana: Intent) { pregunta = ventana; preguntado = false; if (!Motor.enFondo) preguntar(contexto) }
+
+    private fun preguntar(contexto: Context): Boolean {
+        val ventana = pregunta ?: return false
+        preguntado = true
+        return runCatching { contexto.startActivity(Intent(ventana).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess
+    }
+
+    /** De vuelta en la app con la instalación a medias: o no se ha llegado a preguntar, o has cerrado la ventana sin contestar. Nunca se queda en «Instalando…». */
+    fun alVolver(contexto: Context) {
+        if (paso != Paso.INSTALANDO || pregunta == null) return
+        if (!preguntado) preguntar(contexto) else pantalla.postDelayed({ if (paso == Paso.INSTALANDO && !Motor.enFondo && !Motor.tapada) poner(Paso.QUIETO) }, 1500)
     }
 
     private fun bajar(entrada: InputStream, salida: OutputStream, tamano: Long) {
@@ -112,6 +139,7 @@ object Actualizador {
     /** Lo que ha contestado Android: si dices que no o falla, el botón vuelve a servir. */
     fun alTerminar(contexto: Context, resultado: Int, detalle: String?) {
         Log.i("SCD", "Instalación: $resultado $detalle")
+        olvidar()
         poner(Paso.QUIETO)
         if (resultado != PackageInstaller.STATUS_SUCCESS && resultado != PackageInstaller.STATUS_FAILURE_ABORTED) Toast.makeText(contexto, Idioma.envolver(contexto).getString(R.string.no_instalada), Toast.LENGTH_LONG).show()
     }
@@ -123,6 +151,6 @@ class AlInstalar : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val resultado = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)
         if (resultado != PackageInstaller.STATUS_PENDING_USER_ACTION) return Actualizador.alTerminar(context, resultado, intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))
-        intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        intent.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)?.let { Actualizador.alPreguntar(context, it) }
     }
 }

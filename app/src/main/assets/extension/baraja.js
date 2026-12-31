@@ -20,6 +20,8 @@ if (!EN_MARCO) (() => {
     if ([deLista, normalTras, seguir, volverAtras, intercalar, adelantar, retroceder, esperarTurno, ponerGo, anadirACola, lugarDe, laQueSuena, ponerYoutube, cerrarYoutube, alternarYoutube, buscarVideos, irA, enMarcha].some((f) => typeof f !== "function") || !Array.isArray(lista.pistas) || !Array.isArray(cola)) throw 0;
   } catch { return avisar("no encaja con este script"); }
 
+  try { traducirPanel(GRUPOS); } catch { /* se queda en español */ }
+
   /* ---------- Lo de SoundCloud ---------- */
   let pm = null, Sonido = null; // el gestor de su cola, que está entre sus módulos, y la clase de sus canciones
   let acciones = null, MeGusta = null, sesion = null; // para el corazón: lo que hace al darlo, las que te gustan y tu cuenta
@@ -616,9 +618,16 @@ if (!EN_MARCO) (() => {
     const pista = orden?.pistas.get(objetivo?.url || (orden.dormida ? toca() : ""));
     apuntar("slDormida", orden?.dormida ? "si" : "");
     anunciada = pista ? { url: pista.url, desde: Date.now() } : null;
-    const texto = pista ? JSON.stringify({ cancion: pista.url, titulo: pista.titulo, artista: pista.artista, autor: pista.urlArtista || "", portada: enlaceDePortada(pista.portada), duracion: pista.duracion || 0, youtube: !!pista.go, suena: !orden.dormida }) : "";
+    const texto = pista ? JSON.stringify({ cancion: pista.url, titulo: pista.titulo, artista: pista.artista, autor: pista.urlArtista || "", portada: enlaceDePortada(pista.portada), duracion: pista.duracion || 0, youtube: !!pista.go, suena: !orden.dormida, cargando: !orden.dormida }) : "";
     if (apuntar("slObjetivo", texto) && texto) document.dispatchEvent(new CustomEvent("sl-app-ya"));
   }
+  // Por dónde va de verdad, al milisegundo, y si suena ya o aún está cargando. Lo pide puente.js cada vez que cuenta lo que pasa
+  document.addEventListener("sl-app-reloj", () => {
+    const sonido = !yt && !objetivo && pm?.getCurrentSound();
+    let dato = "";
+    try { if (sonido) dato = JSON.stringify({ de: rutaDeSonido(sonido), exacto: Math.round(sonido.currentTime()), total: Math.round((sonido.get("full_duration") || sonido.get("duration") || 0) / 1000), cargando: !!sonido.isPlaying() && !sonido.isActuallyPlaying() }); } catch { /* sin él, el de la barra */ }
+    RAIZ.dataset.slReloj = dato;
+  });
   function quitarAnuncio() {
     if (anunciada && !orden?.dormida && ((!objetivo && laQueSuena() === anunciada.url) || Date.now() - anunciada.desde > 12000)) { anunciada = null; apuntar("slObjetivo", ""); }
   }
@@ -699,7 +708,7 @@ if (!EN_MARCO) (() => {
   document.addEventListener("sl-app-orden", ({ detail }) => {
     if (!pm) return;
     if (detail === "salir") { // la app borra después las cookies
-      for (const clave of ["sl-lista", "sl-app-ultima", GUARDADO]) localStorage.removeItem(clave);
+      for (const clave of ["sl-lista", "sl-app-ultima", "sl-app-cuenta", "sl-app-marco", "sl-app-inicio-nuevo", GUARDADO]) localStorage.removeItem(clave);
       return void sesion?.logout?.();
     }
     if (detail === "gusta-esta") return darGusta();

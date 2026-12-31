@@ -120,6 +120,10 @@ class MainActivity : Activity(), Motor.Oyente {
     // Al cambiar de idioma la pantalla se rehace, pero no has salido: la música no se toca
     override fun onStart() { super.onStart(); Motor.alVolver() }
 
+    override fun onResume() { super.onResume(); Motor.tapada = false; Actualizador.alVolver(this) }
+
+    override fun onPause() { super.onPause(); Motor.tapada = true }
+
     override fun onStop() { super.onStop(); if (!isChangingConfigurations) Motor.alSalir() }
 
     override fun attachBaseContext(base: Context) = super.attachBaseContext(Idioma.envolver(base))
@@ -170,7 +174,7 @@ class MainActivity : Activity(), Motor.Oyente {
         // Lo que has pedido manda hasta que la web llega: así no se mezclan dos secciones si tocas rápido
         ruta = estado.optString("ruta")
         val buscado = estado.optString("busca")
-        if ((ruta == destino && buscado == busca && estado.optBoolean("pintada")) || SystemClock.elapsedRealtime() > destinoHasta) destino = "" else if (destino.isNotEmpty()) ruta = destino
+        if (((ruta == destino || (destino == "/settings" && ruta.startsWith(destino))) && buscado == busca && estado.optBoolean("pintada")) || SystemClock.elapsedRealtime() > destinoHasta) destino = "" else if (destino.isNotEmpty()) ruta = destino
         if (destino.isEmpty()) {
             if (ruta.startsWith(BUSCAR) && buscado != busca && !escribiendo) buscador.setText(buscado) // has vuelto a otra búsqueda
             busca = buscado
@@ -312,7 +316,21 @@ class MainActivity : Activity(), Motor.Oyente {
     override fun alPedirMenu(cancion: JSONObject) = hoja.abrir(cancion, deFila = true)
 
     /** Se va a abrir una página de la web: la lista del móvil se quita de delante. */
-    override fun alIr() { if (enLocal) { enLocal = false; pintarArriba() } }
+    override fun alIr(ruta: String) {
+        val cual = Uri.parse(ruta).path.orEmpty()
+        if (cual != this.ruta && cual != destino) esperar(cual)
+        if (enLocal) { enLocal = false; pintarArriba() }
+    }
+
+    /** Se tapa lo de antes hasta que llega lo que has pedido: nunca se ve la página de la que vienes. */
+    private fun esperar(cual: String) {
+        destino = cual
+        destinoHasta = SystemClock.elapsedRealtime() + 5000
+        espera.visibility = View.VISIBLE
+        raiz.postDelayed({ if (destino.isNotEmpty()) alCambiar(Motor.estado) }, 5100) // por si la web no contesta
+        ruta = cual
+        pintarArriba()
+    }
 
     override fun alPedirCancion() = reproductor.abrir()
 
@@ -454,12 +472,7 @@ class MainActivity : Activity(), Motor.Oyente {
         soltarBuscador()
         busca = buscando
         if (cual.startsWith(BUSCAR)) buscador.setText(buscando)
-        destino = cual
-        destinoHasta = SystemClock.elapsedRealtime() + 4000
-        espera.visibility = View.VISIBLE
-        raiz.postDelayed({ if (destino.isNotEmpty()) alCambiar(Motor.estado) }, 4100) // por si la web no contesta
-        ruta = cual
-        pintarArriba()
+        esperar(cual)
         Motor.ir(if (buscando.isEmpty()) cual else "$cual?q=${Uri.encode(buscando)}")
     }
 

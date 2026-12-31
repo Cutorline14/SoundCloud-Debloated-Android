@@ -36,7 +36,7 @@ if (EN_LA_PRINCIPAL) {
     en: ["Playing", "Paused", "All"], es: ["Sonando", "En pausa", "Todo"], de: ["Läuft", "Pausiert", "Alles"], fr: ["En lecture", "En pause", "Tout"], it: ["In riproduzione", "In pausa", "Tutto"],
     nl: ["Speelt", "Gepauzeerd", "Alles"], pl: ["Odtwarzane", "Wstrzymane", "Wszystko"], pt: ["Tocando", "Pausada", "Tudo"], sv: ["Spelas", "Pausad", "Allting"]
   };
-  const palabras = () => PALABRAS[(document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || navigator.language).slice(0, 2)] || PALABRAS.en;
+  const palabras = () => PALABRAS[idiomaWeb()] || PALABRAS.en;
   setInterval(() => {
     const url = laQueSuena(), hay = url !== "/", suena = !!deLaBarra(".playControls__play")?.classList.contains("playing");
     const estas = new Set(hay ? [...document.querySelectorAll(`#content a:is([href="${CSS.escape(url)}"], [href^="${CSS.escape(url)}?"], [href^="${CSS.escape(url)}/s-"])`)].map((a) => a.closest(CAJA)).filter((caja) => caja && cancionDe(caja)?.corta === url) : []);

@@ -115,8 +115,8 @@
     <string name="ia_no_contesta">La IA no contesta</string>
     <string name="traduccion">Traducción</string>
     <string name="ia">Traducir con IA</string>
-    <string name="que_ia">Entiende la jerga de los comentarios. Con una clave gratuita de Google</string>
-    <string name="sin_clave">Sin clave</string>
+    <string name="que_ia">Sin clave se usa el traductor gratuito de Google, dentro del móvil. Con tu clave, también gratuita, la IA entiende además la jerga</string>
+    <string name="sin_clave">Gratis, sin IA</string>
     <string name="puesta">Puesta</string>
     <string name="pega_clave">Pega aquí tu clave</string>
     <string name="como_ia">1. Toca «Conseguir clave» y entra con tu cuenta de Google.\n2. Crea una clave y cópiala.\n3. Vuelve aquí y pégala.\n\nSe guarda solo en este móvil. El texto de los comentarios se manda a Google para traducirlo.</string>

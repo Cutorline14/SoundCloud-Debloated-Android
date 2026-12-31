@@ -40,7 +40,7 @@ object Motor {
         fun alAvisar(texto: Int, version: String)
         fun alPedirMenu(cancion: JSONObject)
         fun alPedirCancion()
-        fun alIr()
+        fun alIr(ruta: String)
         fun alPedirFoto(direccion: String)
         fun alHacer(que: String, bien: Boolean)
     }
@@ -53,6 +53,7 @@ object Motor {
         private set
     var enFondo = false // la app no está a la vista
         private set
+    var tapada = false // hay una ventana de Android encima
     private lateinit var contexto: Context
     var versionGuion = ""
         private set
@@ -75,6 +76,7 @@ object Motor {
             .aboutConfigEnabled(false)
             .consoleOutput(false)
             .configFilePath(sonidoSinPermiso(contexto))
+            .locales(arrayOf(Idioma.delMotor(contexto))) // es el que usa uBlock Origin
             .build()
         this.contexto = contexto.applicationContext
         Local.preparar(this.contexto)
@@ -104,8 +106,8 @@ object Motor {
         ): GeckoResult<AllowOrDeny> = if (extension.id == ID_UBLOCK) GeckoResult.allow() else GeckoResult.deny()
     }
 
-    /** La primera vez lo instala; después mira si hay versión nueva, al abrir la app y cada seis horas. */
-    private fun cuidarUblock() {
+    /** La primera vez lo instala; después mira si hay versión nueva. Al abrir la app, pasado un minuto: antes manda que cargue la música. */
+    private fun cuidarUblock(sinPrisa: Boolean = false) {
         val extensiones = runtime.webExtensionController
         val apuntar = { extension: WebExtension? ->
             if (extension != null) {
@@ -117,12 +119,15 @@ object Motor {
         extensiones.list().accept({ lista ->
             val puesto = lista?.firstOrNull { it.id == ID_UBLOCK }
             if (puesto == null) extensiones.install(UBLOCK, WebExtensionController.INSTALLATION_METHOD_MANAGER).accept({ apuntar(it) }, { fallo(it) })
-            else { apuntar(puesto); extensiones.update(puesto).accept({ apuntar(it) }, { fallo(it) }) }
+            else {
+                apuntar(puesto)
+                reloj.postDelayed({ extensiones.update(puesto).accept({ apuntar(it) }, { fallo(it) }) }, if (sinPrisa) 60_000 else 0)
+            }
         }, { fallo(it) })
     }
 
     private val ponerseAlDia = object : Runnable {
-        override fun run() { cuidarUblock(); reloj.postDelayed(this, CADA_SEIS_HORAS) }
+        override fun run() { cuidarUblock(sinPrisa = true); reloj.postDelayed(this, CADA_SEIS_HORAS) }
     }
 
     /** Cuando lo pides tú. Lo nuevo entra solo. */
@@ -132,10 +137,18 @@ object Motor {
     /** Pasa a la web los colores elegidos. */
     fun pintarWeb() = orden("colores", Paleta.paraLaWeb())
 
-    /** Pone SoundCloud en otro idioma. */
-    /** El que se le acaba de pedir a la web. Mientras se vuelve a cargar sigue diciendo el de antes, y no hay que hacerle caso. */
+    /** El idioma que se le acaba de pedir a la web. Mientras se vuelve a cargar sigue diciendo el de antes, y no hay que hacerle caso. */
     var idiomaPedido = ""
-    fun hablar(idioma: String) { idiomaPedido = idioma; orden("idioma", idioma) }
+    /** Pone en otro idioma SoundCloud y uBlock Origin, que solo lo mira al arrancar: se apaga y se enciende. */
+    fun hablar(idioma: String) {
+        idiomaPedido = idioma
+        orden("idioma", idioma)
+        runtime.settings.setLocales(arrayOf(Idioma.delMotor(contexto)))
+        val extensiones = runtime.webExtensionController
+        ublock?.let { puesto -> extensiones.disable(puesto, WebExtensionController.EnableSource.APP).accept { apagado ->
+            if (apagado != null) extensiones.enable(apagado, WebExtensionController.EnableSource.APP).accept { if (it != null) ublock = it }
+        } }
+    }
 
     /** Los ajustes de uBlock Origin, en una ventana encima. */
     fun abrirUblock() {
@@ -203,7 +216,7 @@ object Motor {
 
     /** Abre una dirección de SoundCloud. Si ya está en marcha, sin recargar. */
     fun ir(ruta: String) {
-        oyente?.alIr()
+        oyente?.alIr(ruta)
         if (listo && puerto != null && estado.length() > 0) orden("ir", ruta)
         else {
             pendiente = WEB + ruta

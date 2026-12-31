@@ -62,8 +62,8 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
 
     private var cancion = ""
     private var estrenada = 0L // cuándo ha entrado esta canción
-    private var deAntes = 0 to 0 // el tiempo y la duración que quedaban de la otra
-    private var visto = 0 // el segundo que dice la web
+    private var deAntes = 0f to 0 // el tiempo y la duración que quedaban de la otra
+    private var visto = 0f // el segundo que dice la web
     private var ritmo = 1f
     private var ultimos: (() -> Unit)? = null
     private val repasar = Runnable { ultimos?.invoke() }
@@ -71,11 +71,13 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
     /**
      * La web cuenta segundos enteros y un poco tarde: entre uno y otro se calcula, para que corra suave. El reloj nunca salta
      * hacia atrás por eso: si va algo adelantado, corre más despacio hasta que se igualan. Solo salta si de verdad has ido a otro punto.
+     * [exacto] son los milisegundos de verdad, o menos de cero si no se saben. Mientras la canción carga no está [sonando]: el reloj no corre.
      */
-    fun alCambiar(de: String, tiempo: Int, total: Int, sonando: Boolean) {
+    fun alCambiar(de: String, entero: Int, exacto: Int, total: Int, sonando: Boolean) {
         val hora = SystemClock.elapsedRealtime()
+        val tiempo = if (exacto >= 0) exacto / 1000f else entero.toFloat()
         if (de != cancion) {
-            deAntes = if (cancion.isEmpty()) -1 to -1 else visto to duracion
+            deAntes = if (cancion.isEmpty()) -1f to -1 else visto to duracion
             cancion = de
             estrenada = hora
             pedido = 0
@@ -87,17 +89,17 @@ class Onda(contexto: Context, private val alMover: (Float) -> Unit, private val 
         // Al cambiar de canción, la web enseña un momento el tiempo y la duración de la de antes: no se les hace caso
         val asentada = hora - estrenada > ASENTARSE || deAntes.second < 0
         val tiempoViejo = !asentada && tiempo > 2 && tiempo >= deAntes.first
-        if (!asentada) { ultimos = { alCambiar(de, tiempo, total, sonando) }; removeCallbacks(repasar); postDelayed(repasar, ASENTARSE) }
+        if (!asentada) { ultimos = { alCambiar(de, entero, -1, total, sonando) }; removeCallbacks(repasar); postDelayed(repasar, ASENTARSE) }
         else removeCallbacks(repasar)
         // La duración cambia en un segundo o dos cuando se carga de verdad: se deja la primera
         if (!(!asentada && total == deAntes.second) && (duracion == 0 || abs(total - duracion) > 2)) duracion = total
         val ahora = segundo()
         if (!tiempoViejo) visto = tiempo
-        else visto = 0
+        else visto = 0f
         if (!arrastrando && hora - pedido > 1500) {
             val adelanto = ahora - visto
-            fijar(if (adelanto > 4 || adelanto < -.7f) visto.toFloat() else ahora)
-            ritmo = if (adelanto > 1.3f) .7f else 1f
+            fijar(if (adelanto > (if (exacto >= 0) 1.5f else 4f) || adelanto < -.7f) visto else ahora)
+            ritmo = if (adelanto > (if (exacto >= 0) .25f else 1.3f)) .7f else 1f
         }
         suena = sonando
         invalidate()

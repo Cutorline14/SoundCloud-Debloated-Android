@@ -115,8 +115,8 @@
     <string name="ia_no_contesta">De AI reageert niet</string>
     <string name="traduccion">Vertaling</string>
     <string name="ia">Vertalen met AI</string>
-    <string name="que_ia">Begrijpt de straattaal in reacties. Heeft een gratis Google-sleutel nodig</string>
-    <string name="sin_clave">Geen sleutel</string>
+    <string name="que_ia">Zonder sleutel wordt de gratis vertaler van Google op deze telefoon gebruikt. Met je gratis sleutel begrijpt AI ook straattaal</string>
+    <string name="sin_clave">Gratis, zonder AI</string>
     <string name="puesta">Aan</string>
     <string name="pega_clave">Plak hier je sleutel</string>
     <string name="como_ia">1. Tik op ‘Sleutel ophalen’ en log in met je Google-account.\n2. Maak een sleutel en kopieer die.\n3. Kom terug en plak de sleutel hier.\n\nDe sleutel wordt alleen op deze telefoon bewaard. De tekst van de reacties wordt naar Google gestuurd om te vertalen.</string>

@@ -115,8 +115,8 @@
     <string name="ia_no_contesta">Die KI antwortet nicht</string>
     <string name="traduccion">Übersetzung</string>
     <string name="ia">Mit KI übersetzen</string>
-    <string name="que_ia">Versteht den Slang in Kommentaren. Braucht einen kostenlosen Google-Schlüssel</string>
-    <string name="sin_clave">Kein Schlüssel</string>
+    <string name="que_ia">Ohne Schlüssel wird der kostenlose Google-Übersetzer auf diesem Handy genutzt. Mit deinem kostenlosen Schlüssel versteht die KI auch Slang</string>
+    <string name="sin_clave">Gratis, ohne KI</string>
     <string name="puesta">An</string>
     <string name="pega_clave">Füge deinen Schlüssel hier ein</string>
     <string name="como_ia">1. Tippe auf „Schlüssel holen“ und melde dich mit deinem Google-Konto an.\n2. Erstelle einen Schlüssel und kopiere ihn.\n3. Komm zurück und füge ihn hier ein.\n\nEr wird nur auf diesem Handy gespeichert. Der Text der Kommentare wird zum Übersetzen an Google gesendet.</string>

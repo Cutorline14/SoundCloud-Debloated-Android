@@ -6,6 +6,10 @@
 :root #content > .l-container { padding: 0 !important; }
 /* Inicio va en un marco que SoundCloud aparta por la izquierda: aquí ocupa todo el ancho */
 :root .homeSduiEmbed { margin-left: -16px !important; margin-right: -16px !important; }
+/* El nuestro, que se queda vivo al cambiar de sección (inicio.js) */
+:root #sl-app-inicio { position: fixed; top: 0; left: -200vw; z-index: 1; width: 100vw; min-height: 100vh; visibility: hidden; background: rgb(var(--sl-fondo, 18,18,18)); }
+:root #sl-app-inicio[data-sl-visto] { position: absolute; left: 0; visibility: visible; }
+:root #sl-app-inicio iframe { position: absolute; top: 0; left: 0; display: block; width: 100%; border: 0; }
 :root .l-main { margin: 0 !important; padding: 0 16px 24px !important; float: none !important; border: 0 !important; }
 :root .l-sidebar-right { display: none !important; }
 

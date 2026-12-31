@@ -115,8 +115,8 @@
     <string name="ia_no_contesta">The AI is not answering</string>
     <string name="traduccion">Translation</string>
     <string name="ia">Translate with AI</string>
-    <string name="que_ia">Understands the slang in comments. Needs a free Google key</string>
-    <string name="sin_clave">No key</string>
+    <string name="que_ia">Without a key, Google’s free translator on this phone is used. With your free key, AI also understands the slang</string>
+    <string name="sin_clave">Free, no AI</string>
     <string name="puesta">On</string>
     <string name="pega_clave">Paste your key here</string>
     <string name="como_ia">1. Tap “Get a key” and sign in with your Google account.\n2. Create a key and copy it.\n3. Come back and paste it here.\n\nIt is only stored on this phone. The text of the comments is sent to Google to translate it.</string>

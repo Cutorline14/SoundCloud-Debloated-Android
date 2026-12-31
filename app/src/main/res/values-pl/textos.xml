@@ -115,8 +115,8 @@
     <string name="ia_no_contesta">AI nie odpowiada</string>
     <string name="traduccion">Tłumaczenie</string>
     <string name="ia">Tłumacz z AI</string>
-    <string name="que_ia">Rozumie slang w komentarzach. Wymaga darmowego klucza Google</string>
-    <string name="sin_clave">Brak klucza</string>
+    <string name="que_ia">Bez klucza działa darmowy tłumacz Google w telefonie. Z Twoim darmowym kluczem AI rozumie też slang</string>
+    <string name="sin_clave">Za darmo, bez AI</string>
     <string name="puesta">Wł.</string>
     <string name="pega_clave">Wklej tutaj swój klucz</string>
     <string name="como_ia">1. Dotknij „Uzyskaj klucz” i zaloguj się na konto Google.\n2. Utwórz klucz i skopiuj go.\n3. Wróć tutaj i wklej go.\n\nJest przechowywany tylko w tym telefonie. Tekst komentarzy jest wysyłany do Google w celu przetłumaczenia.</string>

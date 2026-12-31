@@ -1,5 +1,8 @@
-Se actualiza en **Opciones → Update app**. A mano: instala **SC-Debloated-0.5.19.apk** encima de la anterior; no se pierde la sesión.
+Se actualiza en **Opciones → Update app**. A mano: instala **SC-Debloated-0.5.20.apk** encima de la anterior; no se pierde la sesión.
 
-- **Los comentarios** solo se ven en el reproductor. En la página de la canción ya no salen.
-- **Idiomas**: la app habla los nueve de SoundCloud. Se elige en Opciones → Idioma, en una lista: Deutsch, English, Español, Français, Italiano, Nederlands, Polski, Português (Brasil) y Svenska.
-- **Buscador**: las canciones con una foto grande de fondo ya salen como las demás.
+- **Inicio** se pide nada más abrir la app, sin esperar a que arranque SoundCloud, y ya no se vuelve a cargar cada vez que entras. La app tampoco recorre todas las secciones al abrirse.
+- **Lo que tocas se abre directamente**: ya no se ve antes la página de la que vienes.
+- **Reproductor**: el título, la onda y el tiempo ya no se quedan invisibles al deslizar rápido, y el reloj empieza cuando empieza la canción.
+- **Opciones en tu idioma**, también las de la extensión y las de uBlock Origin.
+- **Actualizar** ya no se queda en «Instalando…»: si cierras la ventana, vuelves a pulsar y sigue sin bajarla otra vez.
+- **Traducir** sin clave usa el traductor gratuito de Google; ahora lo dice en Opciones.

@@ -84,6 +84,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         override fun mover(dx: Float) {
             rematar?.invoke()
             for (parte in cancion + vecina) parte.animate().cancel()
+            aclarar()
             val nuevo = if (dx < 0) 1 else -1
             if (nuevo != lado || vecina.visibility != VISIBLE) {
                 lado = nuevo
@@ -143,6 +144,9 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     }
     private var direccionActual = ""
 
+    /** Las letras y la onda, a la vista. Si se corta su aparición a medias, por ejemplo al volver a deslizar, se quedaban transparentes. */
+    private fun aclarar() { if (!pasando) for (parte in listOf(letras, onda)) parte.alpha = 1f }
+
     init {
         visibility = GONE
         isClickable = true
@@ -168,7 +172,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
             addView(letras, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
             addView(redondos)
         }
-        pagina.setOnClickListener { cerrar(); Motor.orden("cancion") }
+        pagina.setOnClickListener { if (cancionActual.isNotEmpty()) { cerrar(); Motor.ir(cancionActual) } }
 
         play.background = Dibujo.pulsable(Paleta.acento, dp(28))
         val mandos = fila(68,
@@ -207,6 +211,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
     fun atras() = if (cola.abierta) cola.cerrar() else if (comentarios.abierta) comentarios.cerrar() else cerrar()
 
     fun abrir() {
+        if (!deslizando) { pasando = false; aclarar() }
         visibility = VISIBLE
         translationY = height.takeIf { it > 0 }?.toFloat() ?: resources.displayMetrics.heightPixels.toFloat()
         animate().translationY(0f).setDuration(220).start()
@@ -241,7 +246,7 @@ class Reproductor(private val pantalla: Activity, alPedirMenu: () -> Unit) : Fra
         suena = estado.optBoolean("suena")
         oscurecer()
         Dibujo.playOPausa(play, suena)
-        onda.alCambiar(estado.optString("cancion"), estado.optInt("tiempo"), estado.optInt("duracion"), suena)
+        onda.alCambiar(estado.optString("cancion"), estado.optInt("tiempo"), estado.optInt("exacto", -1), estado.optInt("duracion"), suena && !estado.optBoolean("cargando"))
         onda.ponerMuestras(Motor.ondaDe(estado.optString("cancion")))
         encender(aleatorio, estado.optBoolean("aleatorio"))
         repetir.setImageResource(if (estado.optString("repetir") == "una") R.drawable.i_repetir_una else R.drawable.i_repetir)

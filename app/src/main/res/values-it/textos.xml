@@ -115,8 +115,8 @@
     <string name="ia_no_contesta">L’IA non risponde</string>
     <string name="traduccion">Traduzione</string>
     <string name="ia">Traduci con l’IA</string>
-    <string name="que_ia">Capisce lo slang dei commenti. Serve una chiave Google gratuita</string>
-    <string name="sin_clave">Nessuna chiave</string>
+    <string name="que_ia">Senza chiave si usa il traduttore gratuito di Google su questo telefono. Con la tua chiave gratuita, l’IA capisce anche lo slang</string>
+    <string name="sin_clave">Gratis, senza IA</string>
     <string name="puesta">Attiva</string>
     <string name="pega_clave">Incolla qui la tua chiave</string>
     <string name="como_ia">1. Tocca «Ottieni una chiave» e accedi con il tuo account Google.\n2. Crea una chiave e copiala.\n3. Torna qui e incollala.\n\nViene salvata solo su questo telefono. Il testo dei commenti viene inviato a Google per tradurlo.</string>

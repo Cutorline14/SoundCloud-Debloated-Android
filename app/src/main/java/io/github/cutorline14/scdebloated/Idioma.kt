@@ -15,6 +15,8 @@ object Idioma {
     fun nombre(contexto: Context): String = TODOS.toMap().getValue(actual(contexto))
     /** El mismo, como lo entiende Android: SoundCloud escribe pt_BR y Android, pt-BR. */
     fun local(cual: String): Locale = Locale.forLanguageTag(cual.replace('_', '-'))
+    /** El mismo, para el navegador que lleva dentro, que quiere siempre el país. */
+    fun delMotor(contexto: Context) = local(actual(contexto)).let { if (it.country.isNotEmpty()) it.toLanguageTag() else mapOf("en" to "en-US", "es" to "es-ES", "sv" to "sv-SE")[it.language] ?: it.language }
     fun elegir(contexto: Context, cual: String) = guardado(contexto).edit().putString("idioma", cual).apply()
 
     /** Hace que los textos de una pantalla o de un servicio salgan en el idioma elegido. */
