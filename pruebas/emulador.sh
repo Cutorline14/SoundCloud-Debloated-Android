@@ -19,13 +19,17 @@ timeout 180 "$ADB" install -r "$(ls app/build/outputs/apk/release/*x86_64*.apk)"
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 adb shell am start -W -n $P/.MainActivity >/dev/null
 sleep 30; foto bienvenida; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 1; foto estreno_cargando; sleep 25; foto estreno_continuar; pulsa "Continue"; sleep 1; foto inicio
+# Con el tema Mono, el circulito de cargar sigue en naranja: al abrir la app y al cambiar de sección
+tema(){ toca 475 1100 3; hasta "$1"; pulsa "$1"; sleep 4; }
+hasta(){ for n in $(seq 8); do adb shell uiautomator dump /sdcard/v.xml >/dev/null; adb shell cat /sdcard/v.xml | grep -q "text=\"$1\"" && return; adb shell input swipe 270 850 270 550 400; sleep 1; done; } # baja hasta que se vea
+tema "Mono"; foto m_opciones; adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; for n in 1 2 3; do foto m_abriendo$n; done; sleep 20
+toca 162 1100 6; adb shell input tap 60 1100; for n in 1 2 3; do foto m_seccion$n; done; sleep 4; tema "SoundCloud"; toca 60 1100 3
 toca 475 1100 3; adb shell input swipe 270 900 270 300 300; sleep 2; foto opciones; atras 2; foto tras_opciones
 adb shell am start -W -n $P/.MainActivity --ez salir true >/dev/null; sleep 1; foto saliendo; sleep 22; foto fuera; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 3
 # Actualizar la app: hay una nueva, se descarga y Android pregunta. En el emulador no puede acabar de instalarse, que es de otro procesador
 adb shell appops set io.github.cutorline14.scdebloated REQUEST_INSTALL_PACKAGES allow
 toca 475 1100 3; foto u_opciones; pulsa "Update to[^\"]*"; sleep 4; foto u_bajando; for n in $(seq 25); do adb logcat -d | grep -aq "Instalación:\|No se ha podido instalar" && break; adb shell dumpsys window | grep -q "mCurrentFocus.*nstaller" && { sleep 1; foto u_pregunta; pulsa "Update"; }; sleep 3; done; sleep 2; foto u_final; adb logcat -d | grep -a "Instalación:\|No se ha podido instalar\|Versión nueva" | tail -4 | cut -c1-260; atras 3; atras 3; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2; toca 65 1100 5; foto u_cerrado
 # Actualizar: si cierras la ventana de Android, el botón vuelve a servir
-hasta(){ for n in $(seq 8); do adb shell uiautomator dump /sdcard/v.xml >/dev/null; adb shell cat /sdcard/v.xml | grep -q "text=\"$1\"" && return; adb shell input swipe 270 850 270 550 400; sleep 1; done; } # baja hasta que se vea
 toca 475 1100 3; foto n_cerrada; adb logcat -d | grep -a "No se ha podido instalar\|Instalación:" | tail -3; atras 3; atras 3; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2
 # El panel de la extensión y el de uBlock Origin, en el idioma elegido
 idioma(){ toca 475 1100 3; hasta "$1"; pulsa "$1"; sleep 2; hasta "$2"; pulsa "$2"; sleep 16; foto i_$3; hasta "uBlock Origin"; pulsa "SoundCloud Debloated"; sleep 3; foto i_$3_panel; atras 2; foto i_$3_vuelta; hasta "uBlock Origin"; pulsa "uBlock Origin"; sleep 7; foto i_$3_ublock; atras 2; foto i_$3_vuelta2; atras 2; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2; }

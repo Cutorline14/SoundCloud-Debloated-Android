@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SoundCloud Debloated
 // @namespace    soundcloud-limpio
-// @version      1.2.3
+// @version      1.2.6
 // @description  Hides what you don't need on SoundCloud: promotions, artist tools, legal links and more. You choose what.
 // @description:es  Oculta lo que sobra en SoundCloud: promociones, herramientas de artista, enlaces legales y más. Tú eliges qué.
 // @description:de  Blendet aus, was auf SoundCloud stört: Werbung, Künstler-Tools, rechtliche Links und mehr. Du entscheidest, was.
@@ -748,14 +748,15 @@ html[data-sl~="ocultar-youtube"] .playControls.sl-con-yt .playControls__queue { 
 #sl-panel { --fondo: #fff; --texto: #1c1c1c; --suave: #666; --linea: #e3e3e3; --acento: #d94800;
   width: 360px; max-height: 80vh; margin: auto; padding: 0; border: 1px solid var(--linea); border-radius: 12px;
   background: var(--fondo); color: var(--texto); font: 14px/1.4 var(--font-main), system-ui, sans-serif; overflow: hidden; }
-.theme-dark #sl-panel { --fondo: #1d1f20; --texto: #eee; --suave: #a5a5a5; --linea: #35383a; --acento: #ff7a3d; }
+/* Con color-scheme, las casillas sin marcar y el desplegable también salen oscuros */
+.theme-dark #sl-panel { color-scheme: dark; --fondo: #1d1f20; --texto: #eee; --suave: #a5a5a5; --linea: #35383a; --acento: #ff7a3d; }
 #sl-panel:focus { outline: 0; }
 #sl-panel :is(h1, h2, span, option) { font-family: inherit; }
 #sl-panel::backdrop { background: rgba(0, 0, 0, .5); }
 #sl-panel header { display: flex; align-items: center; gap: 8px; padding: 14px 24px 6px; }
 #sl-panel header h1 { margin: 0; font-size: 18px; font-weight: 600; color: inherit; }
 #sl-panel header span { flex: 1; color: var(--suave); }
-#sl-panel .sl-lista { max-height: calc(80vh - 110px); overflow-y: auto; padding: 0 24px 14px; }
+#sl-panel .sl-lista { max-height: calc(80vh - 110px); overflow-y: auto; padding: 0 24px 14px; scrollbar-width: thin; scrollbar-color: #8b8b8b transparent; }
 #sl-panel label { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0; padding: 5px 0; color: inherit; font: inherit; cursor: pointer; }
 #sl-panel .sl-principal { padding: 14px 0 0; font-weight: 600; }
 #sl-panel input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--acento); }
@@ -3789,8 +3790,8 @@ function abrirPanel() {
     return el;
   };
 
-  // El idioma, lo primero: con la bola del mundo se encuentra aunque no entiendas el que esté puesto.
-  const eleccion = crear("label", "", "🌐 " + textos.idioma), idiomas = crear("select");
+  // El idioma, lo primero: así se encuentra aunque no entiendas el que esté puesto.
+  const eleccion = crear("label", "", textos.idioma), idiomas = crear("select");
   for (const [codigo, { nombre }] of Object.entries(AJUSTES_EN)) {
     const opcion = crear("option", "", nombre);
     opcion.value = codigo;

@@ -54,13 +54,16 @@ object Paleta {
         add(Opcion(PROPIA, R.string.color_propio, propio()))
     }
 
+    /** El naranja de SoundCloud. El circulito de cargar va siempre de este color, sea cual sea el tema. */
+    const val NARANJA = 0xFFFF5500.toInt()
+
     /** El color de lo que ya ha sonado en la onda: naranja, o el del tema. En el monocromático, negro, porque lo que falta es blanco. */
     var ondaNaranja: Boolean
         get() = guardado.getBoolean("onda-naranja", true)
         set(si) = guardado.edit().putBoolean("onda-naranja", si).apply()
     /** El corazón dado y los minutos de los comentarios. En el monocromático el acento es casi blanco y no se distinguiría. */
-    val gusta get() = if (elegida == "mono") 0xFFFF5500.toInt() else acento
-    val onda get() = if (ondaNaranja) 0xFFFF5500.toInt() else if (elegida == "mono") 0xFF111111.toInt() else acento
+    val gusta get() = if (elegida == "mono") NARANJA else acento
+    val onda get() = if (ondaNaranja) NARANJA else if (elegida == "mono") 0xFF111111.toInt() else acento
 
     fun propio() = guardado.getInt("propio", 0xFFFF6FD8.toInt())
 

@@ -603,7 +603,7 @@ class MainActivity : Activity(), Motor.Oyente {
                 espera = FrameLayout(context).apply {
                     setBackgroundColor(Paleta.fondo)
                     visibility = View.GONE
-                    addView(ProgressBar(context).apply { indeterminateTintList = ColorStateList.valueOf(Paleta.acento) }, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER))
+                    addView(ProgressBar(context).apply { indeterminateTintList = ColorStateList.valueOf(Paleta.NARANJA) }, FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER))
                 }
                 addView(web, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
                 addView(espera, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))

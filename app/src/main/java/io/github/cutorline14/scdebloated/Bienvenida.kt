@@ -14,7 +14,7 @@ import android.widget.TextView
 /** Lo primero que se ve: el icono mientras carga y, debajo, el botón de entrar si no hay sesión, que es obligatorio, o el de continuar la primera vez. Nada de la web. */
 @SuppressLint("ViewConstructor")
 class Bienvenida(private val pantalla: Activity, alEntrar: () -> Unit, alContinuar: () -> Unit) : LinearLayout(pantalla) {
-    private val espera = ProgressBar(pantalla).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(Paleta.acento) }
+    private val espera = ProgressBar(pantalla).apply { indeterminateTintList = android.content.res.ColorStateList.valueOf(Paleta.NARANJA) }
     private val entrar = LinearLayout(pantalla).apply {
         orientation = VERTICAL
         addView(texto(R.string.entrar_titulo, 26f, Paleta.texto, true))
