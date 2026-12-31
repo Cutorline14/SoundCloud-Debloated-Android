@@ -408,7 +408,15 @@ if (!EN_MARCO) (() => {
       const sonidos = (() => { try { return (fuente.getSounds?.() || []).map((s) => ({ ...deSonido(s), id: s.id })); } catch { return []; } })();
       // Una lista entera: se empieza por su primera, sin esperar a que SoundCloud la cargue
       const suRuta = rutaDeFuente(fuente);
-      if (!sonido && /playlist/.test(fuente?.resource_type) && conNombre(suRuta)) return void ponerEntera(suRuta, () => suyo.playSource(fuente, sonido, ...resto));
+      // Con el play de una tarjeta, SoundCloud pide la canción por la que ibas la última vez que la pusiste, no la primera
+      const tarjeta = playGrande && Date.now() - playGrande < 15000;
+      if ((!sonido || tarjeta) && /playlist/.test(fuente?.resource_type) && conNombre(suRuta)) {
+        playGrande = 0;
+        // Si es la que está puesta, en pausa, se sigue por donde iba
+        const esLaMisma = !!orden && !orden.otras && !eleccion && sinClave(orden.ruta) === sinClave(suRuta);
+        if (tarjeta && esLaMisma && (yt ? yt.pausada : !pm.isPlaying())) return void (orden.dormida ? despertar() : yt ? alternarYoutube() : suyo.playCurrent({ userInitiated: true }));
+        return void ponerEntera(suRuta, () => suyo.playSource(fuente, sonido, ...resto));
+      }
       const urn = /playlist/.test(fuente?.resource_type) ? urnDe(fuente) : "";
       eleccion = { ruta: suRuta, numero: NUMERO.test(urn) ? urn : "", url: rutaDeSonido(sonido), pista: sonido && deSonido(sonido), sonidos, desdeInicio: !sonido || Date.now() - playGrande < 4000, cuando: Date.now(), antes: pm.getCurrentQueueItem() };
       if (yt) cerrarYoutube();
