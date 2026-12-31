@@ -42,7 +42,7 @@ jobs:
       - name: Probar en el emulador
         if: github.ref_name == 'montaje'
         continue-on-error: true
-        timeout-minutes: 12
+        timeout-minutes: 20
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34

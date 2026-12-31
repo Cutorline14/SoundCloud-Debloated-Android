@@ -23,7 +23,7 @@ sleep 30; foto bienvenida; adb shell am start -W -n $P/.MainActivity --ez sin_cu
 tema(){ toca 475 1100 3; hasta "$1"; pulsa "$1"; sleep 4; }
 hasta(){ for n in $(seq 8); do adb shell uiautomator dump /sdcard/v.xml >/dev/null; adb shell cat /sdcard/v.xml | grep -q "text=\"$1\"" && return; adb shell input swipe 270 850 270 550 400; sleep 1; done; } # baja hasta que se vea
 tema "Mono"; foto m_opciones; adb shell am force-stop $P; sleep 1; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; for n in 1 2 3; do foto m_abriendo$n; done; sleep 20
-toca 162 1100 6; adb shell input tap 60 1100; for n in 1 2 3; do foto m_seccion$n; done; sleep 4; tema "SoundCloud"; toca 60 1100 3
+adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 4; toca 162 1100 6; adb shell input tap 60 1100; for n in 1 2 3; do foto m_seccion$n; done; sleep 4; tema "SoundCloud"; toca 60 1100 3
 toca 475 1100 3; adb shell input swipe 270 900 270 300 300; sleep 2; foto opciones; atras 2; foto tras_opciones
 adb shell am start -W -n $P/.MainActivity --ez salir true >/dev/null; sleep 1; foto saliendo; sleep 22; foto fuera; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 3
 # Actualizar la app: hay una nueva, se descarga y Android pregunta. En el emulador no puede acabar de instalarse, que es de otro procesador
