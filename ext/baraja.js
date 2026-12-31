@@ -553,11 +553,22 @@ if (!EN_MARCO) (() => {
     tocado = true;
     if (!enMarchaYa(ruta)) ponerEntera(ruta, () => { sinMi = true; boton.click(); sinMi = false; });
     else if (!sonandoYa()) continuar();
-    else if (!boton.classList.contains("sc-button-pause")) ponerEntera(ruta, () => {}); // enseña un play: se empieza otra vez
     else if (yt) alternarYoutube();
     else pm.pauseCurrent({ userInitiated: true });
+    setTimeout(marcarTarjetas, 60);
     return true;
   };
+  // La tarjeta de la que suena enseña la pausa: SoundCloud no sabe que lo que ha puesto la app es de esa playlist. El dibujo, en movil.css
+  function marcarTarjetas() {
+    const suena = !!orden && !orden.dormida && sonandoYa();
+    for (const boton of todos("#content :is(.playableTile, .sound.playlist, .soundBadge) .sc-button-play")) {
+      const ruta = playlistDe(boton);
+      if (!ruta) continue;
+      boton.toggleAttribute("data-sl-lista-suena", suena && enMarchaYa(ruta));
+      // SoundCloud apaga el play si por donde ibas es Go+. Aquí siempre se puede
+      if (boton.matches("[disabled], .sc-button-disabled")) { boton.disabled = false; boton.classList.remove("sc-button-disabled"); }
+    }
+  }
   function ponerEntera(ruta, siNo) {
     olvidarLoPendiente();
     const esta = eleccion = { ruta, propia: true, cuando: Date.now() };
@@ -773,6 +784,7 @@ if (!EN_MARCO) (() => {
     apuntar("slManda", orden || eleccion || guardada ? "si" : "");
     apuntarLista();
     apuntarGusta();
+    marcarTarjetas();
     if (!orden || eleccion) return;
     if (encendido() !== orden.azar) cambiarAzar();
     // Las listas sin nombre, como una búsqueda, crecen al bajar por la página
@@ -783,8 +795,6 @@ if (!EN_MARCO) (() => {
     // SoundCloud apaga su botón de siguiente cuando se le acaba la cola, y aún quedan canciones
     const boton = uno(".playControls__next:not(.sl-yt)");
     if (boton?.disabled) { boton.disabled = false; boton.classList.remove("disabled", "m-disabled"); }
-    // SoundCloud apaga el play de una playlist si por donde ibas es Go+. Aquí siempre se puede
-    for (const apagado of todos("#content :is(.playableTile, .sound.playlist, .soundBadge) .sc-button-play:is([disabled], .sc-button-disabled)")) if (playlistDe(apagado)) { apagado.disabled = false; apagado.classList.remove("sc-button-disabled"); }
     // La próxima de YouTube se deja buscada, para que empiece enseguida
     const proxima = orden.pistas.get(orden.urls[orden.va + 1]);
     if (proxima?.go && !objetivo && orden.buscada !== proxima.url) { orden.buscada = proxima.url; buscarVideos(proxima); }
