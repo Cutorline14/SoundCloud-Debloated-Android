@@ -27,9 +27,12 @@ window.addEventListener("storage", ({ key, newValue }) => {
 // Las privadas llevan una clave detrás: /artista/cancion/s-Ab1… Solo cuenta ahí: hay canciones que se llaman así, como «Sí que sí» (/artista/s-que-s)
 const quitarClave = (ruta) => ruta.replace(/^((?:\/n)?\/[^/]+\/(?:sets\/[^/]+|(?!sets\/)[^/]+))\/s-[^/]+$/, "$1");
 
-// Las opciones del script tienen su propio idioma: aquí, siempre el de la app
 const idiomaWeb = () => (document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || navigator.language).slice(0, 2);
-if (EN_LA_PRINCIPAL && GM_getValue("ajustes", {}).idioma !== idiomaWeb()) GM_setValue("ajustes", { ...GM_getValue("ajustes", {}), idioma: idiomaWeb() });
+// Las opciones del script llevan su propio botón de idioma. Al cambiar el de SoundCloud se pone en el mismo; si luego lo cambias a mano, se respeta
+if (EN_LA_PRINCIPAL && localStorage.getItem(GUARDADO + "idioma-script") !== idiomaWeb()) {
+  GM_setValue("ajustes", { ...GM_getValue("ajustes", {}), idioma: idiomaWeb() });
+  localStorage.setItem(GUARDADO + "idioma-script", idiomaWeb());
+}
 
 const COMUN = { // lo que unos archivos les prestan a otros
   // Si la última vez había una cuenta. Al abrir se sabe ya, sin esperar a que SoundCloud arranque. Lo apunta puente.js
