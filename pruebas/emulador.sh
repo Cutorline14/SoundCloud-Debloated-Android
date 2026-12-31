@@ -29,7 +29,7 @@ hasta(){ for n in $(seq 8); do adb shell uiautomator dump /sdcard/v.xml >/dev/nu
 idioma(){ toca 475 1100 3; hasta "$1"; foto i_$4_antes; pulsa "$1"; sleep 2; foto i_$4_lista; hasta "$2"; pulsa "$2"; sleep 14; foto i_$4_opciones; atras 3; foto i_$4_inicio; } # de cuál, a cuál y con qué nombre se guarda
 abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 14; foto p_arriba; adb shell input swipe 270 900 270 300 400; sleep 3; foto p_abajo
 abrir "https://soundcloud.com/discover"; sleep 8
-idioma "English" "Deutsch" x de; toca 162 1100 7; foto i_de_buscar; idioma "Deutsch" "Português (Brasil)" x pt; idioma "Português (Brasil)" "Polski" x pl; idioma "Polski" "English" x en
+idioma "English" "Deutsch" x de; toca 162 1100 7; foto i_de_buscar; idioma "Deutsch" "Português .Brasil." x pt; idioma "Português .Brasil." "Polski" x pl; idioma "Polski" "English" x en
 adb logcat -d -s SCD:I | grep Estado | tail -1 | cut -c1-400
 # Buscar: los estilos, lo que propone al escribir, los resultados, sus apartados y lo reciente
 toca 162 1100 7; foto b_estilos; toca 250 95 2; adb shell input text "nino%sbrav"; sleep 4; foto b_escribiendo; adb shell input keyevent 66; sleep 11; foto b_resultados; estado "buscado"

@@ -85,6 +85,11 @@
 :root #content .sound :is(.soundTitle__title, .soundTitle__secondary) { display: block !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 :root #content .sound .soundTitle__secondary { font-size: 14px !important; line-height: 20px !important; }
 :root #content .sound :is(.soundTitle__additionalContainer, .sound__waveform, .commentForm, .sound__trackList, .soundContext, .purchaseLink__container) { display: none !important; }
+/* Las que llevan una foto grande detrás de la onda, como las demás filas */
+:root #content .sound .visualSound__wrapper { position: relative !important; display: flex !important; flex: 1; flex-flow: row !important; align-items: center !important; justify-content: flex-start !important; min-width: 0; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; background: none !important; }
+:root #content .sound .visualSound__wrapper :is(.visuals, .visualSound__progress) { display: none !important; }
+:root #content .sound .visualSound__wrapper .sound__header { position: relative !important; inset: auto !important; width: auto !important; height: auto !important; }
+:root #content .sound .visualSound__wrapper :is(.soundTitle, .soundTitle__titleContainer, .soundTitle__usernameTitleContainer, .soundTitle__title, .soundTitle__secondary, .soundTitle__username, .soundTitle__title span) { margin: 0 !important; padding: 0 !important; background: none !important; }
 :root #content .sound__footer, :root #content .sound__soundActions { flex: none; width: auto !important; margin: 0 !important; padding: 0 !important; }
 
 /* Al tocar, el artista se queda como si tuviera el ratón encima: que no se apague */

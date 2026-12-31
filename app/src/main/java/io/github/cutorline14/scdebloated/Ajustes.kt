@@ -91,7 +91,7 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
         })
 
         titulo(R.string.idioma)
-        contenido.addView(tarjeta().apply { addView(entrada(Idioma.nombre(pantalla), "▾", R.string.que_idioma) { elegirIdioma() }) })
+        contenido.addView(tarjeta().apply { addView(entrada(Idioma.nombre(pantalla), "▼", R.string.que_idioma) { elegirIdioma() }) })
 
         titulo(R.string.traduccion)
         contenido.addView(tarjeta().apply {
