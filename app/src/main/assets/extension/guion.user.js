@@ -1,8 +1,13 @@
 // ==UserScript==
 // @name         SoundCloud Debloated
 // @namespace    soundcloud-limpio
-// @version      1.1.5
-// @description  Oculta lo que sobra en SoundCloud: promociones, herramientas de artista, enlaces legales y más. Tú eliges qué.
+// @version      1.2.0
+// @description  Hides what you don't need on SoundCloud: promotions, artist tools, legal links and more. You choose what.
+// @description:es  Oculta lo que sobra en SoundCloud: promociones, herramientas de artista, enlaces legales y más. Tú eliges qué.
+// @description:de  Blendet aus, was auf SoundCloud stört: Werbung, Künstler-Tools, rechtliche Links und mehr. Du entscheidest, was.
+// @description:fr  Masque le superflu sur SoundCloud : promotions, outils d'artiste, liens légaux et plus. À vous de choisir.
+// @description:it  Nasconde il superfluo su SoundCloud: promozioni, strumenti per artisti, link legali e altro. Scegli tu cosa.
+// @description:pt  Oculta o que sobra no SoundCloud: promoções, ferramentas de artista, links legais e mais. Você escolhe o quê.
 // @author       Cutor
 // @icon         data:image/webp;base64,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
 // @homepageURL  https://github.com/Cutorline14/SoundCloud-Debloated
@@ -16,6 +21,7 @@
 // @grant        GM_setValue
 // @grant        GM_addValueChangeListener
 // @grant        GM_registerMenuCommand
+// @grant        GM_unregisterMenuCommand
 // @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
 // @connect      www.youtube.com
@@ -26,60 +32,550 @@
 "use strict";
 
 /* ========== Opciones ========== */
-// Cada opción: [identificador, texto del panel, encendida de inicio]
-const GRUPOS = {
-  "General": [
-    ["promos", "Ocultar promociones (Go+, Artist Pro, ofertas)", true],
-    ["legal", "Enlaces legales solo al final de Inicio", true],
-    ["cookies", "Rechazar todas las cookies sin que salga el aviso", true],
-    ["movil", "Ocultar anuncio de la app para móviles", true],
-    ["inicio-rapido", "Inicio al instante: enseña lo último mientras carga", true],
-    ["rapido", "Sin animaciones: todo aparece al momento", true]
-  ],
-  "Cabecera": [
-    ["feed", "Ocultar Feed", true],
-    ["estudio", "Artist Studio dentro del menú de tu icono", true],
-    ["boton-likes", "Botón Likes a la derecha de Upload", true],
-    ["logo", "El logo lleva siempre a Inicio", true],
-    ["subir", "Ocultar Upload (subir)", false]
-  ],
-  "Inicio, columna derecha": [
-    ["saludo", "Saludo con tu nombre", true],
-    ["herramientas", "Quitar estadísticas y herramientas de artista", true],
-    ["cuota", "Ocultar contador de subidas gratis", true],
-    ["seguir", "Ocultar artistas sugeridos", true],
-    ["nuevas", "Ocultar New tracks (pistas nuevas)", false],
-    ["gustados", "Ocultar tus Me gusta", false],
-    ["historial", "Ocultar historial de reproducción", false]
-  ],
-  "Biblioteca": [
-    ["biblioteca", "Library abre directamente en Likes", true],
-    ["pestanas", "Solo Likes, Playlists e History", true],
-    ["cuadros", "Likes siempre en cuadrados, sin título ni View", true],
-    ["sin-corazon", "Likes sin el corazón junto a cada título", true],
-    ["lupa", "Lupa en vez de la palabra Filter", true]
-  ],
-  "Canción y reproductor": [
-    ["youtube", "Canciones Go+ bloqueadas: ponerlas con YouTube", true],
-    ["portada-fija", "YouTube: mejor la versión con solo la portada (más ligera)", true],
-    ["intro", "YouTube: saltar la introducción de los videoclips", true],
-    ["ocultar-youtube", "YouTube: ocultar el reproductor flotante", true],
-    ["compartir", "Share dentro de los 3 puntos", true],
-    ["subir-portada", "Playlist: ocultar el botón de subir o cambiar la imagen", true],
-    ["siguiente", "Listas: Next up en vez de Share, y Share en los 3 puntos", true],
-    ["orden-menu", "3 puntos: Copy Link, Add to Playlist, Next up, Repost, Share, Station y Report", true],
-    ["avisos-oscuros", "Avisos en oscuro («Added to Your Library»)", true],
-    ["en-blanco", "Si la canción sale en blanco o se queda a medias, volver a cargarla", true],
-    ["pagina-sigue", "Si tienes abierta la canción que suena, al pasar a otra abrirla también en grande", true],
-    ["reintentar", "Si SoundCloud no puede poner una canción, volver a intentarlo al momento", true],
-    ["una-sola", "Si pones una canción, pausar la que suene en otra pestaña", true],
-    ["rueda-volumen", "Rueda del ratón sobre el volumen para subirlo o bajarlo", true]
-  ]
+// Cada opción: [identificador, encendida de inicio]. Sus textos están en AJUSTES_EN, en este mismo orden.
+const GRUPOS = [
+  // General
+  [["promos", true], ["legal", true], ["cookies", true], ["movil", true], ["inicio-rapido", true], ["rapido", true]],
+  // Cabecera
+  [["feed", true], ["estudio", true], ["boton-likes", true], ["logo", true], ["subir", false]],
+  // Inicio, columna derecha
+  [["saludo", true], ["herramientas", true], ["cuota", true], ["seguir", true], ["nuevas", false], ["gustados", false], ["historial", false]],
+  // Biblioteca
+  [["biblioteca", true], ["pestanas", true], ["cuadros", true], ["sin-corazon", true], ["lupa", true]],
+  // Canción y reproductor
+  [["youtube", true], ["portada-fija", true], ["intro", true], ["ocultar-youtube", true], ["compartir", true], ["subir-portada", true], ["siguiente", true], ["orden-menu", true], ["avisos-oscuros", true], ["en-blanco", true], ["pagina-sigue", true], ["reintentar", true], ["una-sola", true], ["rueda-volumen", true]]
+];
+
+const OPCIONES = GRUPOS.flat();
+const VALORES_INICIALES = { encendida: true };
+for (const [id, encendida] of OPCIONES) VALORES_INICIALES[id] = encendida;
+
+/* ========== Idiomas ========== */
+// Lo que el script escribe dentro de SoundCloud va en el idioma que tenga puesto SoundCloud, que lo elige él
+// según tu navegador o tu cuenta. Si falta alguno, en inglés.
+const EN_PAGINA = {
+  en: { likes: "Likes", play: "Play", pausa: "Pause", conYoutube: "Listen with YouTube", sinComentar: "Comments disabled", nextUp: "Add to Next up", noVa: "This track couldn't be played.", buscarla: "Search on YouTube", cerrar: "Close" },
+  es: { likes: "Me gusta", play: "Reproducir", pausa: "Pausar", conYoutube: "Escuchar con YouTube", sinComentar: "Comentarios desactivados", nextUp: "Añadir a continuación", noVa: "No se ha podido poner esta canción.", buscarla: "Buscarla en YouTube", cerrar: "Cerrar" },
+  de: { likes: "Likes", play: "Abspielen", pausa: "Pause", conYoutube: "Mit YouTube anhören", sinComentar: "Kommentare deaktiviert", nextUp: "Als Nächstes hinzufügen", noVa: "Dieser Track konnte nicht abgespielt werden.", buscarla: "Auf YouTube suchen", cerrar: "Schließen" },
+  fr: { likes: "J'aime", play: "Lire", pausa: "Pause", conYoutube: "Écouter avec YouTube", sinComentar: "Commentaires désactivés", nextUp: "Ajouter à la suite", noVa: "Impossible de lire ce titre.", buscarla: "Chercher sur YouTube", cerrar: "Fermer" },
+  it: { likes: "Mi piace", play: "Riproduci", pausa: "Pausa", conYoutube: "Ascolta con YouTube", sinComentar: "Commenti disattivati", nextUp: "Aggiungi ai prossimi", noVa: "Impossibile riprodurre questo brano.", buscarla: "Cerca su YouTube", cerrar: "Chiudi" },
+  nl: { likes: "Likes", play: "Afspelen", pausa: "Pauzeren", conYoutube: "Luisteren met YouTube", sinComentar: "Reacties uitgeschakeld", nextUp: "Toevoegen aan volgende", noVa: "Deze track kon niet worden afgespeeld.", buscarla: "Zoeken op YouTube", cerrar: "Sluiten" },
+  pl: { likes: "Polubienia", play: "Odtwórz", pausa: "Wstrzymaj", conYoutube: "Słuchaj w YouTube", sinComentar: "Komentarze wyłączone", nextUp: "Dodaj do następnych", noVa: "Nie udało się odtworzyć tego utworu.", buscarla: "Szukaj w YouTube", cerrar: "Zamknij" },
+  pt: { likes: "Curtidas", play: "Reproduzir", pausa: "Pausar", conYoutube: "Ouvir com o YouTube", sinComentar: "Comentários desativados", nextUp: "Adicionar a seguir", noVa: "Não foi possível tocar esta faixa.", buscarla: "Procurar no YouTube", cerrar: "Fechar" },
+  sv: { likes: "Gillade", play: "Spela", pausa: "Pausa", conYoutube: "Lyssna med YouTube", sinComentar: "Kommentarer avstängda", nextUp: "Lägg till som nästa", noVa: "Låten kunde inte spelas.", buscarla: "Sök på YouTube", cerrar: "Stäng" }
+};
+const enPagina = (clave) => (EN_PAGINA[document.documentElement.lang.slice(0, 2).toLowerCase()] || EN_PAGINA.en)[clave];
+
+// Botones de SoundCloud que solo se pueden reconocer por su nombre, en todos sus idiomas.
+const BOTONES_SOUNDCLOUD = {
+  compartir: ["Share", "Compartir", "Teilen", "Partager", "Condividi", "Delen", "Udostępnij", "Compartilhar", "Partilhar", "Dela"],
+  comentar: ["Comment", "Comentar", "Kommentieren", "Commenter", "Commenta", "Reageren", "Skomentuj", "Komentuj", "Kommentera"],
+  responder: ["Reply", "Responder", "Antworten", "Répondre", "Rispondi", "Beantwoorden", "Reageren", "Odpowiedz", "Svara"]
+};
+const esBoton = (cual, boton) => {
+  const texto = boton.textContent.trim().toLowerCase();
+  return BOTONES_SOUNDCLOUD[cual].some((t) => t.toLowerCase() === texto);
 };
 
-const OPCIONES = Object.values(GRUPOS).flat();
-const VALORES_INICIALES = { encendida: true };
-for (const [id, , encendida] of OPCIONES) VALORES_INICIALES[id] = encendida;
+// Los ajustes van aparte: en inglés para todos, y cada uno puede cambiarlos en el propio panel.
+// Los grupos y las opciones siguen el orden de GRUPOS, una opción por línea.
+const AJUSTES_EN = {
+  en: {
+    nombre: "English", abrir: "Open settings", idioma: "Settings language", restaurar: "Restore defaults", cerrar: "Close",
+    grupos: ["General", "Header", "Home, right column", "Library", "Track and player"],
+    opciones: `Hide promotions (Go+, Artist Pro, offers)
+Legal links only at the bottom of Home
+Reject all cookies without showing the banner
+Hide the mobile app ad
+Instant Home: shows the last version while it loads
+No animations: everything appears right away
+Hide Feed
+Artist Studio inside your profile menu
+Likes button to the right of Upload
+The logo always goes to Home
+Hide Upload
+Greeting with your name
+Remove artist stats and tools
+Hide the free upload counter
+Hide suggested artists
+Hide New tracks
+Hide your Likes
+Hide listening history
+Library opens directly on Likes
+Only Likes, Playlists and History
+Likes always as a grid, without the title or View
+Likes without the heart next to each title
+Magnifying glass instead of the word Filter
+Locked Go+ tracks: play them with YouTube
+YouTube: prefer the cover-only version (lighter)
+YouTube: skip music video intros
+YouTube: hide the floating player
+Share inside the 3 dots
+Playlist: hide the upload or replace image button
+Lists: Next up instead of Share, with Share in the 3 dots
+3 dots: Copy Link, Add to Playlist, Next up, Repost, Share, Station and Report
+Dark notifications (“Added to Your Library”)
+Reload the track page if it stays blank or half loaded
+If the playing track is open, open the next one too when it changes
+If SoundCloud can't play a track, try again right away
+Playing a track pauses the one in another tab
+Mouse wheel over the volume to turn it up or down`
+  },
+  es: {
+    nombre: "Español", abrir: "Abrir opciones", idioma: "Idioma de los ajustes", restaurar: "Restaurar valores iniciales", cerrar: "Cerrar",
+    grupos: ["General", "Cabecera", "Inicio, columna derecha", "Biblioteca", "Canción y reproductor"],
+    opciones: `Ocultar promociones (Go+, Artist Pro, ofertas)
+Enlaces legales solo al final de Inicio
+Rechazar todas las cookies sin que salga el aviso
+Ocultar anuncio de la app para móviles
+Inicio al instante: enseña lo último mientras carga
+Sin animaciones: todo aparece al momento
+Ocultar Feed
+Artist Studio dentro del menú de tu icono
+Botón Likes a la derecha de Upload
+El logo lleva siempre a Inicio
+Ocultar Upload (subir)
+Saludo con tu nombre
+Quitar estadísticas y herramientas de artista
+Ocultar contador de subidas gratis
+Ocultar artistas sugeridos
+Ocultar New tracks (pistas nuevas)
+Ocultar tus Me gusta
+Ocultar historial de reproducción
+Library abre directamente en Likes
+Solo Likes, Playlists e History
+Likes siempre en cuadrados, sin título ni View
+Likes sin el corazón junto a cada título
+Lupa en vez de la palabra Filter
+Canciones Go+ bloqueadas: ponerlas con YouTube
+YouTube: mejor la versión con solo la portada (más ligera)
+YouTube: saltar la introducción de los videoclips
+YouTube: ocultar el reproductor flotante
+Share dentro de los 3 puntos
+Playlist: ocultar el botón de subir o cambiar la imagen
+Listas: Next up en vez de Share, y Share en los 3 puntos
+3 puntos: Copy Link, Add to Playlist, Next up, Repost, Share, Station y Report
+Avisos en oscuro («Added to Your Library»)
+Si la canción sale en blanco o se queda a medias, volver a cargarla
+Si tienes abierta la canción que suena, al pasar a otra abrirla también en grande
+Si SoundCloud no puede poner una canción, volver a intentarlo al momento
+Si pones una canción, pausar la que suene en otra pestaña
+Rueda del ratón sobre el volumen para subirlo o bajarlo`
+  },
+  de: {
+    nombre: "Deutsch", abrir: "Einstellungen öffnen", idioma: "Sprache der Einstellungen", restaurar: "Standardwerte wiederherstellen", cerrar: "Schließen",
+    grupos: ["Allgemein", "Kopfzeile", "Startseite, rechte Spalte", "Bibliothek", "Track und Player"],
+    opciones: `Werbung ausblenden (Go+, Artist Pro, Angebote)
+Rechtliche Links nur am Ende der Startseite
+Alle Cookies ablehnen, ohne den Hinweis zu zeigen
+Werbung für die mobile App ausblenden
+Sofortige Startseite: zeigt beim Laden die letzte Version
+Keine Animationen: alles erscheint sofort
+Feed ausblenden
+Artist Studio im Profilmenü
+Likes-Schaltfläche rechts neben „Hochladen“
+Das Logo führt immer zur Startseite
+„Hochladen“ ausblenden
+Begrüßung mit deinem Namen
+Künstlerstatistiken und -tools entfernen
+Zähler für kostenlose Uploads ausblenden
+Vorgeschlagene Künstler ausblenden
+Neue Tracks ausblenden
+Deine Likes ausblenden
+Hörverlauf ausblenden
+Bibliothek öffnet direkt die Likes
+Nur Likes, Playlists und Verlauf
+Likes immer als Raster, ohne Titel und Ansicht
+Likes ohne Herz neben jedem Titel
+Lupe statt des Wortes „Filter“
+Gesperrte Go+-Tracks mit YouTube abspielen
+YouTube: Version nur mit Cover bevorzugen (leichter)
+YouTube: Intros von Musikvideos überspringen
+YouTube: schwebenden Player ausblenden
+„Teilen“ in die 3 Punkte
+Playlist: Schaltfläche zum Hochladen oder Ersetzen des Bildes ausblenden
+Listen: „Als Nächstes“ statt „Teilen“, „Teilen“ in den 3 Punkten
+3 Punkte: Link kopieren, Zur Playlist, Als Nächstes, Repost, Teilen, Station und Melden
+Dunkle Benachrichtigungen
+Track-Seite neu laden, wenn sie leer bleibt oder nur halb lädt
+Ist der laufende Track geöffnet, beim Wechsel auch den nächsten öffnen
+Kann SoundCloud einen Track nicht abspielen, sofort erneut versuchen
+Beim Abspielen den Track in einem anderen Tab pausieren
+Mausrad über der Lautstärke zum Lauter- oder Leiserstellen`
+  },
+  fr: {
+    nombre: "Français", abrir: "Ouvrir les réglages", idioma: "Langue des réglages", restaurar: "Rétablir les valeurs par défaut", cerrar: "Fermer",
+    grupos: ["Général", "En-tête", "Accueil, colonne de droite", "Bibliothèque", "Titre et lecteur"],
+    opciones: `Masquer les promotions (Go+, Artist Pro, offres)
+Liens légaux uniquement en bas de l'accueil
+Refuser tous les cookies sans afficher le bandeau
+Masquer la publicité de l'application mobile
+Accueil instantané : affiche la dernière version pendant le chargement
+Sans animations : tout apparaît immédiatement
+Masquer Feed
+Artist Studio dans le menu de votre profil
+Bouton J'aime à droite d'Importer
+Le logo mène toujours à l'accueil
+Masquer Importer
+Message d'accueil avec votre nom
+Retirer les statistiques et outils d'artiste
+Masquer le compteur d'imports gratuits
+Masquer les artistes suggérés
+Masquer les nouveaux titres
+Masquer vos J'aime
+Masquer l'historique d'écoute
+La bibliothèque s'ouvre sur les J'aime
+Uniquement J'aime, Playlists et Historique
+J'aime toujours en grille, sans titre ni affichage
+J'aime sans le cœur à côté de chaque titre
+Loupe à la place du mot Filtrer
+Titres Go+ bloqués : les lire avec YouTube
+YouTube : préférer la version avec pochette seule (plus légère)
+YouTube : passer l'intro des clips
+YouTube : masquer le lecteur flottant
+Partager dans les 3 points
+Playlist : masquer le bouton pour importer ou remplacer l'image
+Listes : À suivre à la place de Partager, et Partager dans les 3 points
+3 points : Copier le lien, Ajouter à une playlist, À suivre, Repost, Partager, Station et Signaler
+Notifications sombres
+Recharger la page du titre si elle reste vide ou incomplète
+Si le titre en cours est ouvert, ouvrir aussi le suivant au changement
+Si SoundCloud ne peut pas lire un titre, réessayer aussitôt
+Lancer un titre met en pause celui d'un autre onglet
+Molette de la souris sur le volume pour l'augmenter ou le baisser`
+  },
+  it: {
+    nombre: "Italiano", abrir: "Apri impostazioni", idioma: "Lingua delle impostazioni", restaurar: "Ripristina valori predefiniti", cerrar: "Chiudi",
+    grupos: ["Generale", "Intestazione", "Home, colonna destra", "Libreria", "Brano e lettore"],
+    opciones: `Nascondi le promozioni (Go+, Artist Pro, offerte)
+Link legali solo in fondo alla Home
+Rifiuta tutti i cookie senza mostrare l'avviso
+Nascondi la pubblicità dell'app mobile
+Home istantanea: mostra l'ultima versione durante il caricamento
+Nessuna animazione: tutto appare subito
+Nascondi Feed
+Artist Studio nel menu del profilo
+Pulsante Mi piace a destra di Carica
+Il logo porta sempre alla Home
+Nascondi Carica
+Saluto con il tuo nome
+Rimuovi statistiche e strumenti per artisti
+Nascondi il contatore dei caricamenti gratuiti
+Nascondi gli artisti suggeriti
+Nascondi i nuovi brani
+Nascondi i tuoi Mi piace
+Nascondi la cronologia di ascolto
+La libreria si apre direttamente sui Mi piace
+Solo Mi piace, Playlist e Cronologia
+Mi piace sempre a griglia, senza titolo né vista
+Mi piace senza il cuore accanto a ogni titolo
+Lente al posto della parola Filtra
+Brani Go+ bloccati: riproducili con YouTube
+YouTube: preferisci la versione con sola copertina (più leggera)
+YouTube: salta l'introduzione dei videoclip
+YouTube: nascondi il lettore fluttuante
+Condividi dentro i 3 puntini
+Playlist: nascondi il pulsante per caricare o sostituire l'immagine
+Elenchi: Prossimi al posto di Condividi, e Condividi nei 3 puntini
+3 puntini: Copia link, Aggiungi a playlist, Prossimi, Repost, Condividi, Stazione e Segnala
+Notifiche scure
+Ricarica la pagina del brano se resta vuota o incompleta
+Se il brano in riproduzione è aperto, apri anche il successivo al cambio
+Se SoundCloud non riesce a riprodurre un brano, riprova subito
+Avviare un brano mette in pausa quello in un'altra scheda
+Rotellina del mouse sul volume per alzarlo o abbassarlo`
+  },
+  nl: {
+    nombre: "Nederlands", abrir: "Instellingen openen", idioma: "Taal van de instellingen", restaurar: "Standaardwaarden herstellen", cerrar: "Sluiten",
+    grupos: ["Algemeen", "Koptekst", "Startpagina, rechterkolom", "Bibliotheek", "Track en speler"],
+    opciones: `Promoties verbergen (Go+, Artist Pro, aanbiedingen)
+Juridische links alleen onderaan de startpagina
+Alle cookies weigeren zonder de melding te tonen
+Advertentie voor de mobiele app verbergen
+Directe startpagina: toont de laatste versie tijdens het laden
+Geen animaties: alles verschijnt meteen
+Feed verbergen
+Artist Studio in je profielmenu
+Likes-knop rechts van Uploaden
+Het logo gaat altijd naar de startpagina
+Uploaden verbergen
+Begroeting met je naam
+Artiestenstatistieken en -tools verwijderen
+Teller voor gratis uploads verbergen
+Voorgestelde artiesten verbergen
+Nieuwe tracks verbergen
+Je likes verbergen
+Luistergeschiedenis verbergen
+Bibliotheek opent direct op Likes
+Alleen Likes, Playlists en Geschiedenis
+Likes altijd als raster, zonder titel of weergave
+Likes zonder hartje naast elke titel
+Vergrootglas in plaats van het woord Filter
+Vergrendelde Go+-tracks afspelen met YouTube
+YouTube: voorkeur voor de versie met alleen de hoes (lichter)
+YouTube: intro's van videoclips overslaan
+YouTube: zwevende speler verbergen
+Delen in de 3 puntjes
+Playlist: knop voor uploaden of vervangen van de afbeelding verbergen
+Lijsten: Volgende in plaats van Delen, en Delen in de 3 puntjes
+3 puntjes: Link kopiëren, Aan playlist toevoegen, Volgende, Repost, Delen, Station en Melden
+Donkere meldingen
+Trackpagina opnieuw laden als die leeg blijft of half laadt
+Als de spelende track open is, bij het wisselen ook de volgende openen
+Als SoundCloud een track niet kan afspelen, meteen opnieuw proberen
+Een track starten pauzeert die in een ander tabblad
+Muiswiel boven het volume om het hoger of lager te zetten`
+  },
+  pl: {
+    nombre: "Polski", abrir: "Otwórz ustawienia", idioma: "Język ustawień", restaurar: "Przywróć domyślne", cerrar: "Zamknij",
+    grupos: ["Ogólne", "Nagłówek", "Strona główna, prawa kolumna", "Biblioteka", "Utwór i odtwarzacz"],
+    opciones: `Ukryj promocje (Go+, Artist Pro, oferty)
+Linki prawne tylko na dole strony głównej
+Odrzuć wszystkie pliki cookie bez pokazywania komunikatu
+Ukryj reklamę aplikacji mobilnej
+Natychmiastowa strona główna: pokazuje ostatnią wersję podczas ładowania
+Bez animacji: wszystko pojawia się od razu
+Ukryj Feed
+Artist Studio w menu profilu
+Przycisk Polubienia na prawo od Prześlij
+Logo zawsze prowadzi do strony głównej
+Ukryj Prześlij
+Powitanie z Twoim imieniem
+Usuń statystyki i narzędzia artysty
+Ukryj licznik darmowych przesłań
+Ukryj sugerowanych artystów
+Ukryj nowe utwory
+Ukryj Twoje polubienia
+Ukryj historię odtwarzania
+Biblioteka otwiera się od razu na polubieniach
+Tylko Polubienia, Playlisty i Historia
+Polubienia zawsze w siatce, bez tytułu i widoku
+Polubienia bez serca obok każdego tytułu
+Lupa zamiast słowa Filtruj
+Zablokowane utwory Go+: odtwarzaj przez YouTube
+YouTube: preferuj wersję z samą okładką (lżejszą)
+YouTube: pomijaj wstępy teledysków
+YouTube: ukryj pływający odtwarzacz
+Udostępnij w menu 3 kropek
+Playlista: ukryj przycisk przesyłania lub zmiany obrazu
+Listy: Następne zamiast Udostępnij, a Udostępnij w 3 kropkach
+3 kropki: Kopiuj link, Dodaj do playlisty, Następne, Repost, Udostępnij, Stacja i Zgłoś
+Ciemne powiadomienia
+Przeładuj stronę utworu, jeśli jest pusta lub niepełna
+Jeśli odtwarzany utwór jest otwarty, przy zmianie otwórz też następny
+Jeśli SoundCloud nie może odtworzyć utworu, spróbuj od razu ponownie
+Włączenie utworu wstrzymuje ten w innej karcie
+Kółko myszy nad głośnością, aby ją zmienić`
+  },
+  pt: {
+    nombre: "Português", abrir: "Abrir configurações", idioma: "Idioma das configurações", restaurar: "Restaurar padrões", cerrar: "Fechar",
+    grupos: ["Geral", "Cabeçalho", "Início, coluna direita", "Biblioteca", "Faixa e player"],
+    opciones: `Ocultar promoções (Go+, Artist Pro, ofertas)
+Links legais só no final do Início
+Recusar todos os cookies sem mostrar o aviso
+Ocultar o anúncio do app para celular
+Início instantâneo: mostra a última versão enquanto carrega
+Sem animações: tudo aparece na hora
+Ocultar Feed
+Artist Studio dentro do menu do perfil
+Botão Curtidas à direita de Enviar
+O logo sempre leva ao Início
+Ocultar Enviar
+Saudação com o seu nome
+Remover estatísticas e ferramentas de artista
+Ocultar o contador de envios grátis
+Ocultar artistas sugeridos
+Ocultar faixas novas
+Ocultar suas curtidas
+Ocultar o histórico de reprodução
+A biblioteca abre direto nas curtidas
+Só Curtidas, Playlists e Histórico
+Curtidas sempre em grade, sem título nem visualização
+Curtidas sem o coração ao lado de cada título
+Lupa em vez da palavra Filtrar
+Faixas Go+ bloqueadas: tocar com o YouTube
+YouTube: preferir a versão só com a capa (mais leve)
+YouTube: pular a introdução dos videoclipes
+YouTube: ocultar o player flutuante
+Compartilhar dentro dos 3 pontos
+Playlist: ocultar o botão de enviar ou trocar a imagem
+Listas: A seguir em vez de Compartilhar, e Compartilhar nos 3 pontos
+3 pontos: Copiar link, Adicionar à playlist, A seguir, Repost, Compartilhar, Estação e Denunciar
+Notificações escuras
+Recarregar a página da faixa se ficar em branco ou pela metade
+Se a faixa que toca estiver aberta, abrir também a próxima ao trocar
+Se o SoundCloud não conseguir tocar uma faixa, tentar de novo na hora
+Tocar uma faixa pausa a de outra aba
+Roda do mouse sobre o volume para aumentar ou diminuir`
+  },
+  sv: {
+    nombre: "Svenska", abrir: "Öppna inställningar", idioma: "Inställningarnas språk", restaurar: "Återställ standardvärden", cerrar: "Stäng",
+    grupos: ["Allmänt", "Sidhuvud", "Hem, högerkolumn", "Bibliotek", "Låt och spelare"],
+    opciones: `Dölj kampanjer (Go+, Artist Pro, erbjudanden)
+Juridiska länkar bara längst ner på Hem
+Avvisa alla cookies utan att visa meddelandet
+Dölj annonsen för mobilappen
+Hem direkt: visar den senaste versionen medan sidan laddas
+Inga animationer: allt visas direkt
+Dölj Feed
+Artist Studio i din profilmeny
+Gillade-knapp till höger om Ladda upp
+Logotypen går alltid till Hem
+Dölj Ladda upp
+Hälsning med ditt namn
+Ta bort artiststatistik och verktyg
+Dölj räknaren för gratis uppladdningar
+Dölj föreslagna artister
+Dölj nya låtar
+Dölj dina gillade
+Dölj lyssningshistorik
+Biblioteket öppnas direkt på Gillade
+Bara Gillade, Spellistor och Historik
+Gillade alltid i rutnät, utan titel och vy
+Gillade utan hjärtat bredvid varje titel
+Förstoringsglas i stället för ordet Filter
+Låsta Go+-låtar: spela dem med YouTube
+YouTube: föredra versionen med bara omslag (lättare)
+YouTube: hoppa över musikvideors intro
+YouTube: dölj den flytande spelaren
+Dela i de 3 prickarna
+Spellista: dölj knappen för att ladda upp eller byta bild
+Listor: Nästa i stället för Dela, och Dela i de 3 prickarna
+3 prickar: Kopiera länk, Lägg till i spellista, Nästa, Repost, Dela, Station och Rapportera
+Mörka aviseringar
+Ladda om låtsidan om den är tom eller halvladdad
+Om låten som spelas är öppen, öppna även nästa vid byte
+Om SoundCloud inte kan spela en låt, försök igen direkt
+Att starta en låt pausar den i en annan flik
+Mushjulet över volymen för att höja eller sänka`
+  },
+  ru: {
+    nombre: "Русский", abrir: "Открыть настройки", idioma: "Язык настроек", restaurar: "Сбросить настройки", cerrar: "Закрыть",
+    grupos: ["Общие", "Шапка", "Главная, правая колонка", "Библиотека", "Трек и плеер"],
+    opciones: `Скрыть промо (Go+, Artist Pro, предложения)
+Юридические ссылки только внизу главной
+Отклонять все cookie без показа уведомления
+Скрыть рекламу мобильного приложения
+Мгновенная главная: показывает последнюю версию во время загрузки
+Без анимаций: всё появляется сразу
+Скрыть Feed
+Artist Studio в меню профиля
+Кнопка Likes справа от Upload
+Логотип всегда ведёт на главную
+Скрыть Upload
+Приветствие с вашим именем
+Убрать статистику и инструменты артиста
+Скрыть счётчик бесплатных загрузок
+Скрыть рекомендуемых артистов
+Скрыть новые треки
+Скрыть ваши Likes
+Скрыть историю прослушивания
+Библиотека открывается сразу на Likes
+Только Likes, Playlists и History
+Likes всегда сеткой, без заголовка и View
+Likes без сердечка у каждого названия
+Лупа вместо слова Filter
+Заблокированные треки Go+: включать через YouTube
+YouTube: предпочитать версию только с обложкой (легче)
+YouTube: пропускать вступления клипов
+YouTube: скрыть плавающий плеер
+Share внутри меню «3 точки»
+Плейлист: скрыть кнопку загрузки или замены изображения
+Списки: Next up вместо Share, а Share в «3 точках»
+3 точки: Copy Link, Add to Playlist, Next up, Repost, Share, Station и Report
+Тёмные уведомления
+Перезагружать страницу трека, если она пустая или загрузилась не до конца
+Если открыт играющий трек, при смене открывать и следующий
+Если SoundCloud не может включить трек, сразу пробовать снова
+Запуск трека ставит на паузу трек в другой вкладке
+Колесо мыши над громкостью, чтобы её менять`
+  },
+  ja: {
+    nombre: "日本語", abrir: "設定を開く", idioma: "設定の言語", restaurar: "初期設定に戻す", cerrar: "閉じる",
+    grupos: ["全般", "ヘッダー", "ホームの右側", "ライブラリ", "トラックとプレーヤー"],
+    opciones: `プロモーションを隠す（Go+、Artist Pro、キャンペーン）
+法的リンクはホームの一番下だけに表示
+通知を出さずにすべての Cookie を拒否
+モバイルアプリの広告を隠す
+ホームをすぐ表示：読み込み中は前回の内容を表示
+アニメーションなし：すべてすぐに表示
+Feed を隠す
+Artist Studio をプロフィールメニューに入れる
+Upload の右に Likes ボタンを表示
+ロゴは常にホームへ移動
+Upload を隠す
+あなたの名前で挨拶
+アーティストの統計とツールを削除
+無料アップロードの残りを隠す
+おすすめアーティストを隠す
+新しいトラックを隠す
+自分の Likes を隠す
+再生履歴を隠す
+Library で直接 Likes を開く
+Likes、Playlists、History だけを表示
+Likes を常にグリッドで表示（見出しと View なし）
+Likes の曲名の横のハートを消す
+Filter の文字の代わりに虫めがね
+ロックされた Go+ の曲を YouTube で再生
+YouTube：ジャケットのみの版を優先（軽い）
+YouTube：ミュージックビデオのイントロを飛ばす
+YouTube：フローティングプレーヤーを隠す
+Share を「…」メニューに入れる
+プレイリスト：画像のアップロード・変更ボタンを隠す
+リスト：Share の代わりに Next up、Share は「…」に
+「…」メニュー：Copy Link、Add to Playlist、Next up、Repost、Share、Station、Report の順
+通知を暗い色にする
+曲のページが空白や途中のままなら再読み込み
+再生中の曲を開いているとき、曲が変わったら次の曲も開く
+SoundCloud が再生できない曲はすぐに再試行
+曲を再生すると別のタブの曲を一時停止
+音量の上でマウスホイールを回して調整`
+  },
+  zh: {
+    nombre: "简体中文", abrir: "打开设置", idioma: "设置语言", restaurar: "恢复默认设置", cerrar: "关闭",
+    grupos: ["常规", "顶部栏", "首页右侧栏", "音乐库", "曲目和播放器"],
+    opciones: `隐藏推广（Go+、Artist Pro、优惠）
+法律链接只显示在首页底部
+拒绝所有 Cookie，不显示提示
+隐藏手机应用广告
+首页即时显示：加载时先显示上次的内容
+无动画：所有内容立即出现
+隐藏 Feed
+将 Artist Studio 放进个人菜单
+在 Upload 右侧显示 Likes 按钮
+点击标志始终回到首页
+隐藏 Upload
+用你的名字问候
+移除音乐人统计和工具
+隐藏免费上传计数
+隐藏推荐的音乐人
+隐藏新曲目
+隐藏你的 Likes
+隐藏播放历史
+Library 直接打开 Likes
+只保留 Likes、Playlists 和 History
+Likes 始终以网格显示，不含标题和 View
+Likes 中不显示标题旁的爱心
+用放大镜代替 Filter 文字
+锁定的 Go+ 曲目：用 YouTube 播放
+YouTube：优先选择仅封面的版本（更省资源）
+YouTube：跳过音乐视频的片头
+YouTube：隐藏浮动播放器
+将 Share 放进“…”菜单
+播放列表：隐藏上传或更换图片的按钮
+列表：用 Next up 代替 Share，Share 放进“…”
+“…”菜单：Copy Link、Add to Playlist、Next up、Repost、Share、Station 和 Report
+深色通知
+曲目页面空白或未加载完时重新加载
+正在播放的曲目已打开时，切歌后也打开下一首
+SoundCloud 无法播放曲目时立即重试
+播放曲目时暂停其他标签页中的曲目
+在音量上滚动鼠标滚轮来调节`
+  }
+};
+for (const idioma of Object.values(AJUSTES_EN)) idioma.opciones = idioma.opciones.split("\n");
+const idiomaAjustes = () => AJUSTES_EN[ajustes.idioma] ? ajustes.idioma : "en";
+const enAjustes = () => AJUSTES_EN[idiomaAjustes()];
 
 /* ========== Qué se oculta ========== */
 // Si SoundCloud cambia algo y reaparece, se corrige aquí.
@@ -256,6 +752,7 @@ html[data-sl~="ocultar-youtube"] .playControls.sl-con-yt .playControls__queue { 
 #sl-panel::backdrop { background: rgba(0, 0, 0, .5); }
 #sl-panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0; padding: 7px 16px; color: inherit; font: inherit; cursor: pointer; }
 #sl-panel input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--acento); }
+#sl-panel select { max-width: 60%; padding: 4px 6px; border: 1px solid var(--linea); border-radius: 6px; background: var(--fondo); color: inherit; font: inherit; cursor: pointer; }
 #sl-panel .sl-principal { font-size: 16px; font-weight: 600; padding: 14px 16px; border-bottom: 1px solid var(--linea); }
 #sl-panel .sl-lista { max-height: calc(80vh - 110px); overflow-y: auto; padding-bottom: 8px; }
 #sl-panel .sl-lista.sl-apagada { opacity: .45; }
@@ -342,7 +839,7 @@ function ponerLikes() {
   if (!subir) return actual?.remove();
   const boton = actual || crear("a", "header__link sl-likes");
   if (!actual) boton.href = RUTA_LIKES;
-  const texto = enEspanol() ? "Me gusta" : "Likes";
+  const texto = enPagina("likes");
   if (boton.textContent !== texto) boton.textContent = texto;
   boton.classList.toggle("selected", location.pathname === RUTA_LIKES);
   if (subir.nextElementSibling !== boton) subir.after(boton);
@@ -601,7 +1098,7 @@ function marcarLikes() {
 }
 
 /* ========== Canción: Share en los 3 puntos ========== */
-const COMPARTIR = 'button:is([aria-label="Share"], [aria-label="Compartir"])';
+const COMPARTIR = `button:is(${BOTONES_SOUNDCLOUD.compartir.map((t) => `[aria-label="${t}"]`).join()})`;
 
 // Se oculta el propio botón, sin quitarlo: la opción de los 3 puntos lo sigue usando.
 function ocultarCompartir() {
@@ -627,7 +1124,7 @@ function alAbrirMas(boton) {
     if (uno(".sl-compartir", lista)) return true;
     const opciones = todos('[role="menuitem"]', lista);
     if (!opciones.length) return false;
-    const emisora = opciones.find((o) => /station/.test(o.getAttribute("href")) || /station|emisora/i.test(o.textContent));
+    const emisora = opciones.find((o) => /station/.test(o.getAttribute("href")) || /station|emisora|estação|stacja/i.test(o.textContent));
     const vecina = emisora || opciones[0];
     vecina.before(opcionCompartir(vecina, original, lista));
     return true;
@@ -1305,7 +1802,6 @@ function vigilarFinal() {
 
 /* ---------- Añadir a Next up ---------- */
 const ICONO_NEXT_UP = "M7.81 4.03L4.78 7.06 3.72 6l1.22-1.22H3.75c-.69 0-1.25.56-1.25 1.25v3.85H1V6.03a2.75 2.75 0 012.75-2.75h1.19L3.72 2.06 4.78 1l3.03 3.03zM15 4.75H9v-1.5h6v1.5zM15 9.88H7v-1.5h8v1.5zM1 15h14v-1.5H1V15z";
-const enEspanol = () => RAIZ.lang.startsWith("es");
 const bloqueadaGo = (caja) => !!caja && !!uno(BOTON_GO, caja);
 
 // En las canciones de las listas, Next up ocupa el sitio de Share. Share sigue ahí, oculto, para usarlo desde los 3 puntos.
@@ -1315,7 +1811,7 @@ function ponerNextUp() {
     share.setAttribute("data-sl-visto", "");
     const boton = crear("button", share.className.replace("sc-button-share", "sl-next-up"));
     boton.type = "button";
-    boton.setAttribute("aria-label", enEspanol() ? "Añadir a continuación" : "Add to Next up");
+    boton.setAttribute("aria-label", enPagina("nextUp"));
     ponerTexto(boton);
     boton.append(crear("div"));
     boton.firstChild.append(dibujo(ICONO_NEXT_UP));
@@ -1745,7 +2241,7 @@ function encenderGo() {
     if (!uno(INSIGNIA, boton.closest(PISTA))) continue;
     boton.classList.remove("sc-button-disabled");
     boton.setAttribute("data-sl-go-play", "");
-    boton.title = enEspanol() ? "Reproducir" : "Play";
+    boton.title = enPagina("play");
   }
   // En las filas pequeñas de la derecha, SoundCloud ni siquiera pone el play a las Go+: se hace uno igual.
   for (const portada of todos(".soundBadge[data-sl-go] .soundBadge__artwork")) {
@@ -1756,13 +2252,13 @@ function encenderGo() {
     if (!primeraDelAlbum(boton)) continue;
     boton.classList.remove("sc-button-disabled");
     boton.setAttribute("data-sl-go-lista", "");
-    boton.title = enEspanol() ? "Reproducir" : "Play";
+    boton.title = enPagina("play");
   }
 }
 
 function playPropio() {
   const sitio = crear("span", "soundBadge__playButton sl-play-propio"), boton = crear("a", "sc-button-play playButton sc-button sc-button-large");
-  Object.assign(boton, { role: "button", tabIndex: 0, title: enEspanol() ? "Reproducir" : "Play" });
+  Object.assign(boton, { role: "button", tabIndex: 0, title: enPagina("play") });
   boton.setAttribute("data-sl-go-play", "");
   // Dos cajas alrededor del dibujo, como los de SoundCloud
   boton.append(crear("div"));
@@ -2090,8 +2586,8 @@ function prepararSiguiente(lugar) {
 }
 
 function avisarYoutube() {
-  const aviso = crear("p", "", "No he podido poner esta canción. ");
-  const enlace = crear("a", "", "Buscarla en YouTube");
+  const aviso = crear("p", "", enPagina("noVa") + " ");
+  const enlace = crear("a", "", enPagina("buscarla"));
   Object.assign(enlace, { href: enlaceBusqueda(yt.pista), target: "_blank", rel: "noopener" });
   aviso.append(enlace);
   yt.hueco.hidden = yt.fallo = true;
@@ -2294,7 +2790,7 @@ function nuevaCaja() {
   const caja = crear("div", "sl-limpio sl-tapada");
   const cabecera = crear("div", "sl-cabecera", "YouTube");
   const cerrar = crear("button", "", "×");
-  cerrar.title = "Cerrar";
+  cerrar.title = enPagina("cerrar");
   alClic(cerrar, cerrarYoutube);
   cabecera.append(cerrar);
   const hueco = crear("div", "sl-hueco"), marco = nuevoMarco();
@@ -2942,8 +3438,8 @@ function quitarAnuncios() {
 // Si quitas el ratón y vuelves enseguida, no crea otro aviso: reescribe el que había. También se vigila eso.
 function textoDelPlay() {
   const { url, sonando } = pagina.estado;
-  if (sonando && url === rutaDeLaPagina()) return enEspanol() ? "Pausar" : "Pause";
-  return enEspanol() ? "Escuchar con YouTube" : "Listen with YouTube";
+  if (sonando && url === rutaDeLaPagina()) return enPagina("pausa");
+  return enPagina("conYoutube");
 }
 function cambiarAviso(nuevo) {
   const el = nuevo.nodeType === 1 ? nuevo : nuevo.parentElement;
@@ -3024,7 +3520,7 @@ function encenderPagina() {
   }
   const campos = todos(".MuiTextField-root", hero);
   for (const input of campos.map((el) => uno("input, textarea", el))) {
-    const texto = enEspanol() ? "Comentarios desactivados" : "Comments disabled";
+    const texto = enPagina("sinComentar");
     if (!input || input.placeholder === texto) continue;
     input.dataset.slTexto = input.placeholder;
     input.placeholder = texto;
@@ -3033,9 +3529,9 @@ function encenderPagina() {
   marcar("data-sl-sin-comentar", todos(".MuiSlider-root", hero).map((el) => el.parentElement));
   // «Sé el primero en comentar»: SoundCloud no lo enseña donde no se puede comentar.
   const botones = todos("main button").filter(aLaVista);
-  const invitar = botones.find((b) => /^(comment|comentar)$/i.test(b.textContent.trim()));
+  const invitar = botones.find((b) => esBoton("comentar", b));
   if (invitar) marcar("data-sl-invitacion", [...recorrerArriba(invitar, uno("main"))].slice(1, 6).filter((el) => getComputedStyle(el).borderTopStyle === "dashed"));
-  marcar("inert", [...campos, ...botones.filter((b) => /^(reply|responder)$/i.test(b.textContent.trim()))]);
+  marcar("inert", [...campos, ...botones.filter((b) => esBoton("responder", b))]);
   ponerAlDiaAviso();
   pintarPagina();
 }
@@ -3248,12 +3744,21 @@ function alPulsar(e) {
 }
 
 /* ========== Panel de opciones ========== */
+// La entrada del menú de Violentmonkey, en el idioma de los ajustes.
+let entradaMenu = null;
+function ponerMenu() {
+  const texto = enAjustes().abrir;
+  if (entradaMenu === texto) return;
+  if (entradaMenu && typeof GM_unregisterMenuCommand === "function") GM_unregisterMenuCommand(entradaMenu);
+  GM_registerMenuCommand(entradaMenu = texto, abrirPanel);
+}
+
 function abrirPanel() {
   if (uno("#sl-panel")) return;
   const panel = crear("dialog");
   panel.id = "sl-panel";
   const lista = crear("div", "sl-lista");
-  const casillas = {};
+  const casillas = {}, textos = enAjustes();
 
   const pintar = () => {
     for (const id in casillas) casillas[id].checked = ajustes[id];
@@ -3275,13 +3780,32 @@ function abrirPanel() {
     return el;
   };
 
-  for (const [grupo, opciones] of Object.entries(GRUPOS)) {
-    lista.append(crear("h2", "", grupo), ...opciones.map(([id, texto]) => fila(id, texto)));
+  // El idioma, lo primero: con la bola del mundo se encuentra aunque no entiendas el que esté puesto.
+  const eleccion = crear("label", "", "🌐 " + textos.idioma), idiomas = crear("select");
+  for (const [codigo, { nombre }] of Object.entries(AJUSTES_EN)) {
+    const opcion = crear("option", "", nombre);
+    opcion.value = codigo;
+    idiomas.append(opcion);
   }
+  idiomas.value = idiomaAjustes();
+  idiomas.addEventListener("change", () => {
+    guardar({ idioma: idiomas.value });
+    ponerMenu();
+    panel.close();
+    panel.remove();
+    abrirPanel();
+  });
+  eleccion.append(idiomas);
+  lista.append(eleccion);
+
+  let n = 0;
+  GRUPOS.forEach((opciones, i) => {
+    lista.append(crear("h2", "", textos.grupos[i]), ...opciones.map(([id]) => fila(id, textos.opciones[n++])));
+  });
   const pie = crear("footer");
   pie.append(
-    boton("Restaurar valores iniciales", () => cambiar(VALORES_INICIALES)),
-    boton("Cerrar", () => panel.close())
+    boton(textos.restaurar, () => cambiar(VALORES_INICIALES)),
+    boton(textos.cerrar, () => panel.close())
   );
   panel.append(fila("encendida", "SoundCloud Debloated", "sl-principal"), lista, pie);
 
@@ -3370,12 +3894,16 @@ if (!EN_MARCO && location.pathname === "/you/library" && activa("biblioteca")) l
 
 estilo = GM_addStyle(CSS_OCULTAR + CSS_ASPECTO + CSS_GO);
 document.addEventListener("click", alPulsar, true);
-GM_addValueChangeListener("ajustes", (clave, antes, ahora, deFuera) => { if (deFuera) aplicar(ahora); });
+GM_addValueChangeListener("ajustes", (clave, antes, ahora, deFuera) => {
+  if (!deFuera) return;
+  aplicar(ahora);
+  if (!EN_MARCO) ponerMenu();
+});
 aplicar();
 vigilarPagina();
 
 if (!EN_MARCO) {
-  GM_registerMenuCommand("Abrir opciones", abrirPanel);
+  ponerMenu();
   setInterval(vigilarBlanco, 1000);
   setInterval(vigilarFinal, 500);
   setInterval(avisarPestanas, 250);
