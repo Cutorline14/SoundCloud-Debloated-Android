@@ -298,9 +298,28 @@
     // Quien lleva el orden es baraja.js: se le dice cuántas hay que pasar, y no se pierde ninguna. Si no está, los botones de siempre
     const manda = () => !!document.documentElement.dataset.slManda;
     const pedir = (detail) => { ultima = null; document.dispatchEvent(new CustomEvent("sl-app-orden", { detail })); };
+    // Recién abierta la app, SoundCloud tarda en hacer caso y el toque se perdía: se guarda y se da en cuanto se pueda. Otro toque de play lo quita
+    let guardado = "";
+    const nacida = Date.now(), arrancada = () => !!pieza(".playControls__play") && ("slManda" in document.documentElement.dataset || Date.now() - nacida > 8000);
+    function enCuantoArranque(cual) {
+      if (arrancada()) return true;
+      if (guardado) return void (guardado = guardado === cual && cual === "play" ? "" : cual);
+      guardado = cual;
+      const reloj = setInterval(() => {
+        if (guardado && !arrancada() && Date.now() - nacida < 30000) return;
+        clearInterval(reloj);
+        const toque = guardado;
+        guardado = "";
+        if (toque && !(toque === "play" && sonando())) pulsar[toque]();
+      }, 100);
+    }
     const pulsar = {
-      play: () => (document.documentElement.dataset.slDormida ? pedir("despertar") : pieza(".playControls__play")?.click()),
+      play() {
+        if (!enCuantoArranque("play")) return;
+        if (document.documentElement.dataset.slDormida) pedir("despertar"); else pieza(".playControls__play")?.click();
+      },
       siguiente() {
+        if (!enCuantoArranque("siguiente")) return;
         if (manda()) return pedir("pasar:1");
         const antes = estado();
         pieza(".playControls__next")?.click();
