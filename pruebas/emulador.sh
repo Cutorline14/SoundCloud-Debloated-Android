@@ -30,8 +30,8 @@ opciones(){ toca 475 1100 3; hasta "Translate with AI"; foto $1; }
 sonando(){ abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 14; for n in 1 2 3 4; do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && break; toca 72 $((260+n*40)) 6; done; sleep 4; toca 150 1005 4; toca 312 1077 4; }
 de_golpe(){ adb shell am force-stop $P; sleep 2; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 24; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 4; }
 opciones t_antes; pulsa "Translate into"; sleep 2; hasta "Spanish"; pulsa "Spanish"; sleep 2; atras 3
-sonando; pulsa "Translate"; sleep 3; foto t_encendido; sleep 40; foto t_traducido; atras 2; atras 3
-de_golpe; opciones t_sigue_encendido; atras 3; sonando; foto t_abierto_encendido; pulsa "✓  Translate"; sleep 2; foto t_apagado; atras 2; atras 3
+sonando; toca 74 394 3; foto t_encendido; sleep 40; foto t_traducido; atras 2; atras 3
+de_golpe; opciones t_sigue_encendido; atras 3; sonando; sleep 6; foto t_abierto_encendido; toca 74 394 2; foto t_apagado; atras 2; atras 3
 de_golpe; opciones t_sigue_apagado; atras 3
 # Buscar: los estilos, lo que propone al escribir, los resultados, sus apartados y lo reciente
 toca 162 1100 7; foto b_estilos; toca 250 95 2; adb shell input text "nino%sbrav"; sleep 4; foto b_escribiendo; adb shell input keyevent 66; sleep 11; foto b_resultados; estado "buscado"
