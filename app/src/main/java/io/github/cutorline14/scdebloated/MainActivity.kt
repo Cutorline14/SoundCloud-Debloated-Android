@@ -64,6 +64,8 @@ class MainActivity : Activity(), Motor.Oyente {
     private var local: SeccionLocal? = null // la música del móvil, si está activada
     private var enLocal = false
     private var rutaAlEntrar = ""
+    private var enPanel = false // las opciones del script, que están en la web pero son parte de las de la app
+    private var porDondeIba = 0
     private lateinit var volver: ImageButton
     private lateinit var seccionActual: TextView
     private lateinit var buscador: EditText
@@ -82,6 +84,7 @@ class MainActivity : Activity(), Motor.Oyente {
     private lateinit var progreso: ProgressBar
     private lateinit var paso: PasoDeTarjeta
     private val secciones = mutableMapOf<String, Seccion>()
+    private lateinit var opciones: Seccion
     private val ventanas = ArrayDeque<Ventana>()
     private val descargas = Executors.newSingleThreadExecutor()
     private var portadaPuesta = ""
@@ -163,7 +166,7 @@ class MainActivity : Activity(), Motor.Oyente {
         }
     }
 
-    private fun paginaAnterior() = if (escribiendo) atras() else if (ruta.startsWith(BUSCAR) && busca.isNotEmpty()) irASeccion(BUSCAR) else if (!enRaiz() && Motor.puedeVolver) Motor.sesion.goBack() else irASeccion(INICIO)
+    private fun paginaAnterior() = if (enPanel) Motor.orden("cerrar-panel") else if (escribiendo) atras() else if (ruta.startsWith(BUSCAR) && busca.isNotEmpty()) irASeccion(BUSCAR) else if (!enRaiz() && Motor.puedeVolver) Motor.sesion.goBack() else irASeccion(INICIO)
 
     private fun rutaDe(intent: Intent?) = intent?.data?.takeIf { it.host == "soundcloud.com" }?.let {
         (it.encodedPath ?: "/") + (it.encodedQuery?.let { datos -> "?$datos" } ?: "")
@@ -203,8 +206,25 @@ class MainActivity : Activity(), Motor.Oyente {
         progreso.progress = estado.optInt("tiempo")
         ponerPortada(estado.optString("portada"))
         reproductor.alCambiar(estado)
+        revisarPanel(estado.optBoolean("panel"))
         pintarArriba()
     }
+
+    /** Al abrirse el panel se quitan de delante las opciones de la app, y al cerrarse vuelven por donde ibas. */
+    private fun revisarPanel(abierto: Boolean) {
+        if (abierto == enPanel || (abierto && SystemClock.elapsedRealtime() < sinPanelHasta)) return
+        enPanel = abierto
+        if (abierto) { porDondeIba = ajustes.posicion; ajustes.visibility = View.GONE } else ajustes.abrir(animado = false, porDondeIba)
+    }
+
+    /** Te vas a otra sección con el panel abierto: se cierra sin volver a las opciones. */
+    private fun dejarPanel() {
+        if (!enPanel) return
+        enPanel = false
+        sinPanelHasta = SystemClock.elapsedRealtime() + 1500 // la web aún puede decir que está abierto
+        Motor.orden("cerrar-panel")
+    }
+    private var sinPanelHasta = 0L
 
     /**
      * YouTube solo puede sonar con la app a la vista: mientras suena, la pantalla no se apaga sola.
@@ -324,6 +344,7 @@ class MainActivity : Activity(), Motor.Oyente {
 
     /** Se tapa lo de antes hasta que llega lo que has pedido: nunca se ve la página de la que vienes. */
     private fun esperar(cual: String) {
+        dejarPanel()
         destino = cual
         destinoHasta = SystemClock.elapsedRealtime() + 5000
         espera.visibility = View.VISIBLE
@@ -343,6 +364,16 @@ class MainActivity : Activity(), Motor.Oyente {
     private fun enRaiz() = ruta.isEmpty() || ruta == "/" || ruta == INICIO || ruta.startsWith("/you/") || ruta.startsWith(BUSCAR)
 
     private fun pintarArriba() {
+        opciones.elegir(enPanel)
+        if (enPanel) {
+            volver.visibility = View.VISIBLE
+            for (vista in listOf(cajaBuscar, buscar, espera)) vista.visibility = View.GONE
+            local?.visibility = View.GONE
+            seccionActual.visibility = View.VISIBLE
+            seccionActual.setText(R.string.opciones)
+            for (seccion in secciones.values) seccion.elegir(false)
+            return
+        }
         if (enLocal && ruta != rutaAlEntrar) enLocal = false // te has ido a otra página
         local?.visibility = if (enLocal) View.VISIBLE else View.GONE
         if (enLocal) {
@@ -426,6 +457,7 @@ class MainActivity : Activity(), Motor.Oyente {
     }
 
     private fun abrirLocal() {
+        dejarPanel()
         soltarBuscador()
         enLocal = true
         destino = ""
@@ -537,7 +569,7 @@ class MainActivity : Activity(), Motor.Oyente {
         override fun onLocationChange(
             session: GeckoSession, url: String?,
             perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>, hasUserGesture: Boolean
-        ) = alCambiar(url?.let { runCatching { URL(it).host }.getOrNull() }.orEmpty())
+        ) = alCambiar(if (url.orEmpty().startsWith("moz-extension:")) "uBlock Origin" else url?.let { runCatching { URL(it).host }.getOrNull() }.orEmpty())
         override fun onCanGoBack(session: GeckoSession, canGoBack: Boolean) = base.onCanGoBack(session, canGoBack)
         override fun onLoadRequest(session: GeckoSession, request: GeckoSession.NavigationDelegate.LoadRequest) = base.onLoadRequest(session, request)
         override fun onNewSession(session: GeckoSession, uri: String) = base.onNewSession(session, uri)
@@ -650,7 +682,7 @@ class MainActivity : Activity(), Motor.Oyente {
         anadir(Seccion(R.drawable.i_buscar, R.string.buscar) { abrirBuscador() }.also { secciones[BUSCAR] = it })
         anadir(Seccion(R.drawable.i_biblioteca, R.string.biblioteca) { irASeccion(BIBLIOTECA) }.also { secciones[BIBLIOTECA] = it })
         if (Local.encendida) anadir(Seccion(R.drawable.i_local, R.string.local) { abrirLocal() }.also { secciones[LOCAL] = it })
-        anadir(Seccion(R.drawable.i_opciones, R.string.opciones) { ajustes.abrir() })
+        anadir(Seccion(R.drawable.i_opciones, R.string.opciones) { if (enPanel) Motor.orden("cerrar-panel") else ajustes.abrir() }.also { opciones = it })
     }
 
     /** Un botón de la barra de abajo, con su nombre. La sección en la que estás va resaltada. */

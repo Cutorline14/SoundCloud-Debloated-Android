@@ -41,10 +41,12 @@ const COMUN = { // lo que unos archivos les prestan a otros
 
 /* La paleta elegida en la app. Se guarda para pintar la página desde el primer momento */
 const PINTURA = GUARDADO + "pintura";
+// El pie con lo legal también sale en los marcos, sin nombre propio: se conoce por el enlace a las condiciones
+const PIE = ':is(footer, ul, nav):has(a[href*="/terms-of-use"]):not(:has(h1, h2, img)) { display: none !important; }';
 const pintura = GM_addStyle("");
 function pintar() {
   const { acento, fondo, tarjeta, sobre } = leerValor(localStorage.getItem(PINTURA), {});
-  pintura.textContent = acento ? `
+  pintura.textContent = PIE + (acento ? `
     body.theme-dark {
       --special-color: rgb(${acento}); --special-rgb: ${acento}; --font-special-color: rgb(${acento});
       --surface-color: rgb(${fondo}); --surface-rgb: ${fondo}; --background-surface-color: rgb(${fondo});
@@ -61,7 +63,7 @@ function pintar() {
     html, html body, .header { background-color: rgb(${fondo}) !important; }
     .sc-button-play:not(.playControls *) svg path { fill: rgb(${sobre}); }
     .soundTitle__playButton .sc-button-play, .playableTile__playButton .sc-button-play { background-color: rgb(${acento}) !important; border-radius: 50%; }
-    #sl-panel { --fondo: rgb(${tarjeta}) !important; --acento: rgb(${acento}) !important; }` : "";
+    #sl-panel { --fondo: rgb(${tarjeta}) !important; --acento: rgb(${acento}) !important; }` : "");
 }
 pintar();
 
@@ -91,8 +93,12 @@ if (EN_LA_PRINCIPAL) {
     else if (detail === "tocada") vigilada.tuya = true;
     else if (detail.startsWith("colores:")) { localStorage.setItem(PINTURA, detail.slice(8)); pintar(); }
     else if (detail.startsWith("saltar:")) saltarA(+detail.slice(7));
-    else if (detail === "opciones") [...ordenes.values()].at(-1)?.(); // su única entrada de menú, que se llama distinto en cada idioma
+    else if (detail === "opciones") { [...ordenes.values()].at(-1)?.(); contarYa(); } // su única entrada de menú, que se llama distinto en cada idioma
   });
+  // En cuanto se abre o se cierra el panel del script, la app lo sabe: al cerrarlo vuelve a sus opciones
+  const contarYa = () => document.dispatchEvent(new CustomEvent("sl-app-ya"));
+  let conPanel = false;
+  new MutationObserver(() => { const hay = !!document.querySelector("#sl-panel"); if (hay !== conPanel) { conPanel = hay; contarYa(); } }).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(vigilarYoutube, 1000);
   setInterval(cargarListas, 600);
   cuidarVuelta();

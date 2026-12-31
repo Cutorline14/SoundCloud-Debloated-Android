@@ -28,8 +28,11 @@ toca 475 1100 3; foto u_opciones; pulsa "Update to[^\"]*"; sleep 4; foto u_bajan
 hasta(){ for n in $(seq 8); do adb shell uiautomator dump /sdcard/v.xml >/dev/null; adb shell cat /sdcard/v.xml | grep -q "text=\"$1\"" && return; adb shell input swipe 270 850 270 550 400; sleep 1; done; } # baja hasta que se vea
 toca 475 1100 3; foto n_cerrada; adb logcat -d | grep -a "No se ha podido instalar\|Instalación:" | tail -3; atras 3; atras 3; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2
 # El panel de la extensión y el de uBlock Origin, en el idioma elegido
-idioma(){ toca 475 1100 3; hasta "$1"; pulsa "$1"; sleep 2; hasta "$2"; pulsa "$2"; sleep 16; foto i_$3; hasta "uBlock Origin"; pulsa "SoundCloud Debloated"; sleep 3; foto i_$3_panel; atras 3; toca 475 1100 3; hasta "uBlock Origin"; pulsa "uBlock Origin"; sleep 7; foto i_$3_ublock; atras 3; atras 2; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2; }
+idioma(){ toca 475 1100 3; hasta "$1"; pulsa "$1"; sleep 2; hasta "$2"; pulsa "$2"; sleep 16; foto i_$3; hasta "uBlock Origin"; pulsa "SoundCloud Debloated"; sleep 3; foto i_$3_panel; atras 2; foto i_$3_vuelta; hasta "uBlock Origin"; pulsa "uBlock Origin"; sleep 7; foto i_$3_ublock; atras 2; foto i_$3_vuelta2; atras 2; adb shell am start -W -n $P/.MainActivity --ez sin_cuenta true >/dev/null; sleep 2; }
 idioma "English" "Deutsch" de; idioma "Deutsch" "Español" es; idioma "Español" "English" en
+# Con el panel abierto desde Buscar, a otra sección: no vuelve a Opciones. Y ninguna página lleva el pie
+toca 162 1100 6; toca 475 1100 3; hasta "uBlock Origin"; pulsa "SoundCloud Debloated"; sleep 3; foto o_desde_buscar; toca 60 1100 6; foto o_a_inicio
+for n in 1 2 3 4 5 6; do adb shell input swipe 270 900 270 200 150; sleep 1; done; foto o_pie
 # Lo que se toca se abre directamente, sin enseñar la página de antes
 abrir "https://soundcloud.com/marshmellomusic/alone"; sleep 14; for n in 1 2 3 4; do adb logcat -d -s SCD:I | grep Estado | tail -1 | grep -q '"suena":true' && break; toca 72 $((260+n*40)) 6; done
 toca 162 1100 7; toca 150 1005 4; foto d_reproductor; adb shell input tap 60 125; for n in 1 2 3 4 5 6; do foto d_perfil$n; done; sleep 5; foto d_perfil_fin

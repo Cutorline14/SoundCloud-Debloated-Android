@@ -102,8 +102,8 @@ class Ajustes(private val pantalla: Activity, private val alPintar: () -> Unit, 
 
         titulo(R.string.extensiones)
         contenido.addView(tarjeta().apply {
-            addView(entrada("SoundCloud Debloated", Motor.versionGuion + if (Motor.guionNuevo.isEmpty()) "" else " → ${Motor.guionNuevo}", R.string.que_guion) { cerrar(); Motor.orden("opciones") })
-            addView(entrada("uBlock Origin", Motor.ublock?.metaData?.version ?: pantalla.getString(R.string.instalando), R.string.que_ublock) { cerrar(); Motor.abrirUblock() })
+            addView(entrada("SoundCloud Debloated", Motor.versionGuion + if (Motor.guionNuevo.isEmpty()) "" else " → ${Motor.guionNuevo}", R.string.que_guion) { Motor.orden("opciones") })
+            addView(entrada("uBlock Origin", Motor.ublock?.metaData?.version ?: pantalla.getString(R.string.instalando), R.string.que_ublock) { Motor.abrirUblock() })
         })
 
         val perfil = Motor.estado.optString("perfil")
