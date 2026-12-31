@@ -20,8 +20,6 @@ if (!EN_MARCO) (() => {
     if ([deLista, normalTras, seguir, volverAtras, intercalar, adelantar, retroceder, esperarTurno, ponerGo, anadirACola, lugarDe, laQueSuena, ponerYoutube, cerrarYoutube, alternarYoutube, buscarVideos, irA, enMarcha].some((f) => typeof f !== "function") || !Array.isArray(lista.pistas) || !Array.isArray(cola)) throw 0;
   } catch { return avisar("no encaja con este script"); }
 
-  try { traducirPanel(GRUPOS); } catch { /* se queda en español */ }
-
   /* ---------- Lo de SoundCloud ---------- */
   let pm = null, Sonido = null; // el gestor de su cola, que está entre sus módulos, y la clase de sus canciones
   let acciones = null, MeGusta = null, sesion = null; // para el corazón: lo que hace al darlo, las que te gustan y tu cuenta
@@ -744,6 +742,7 @@ if (!EN_MARCO) (() => {
     if (!pm) return;
     // La playlist que abres se trae ya, para saberla entera antes de que pongas nada
     if (location.pathname !== abierta) { abierta = location.pathname; if (conNombre(abierta) && !/\/sets\/?$/.test(abierta)) pedirEntera(abierta); }
+    apuntar("slArrancado", orden || !guardada ? "si" : ""); // antes, el play pondría lo que trae SoundCloud y no lo que dejaste
     apuntar("slManda", orden || eleccion || guardada ? "si" : "");
     apuntarLista();
     apuntarGusta();

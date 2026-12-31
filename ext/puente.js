@@ -300,7 +300,7 @@
     const pedir = (detail) => { ultima = null; document.dispatchEvent(new CustomEvent("sl-app-orden", { detail })); };
     // Recién abierta la app, SoundCloud tarda en hacer caso y el toque se perdía: se guarda y se da en cuanto se pueda. Otro toque de play lo quita
     let guardado = "";
-    const nacida = Date.now(), arrancada = () => !!pieza(".playControls__play") && ("slManda" in document.documentElement.dataset || Date.now() - nacida > 8000);
+    const nacida = Date.now(), arrancada = () => !!pieza(".playControls__play") && (document.documentElement.dataset.slArrancado === "si" || !!ultima || Date.now() - nacida > 8000);
     function enCuantoArranque(cual) {
       if (arrancada()) return true;
       if (guardado) return void (guardado = guardado === cual && cual === "play" ? "" : cual);

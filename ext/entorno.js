@@ -27,11 +27,14 @@ window.addEventListener("storage", ({ key, newValue }) => {
 // Las privadas llevan una clave detrás: /artista/cancion/s-Ab1… Solo cuenta ahí: hay canciones que se llaman así, como «Sí que sí» (/artista/s-que-s)
 const quitarClave = (ruta) => ruta.replace(/^((?:\/n)?\/[^/]+\/(?:sets\/[^/]+|(?!sets\/)[^/]+))\/s-[^/]+$/, "$1");
 
+// Las opciones del script tienen su propio idioma: aquí, siempre el de la app
+const idiomaWeb = () => (document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || navigator.language).slice(0, 2);
+if (EN_LA_PRINCIPAL && GM_getValue("ajustes", {}).idioma !== idiomaWeb()) GM_setValue("ajustes", { ...GM_getValue("ajustes", {}), idioma: idiomaWeb() });
+
 const COMUN = { // lo que unos archivos les prestan a otros
   // Si la última vez había una cuenta. Al abrir se sabe ya, sin esperar a que SoundCloud arranque. Lo apunta puente.js
   conCuenta: () => localStorage.getItem(GUARDADO + "cuenta") === "si"
 };
-const idiomaWeb = () => (document.cookie.match(/(?:^|; )sclocale=(\w+)/)?.[1] || navigator.language).slice(0, 2);
 
 /* La paleta elegida en la app. Se guarda para pintar la página desde el primer momento */
 const PINTURA = GUARDADO + "pintura";
@@ -85,7 +88,7 @@ if (EN_LA_PRINCIPAL) {
     else if (detail === "tocada") vigilada.tuya = true;
     else if (detail.startsWith("colores:")) { localStorage.setItem(PINTURA, detail.slice(8)); pintar(); }
     else if (detail.startsWith("saltar:")) saltarA(+detail.slice(7));
-    else if (detail === "opciones") ordenes.get("Abrir opciones")?.();
+    else if (detail === "opciones") [...ordenes.values()].at(-1)?.(); // su única entrada de menú, que se llama distinto en cada idioma
   });
   setInterval(vigilarYoutube, 1000);
   setInterval(cargarListas, 600);
