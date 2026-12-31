@@ -283,7 +283,12 @@
 
 /* Ajustes de SoundCloud: cada apartado en su tarjeta y todo en una columna */
 :root .settingsMain { width: 100% !important; padding: 0 0 24px !important; box-sizing: border-box; }
-:root .settingsMain__title, :root .l-main > .l-footer > a:not(.localeSelector) { display: none !important; }
+/* El pie, con lo legal, las cookies y el idioma: fuera de todas las páginas. El idioma se cambia en las opciones de la app */
+:root :is(.settingsMain__title, .l-footer, .sl-pie) { display: none !important; }
+/* Las opciones del script, abiertas desde las de la app: a toda la pantalla, sin nada detrás */
+:root #sl-panel[open] { --fondo: rgb(var(--sl-fondo, 18,18,18)) !important; display: flex !important; flex-direction: column; inset: 0 !important; width: 100vw !important; max-width: none !important; height: 100dvh !important; max-height: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; box-sizing: border-box; }
+:root #sl-panel::backdrop { background: rgb(var(--sl-fondo, 18,18,18)) !important; }
+:root #sl-panel .sl-lista { flex: 1; min-height: 0; max-height: none !important; }
 :root .settingsMain__tabContent { width: 100% !important; margin: 8px 0 0 !important; }
 :root .settingsMain__tabContent .g-form-section { width: 100% !important; margin: 0 0 12px !important; padding: 16px !important; border-radius: 22px; background: var(--highlight-color); box-sizing: border-box; }
 :root .settingsMain__tabContent .g-form-section .g-form-section { margin: 0 !important; padding: 0 !important; background: none; }
