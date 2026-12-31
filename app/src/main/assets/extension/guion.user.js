@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SoundCloud Debloated
 // @namespace    soundcloud-limpio
-// @version      1.2.0
+// @version      1.2.3
 // @description  Hides what you don't need on SoundCloud: promotions, artist tools, legal links and more. You choose what.
 // @description:es  Oculta lo que sobra en SoundCloud: promociones, herramientas de artista, enlaces legales y más. Tú eliges qué.
 // @description:de  Blendet aus, was auf SoundCloud stört: Werbung, Künstler-Tools, rechtliche Links und mehr. Du entscheidest, was.
@@ -81,7 +81,7 @@ const esBoton = (cual, boton) => {
 // Los grupos y las opciones siguen el orden de GRUPOS, una opción por línea.
 const AJUSTES_EN = {
   en: {
-    nombre: "English", abrir: "Open settings", idioma: "Settings language", restaurar: "Restore defaults", cerrar: "Close",
+    nombre: "English", activar: "Enable the script", abrir: "Open settings", idioma: "Language", restaurar: "Restore defaults", cerrar: "Close",
     grupos: ["General", "Header", "Home, right column", "Library", "Track and player"],
     opciones: `Hide promotions (Go+, Artist Pro, offers)
 Legal links only at the bottom of Home
@@ -122,7 +122,7 @@ Playing a track pauses the one in another tab
 Mouse wheel over the volume to turn it up or down`
   },
   es: {
-    nombre: "Español", abrir: "Abrir opciones", idioma: "Idioma de los ajustes", restaurar: "Restaurar valores iniciales", cerrar: "Cerrar",
+    nombre: "Español", activar: "Activar el script", abrir: "Abrir opciones", idioma: "Idioma", restaurar: "Restaurar valores iniciales", cerrar: "Cerrar",
     grupos: ["General", "Cabecera", "Inicio, columna derecha", "Biblioteca", "Canción y reproductor"],
     opciones: `Ocultar promociones (Go+, Artist Pro, ofertas)
 Enlaces legales solo al final de Inicio
@@ -163,7 +163,7 @@ Si pones una canción, pausar la que suene en otra pestaña
 Rueda del ratón sobre el volumen para subirlo o bajarlo`
   },
   de: {
-    nombre: "Deutsch", abrir: "Einstellungen öffnen", idioma: "Sprache der Einstellungen", restaurar: "Standardwerte wiederherstellen", cerrar: "Schließen",
+    nombre: "Deutsch", activar: "Skript aktivieren", abrir: "Einstellungen öffnen", idioma: "Sprache", restaurar: "Standardwerte wiederherstellen", cerrar: "Schließen",
     grupos: ["Allgemein", "Kopfzeile", "Startseite, rechte Spalte", "Bibliothek", "Track und Player"],
     opciones: `Werbung ausblenden (Go+, Artist Pro, Angebote)
 Rechtliche Links nur am Ende der Startseite
@@ -204,7 +204,7 @@ Beim Abspielen den Track in einem anderen Tab pausieren
 Mausrad über der Lautstärke zum Lauter- oder Leiserstellen`
   },
   fr: {
-    nombre: "Français", abrir: "Ouvrir les réglages", idioma: "Langue des réglages", restaurar: "Rétablir les valeurs par défaut", cerrar: "Fermer",
+    nombre: "Français", activar: "Activer le script", abrir: "Ouvrir les réglages", idioma: "Langue", restaurar: "Rétablir les valeurs par défaut", cerrar: "Fermer",
     grupos: ["Général", "En-tête", "Accueil, colonne de droite", "Bibliothèque", "Titre et lecteur"],
     opciones: `Masquer les promotions (Go+, Artist Pro, offres)
 Liens légaux uniquement en bas de l'accueil
@@ -245,7 +245,7 @@ Lancer un titre met en pause celui d'un autre onglet
 Molette de la souris sur le volume pour l'augmenter ou le baisser`
   },
   it: {
-    nombre: "Italiano", abrir: "Apri impostazioni", idioma: "Lingua delle impostazioni", restaurar: "Ripristina valori predefiniti", cerrar: "Chiudi",
+    nombre: "Italiano", activar: "Attiva lo script", abrir: "Apri impostazioni", idioma: "Lingua", restaurar: "Ripristina valori predefiniti", cerrar: "Chiudi",
     grupos: ["Generale", "Intestazione", "Home, colonna destra", "Libreria", "Brano e lettore"],
     opciones: `Nascondi le promozioni (Go+, Artist Pro, offerte)
 Link legali solo in fondo alla Home
@@ -286,7 +286,7 @@ Avviare un brano mette in pausa quello in un'altra scheda
 Rotellina del mouse sul volume per alzarlo o abbassarlo`
   },
   nl: {
-    nombre: "Nederlands", abrir: "Instellingen openen", idioma: "Taal van de instellingen", restaurar: "Standaardwaarden herstellen", cerrar: "Sluiten",
+    nombre: "Nederlands", activar: "Script inschakelen", abrir: "Instellingen openen", idioma: "Taal", restaurar: "Standaardwaarden herstellen", cerrar: "Sluiten",
     grupos: ["Algemeen", "Koptekst", "Startpagina, rechterkolom", "Bibliotheek", "Track en speler"],
     opciones: `Promoties verbergen (Go+, Artist Pro, aanbiedingen)
 Juridische links alleen onderaan de startpagina
@@ -327,7 +327,7 @@ Een track starten pauzeert die in een ander tabblad
 Muiswiel boven het volume om het hoger of lager te zetten`
   },
   pl: {
-    nombre: "Polski", abrir: "Otwórz ustawienia", idioma: "Język ustawień", restaurar: "Przywróć domyślne", cerrar: "Zamknij",
+    nombre: "Polski", activar: "Włącz skrypt", abrir: "Otwórz ustawienia", idioma: "Język", restaurar: "Przywróć domyślne", cerrar: "Zamknij",
     grupos: ["Ogólne", "Nagłówek", "Strona główna, prawa kolumna", "Biblioteka", "Utwór i odtwarzacz"],
     opciones: `Ukryj promocje (Go+, Artist Pro, oferty)
 Linki prawne tylko na dole strony głównej
@@ -368,7 +368,7 @@ Włączenie utworu wstrzymuje ten w innej karcie
 Kółko myszy nad głośnością, aby ją zmienić`
   },
   pt: {
-    nombre: "Português", abrir: "Abrir configurações", idioma: "Idioma das configurações", restaurar: "Restaurar padrões", cerrar: "Fechar",
+    nombre: "Português", activar: "Ativar o script", abrir: "Abrir configurações", idioma: "Idioma", restaurar: "Restaurar padrões", cerrar: "Fechar",
     grupos: ["Geral", "Cabeçalho", "Início, coluna direita", "Biblioteca", "Faixa e player"],
     opciones: `Ocultar promoções (Go+, Artist Pro, ofertas)
 Links legais só no final do Início
@@ -409,7 +409,7 @@ Tocar uma faixa pausa a de outra aba
 Roda do mouse sobre o volume para aumentar ou diminuir`
   },
   sv: {
-    nombre: "Svenska", abrir: "Öppna inställningar", idioma: "Inställningarnas språk", restaurar: "Återställ standardvärden", cerrar: "Stäng",
+    nombre: "Svenska", activar: "Aktivera skriptet", abrir: "Öppna inställningar", idioma: "Språk", restaurar: "Återställ standardvärden", cerrar: "Stäng",
     grupos: ["Allmänt", "Sidhuvud", "Hem, högerkolumn", "Bibliotek", "Låt och spelare"],
     opciones: `Dölj kampanjer (Go+, Artist Pro, erbjudanden)
 Juridiska länkar bara längst ner på Hem
@@ -450,7 +450,7 @@ Att starta en låt pausar den i en annan flik
 Mushjulet över volymen för att höja eller sänka`
   },
   ru: {
-    nombre: "Русский", abrir: "Открыть настройки", idioma: "Язык настроек", restaurar: "Сбросить настройки", cerrar: "Закрыть",
+    nombre: "Русский", activar: "Включить скрипт", abrir: "Открыть настройки", idioma: "Язык", restaurar: "Сбросить настройки", cerrar: "Закрыть",
     grupos: ["Общие", "Шапка", "Главная, правая колонка", "Библиотека", "Трек и плеер"],
     opciones: `Скрыть промо (Go+, Artist Pro, предложения)
 Юридические ссылки только внизу главной
@@ -491,7 +491,7 @@ Share внутри меню «3 точки»
 Колесо мыши над громкостью, чтобы её менять`
   },
   ja: {
-    nombre: "日本語", abrir: "設定を開く", idioma: "設定の言語", restaurar: "初期設定に戻す", cerrar: "閉じる",
+    nombre: "日本語", activar: "スクリプトを有効にする", abrir: "設定を開く", idioma: "言語", restaurar: "初期設定に戻す", cerrar: "閉じる",
     grupos: ["全般", "ヘッダー", "ホームの右側", "ライブラリ", "トラックとプレーヤー"],
     opciones: `プロモーションを隠す（Go+、Artist Pro、キャンペーン）
 法的リンクはホームの一番下だけに表示
@@ -532,7 +532,7 @@ SoundCloud が再生できない曲はすぐに再試行
 音量の上でマウスホイールを回して調整`
   },
   zh: {
-    nombre: "简体中文", abrir: "打开设置", idioma: "设置语言", restaurar: "恢复默认设置", cerrar: "关闭",
+    nombre: "简体中文", activar: "启用脚本", abrir: "打开设置", idioma: "语言", restaurar: "恢复默认设置", cerrar: "关闭",
     grupos: ["常规", "顶部栏", "首页右侧栏", "音乐库", "曲目和播放器"],
     opciones: `隐藏推广（Go+、Artist Pro、优惠）
 法律链接只显示在首页底部
@@ -747,18 +747,26 @@ html[data-sl~="ocultar-youtube"] .playControls.sl-con-yt .playControls__queue { 
 /* Panel de opciones */
 #sl-panel { --fondo: #fff; --texto: #1c1c1c; --suave: #666; --linea: #e3e3e3; --acento: #d94800;
   width: 360px; max-height: 80vh; margin: auto; padding: 0; border: 1px solid var(--linea); border-radius: 12px;
-  background: var(--fondo); color: var(--texto); font: 14px/1.4 "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  background: var(--fondo); color: var(--texto); font: 14px/1.4 var(--font-main), system-ui, sans-serif; overflow: hidden; }
 .theme-dark #sl-panel { --fondo: #1d1f20; --texto: #eee; --suave: #a5a5a5; --linea: #35383a; --acento: #ff7a3d; }
+#sl-panel:focus { outline: 0; }
+#sl-panel :is(h1, h2, span, option) { font-family: inherit; }
 #sl-panel::backdrop { background: rgba(0, 0, 0, .5); }
-#sl-panel label { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0; padding: 7px 16px; color: inherit; font: inherit; cursor: pointer; }
+#sl-panel header { display: flex; align-items: center; gap: 8px; padding: 14px 24px 6px; }
+#sl-panel header h1 { margin: 0; font-size: 18px; font-weight: 600; color: inherit; }
+#sl-panel header span { flex: 1; color: var(--suave); }
+#sl-panel .sl-lista { max-height: calc(80vh - 110px); overflow-y: auto; padding: 0 24px 14px; }
+#sl-panel label { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0; padding: 5px 0; color: inherit; font: inherit; cursor: pointer; }
+#sl-panel .sl-principal { padding: 14px 0 0; font-weight: 600; }
 #sl-panel input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--acento); }
-#sl-panel select { max-width: 60%; padding: 4px 6px; border: 1px solid var(--linea); border-radius: 6px; background: var(--fondo); color: inherit; font: inherit; cursor: pointer; }
-#sl-panel .sl-principal { font-size: 16px; font-weight: 600; padding: 14px 16px; border-bottom: 1px solid var(--linea); }
-#sl-panel .sl-lista { max-height: calc(80vh - 110px); overflow-y: auto; padding-bottom: 8px; }
-#sl-panel .sl-lista.sl-apagada { opacity: .45; }
-#sl-panel h2 { margin: 14px 16px 4px; font-size: 12px; font-weight: 600; color: var(--suave); }
-#sl-panel footer { display: flex; justify-content: space-between; border-top: 1px solid var(--linea); padding: 12px 16px; }
+#sl-panel select { width: 148px; padding: 5px 6px; border: 1px solid var(--linea); border-radius: 8px; background: var(--fondo); color: inherit; font: inherit; cursor: pointer; }
+/* Cada grupo, con su raya encima y su título en naranja */
+#sl-panel section { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--linea); }
+#sl-panel section.sl-apagada { opacity: .45; }
+#sl-panel h2 { margin: 0 0 4px; font-size: 12px; font-weight: 600; line-height: 1.6; color: var(--acento); }
+#sl-panel footer { border-top: 1px solid var(--linea); padding: 12px 24px; }
 #sl-panel button { font: inherit; background: none; border: 0; padding: 0; color: var(--acento); cursor: pointer; }
+#sl-panel header button { margin-right: -2px; font-size: 26px; line-height: 1; color: inherit; }
 `;
 
 /* ========== Ayudas ========== */
@@ -3757,12 +3765,13 @@ function abrirPanel() {
   if (uno("#sl-panel")) return;
   const panel = crear("dialog");
   panel.id = "sl-panel";
+  panel.tabIndex = -1;
   const lista = crear("div", "sl-lista");
   const casillas = {}, textos = enAjustes();
 
   const pintar = () => {
     for (const id in casillas) casillas[id].checked = ajustes[id];
-    lista.classList.toggle("sl-apagada", !ajustes.encendida);
+    for (const grupo of todos("section", lista)) grupo.classList.toggle("sl-apagada", !ajustes.encendida);
   };
   const cambiar = (cambios) => { guardar(cambios); pintar(); };
 
@@ -3796,18 +3805,21 @@ function abrirPanel() {
     abrirPanel();
   });
   eleccion.append(idiomas);
-  lista.append(eleccion);
+  lista.append(eleccion, fila("encendida", textos.activar, "sl-principal"));
 
   let n = 0;
   GRUPOS.forEach((opciones, i) => {
-    lista.append(crear("h2", "", textos.grupos[i]), ...opciones.map(([id]) => fila(id, textos.opciones[n++])));
+    const grupo = crear("section");
+    grupo.append(crear("h2", "", textos.grupos[i]), ...opciones.map(([id]) => fila(id, textos.opciones[n++])));
+    lista.append(grupo);
   });
+  const cabecera = crear("header"), cerrar = boton("×", () => panel.close());
+  cerrar.title = cerrar.ariaLabel = textos.cerrar;
+  const version = typeof GM_info === "object" && GM_info.script?.version;
+  cabecera.append(crear("h1", "", "SoundCloud Debloated"), crear("span", "", version ? "v" + version : ""), cerrar);
   const pie = crear("footer");
-  pie.append(
-    boton(textos.restaurar, () => cambiar(VALORES_INICIALES)),
-    boton(textos.cerrar, () => panel.close())
-  );
-  panel.append(fila("encendida", "SoundCloud Debloated", "sl-principal"), lista, pie);
+  pie.append(boton(textos.restaurar, () => cambiar(VALORES_INICIALES)));
+  panel.append(cabecera, lista, pie);
 
   // Evita que las teclas pulsadas en el panel controlen la música.
   panel.addEventListener("keydown", (e) => e.stopPropagation());
@@ -3816,6 +3828,7 @@ function abrirPanel() {
   document.body.append(panel);
   pintar();
   panel.showModal();
+  panel.focus(); // si no, al abrirlo saldría marcada la ×
 }
 
 /* ========== Arranque ========== */

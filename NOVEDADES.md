@@ -7,4 +7,4 @@ Se actualiza en **Opciones → Update app**. A mano: instala **SC-Debloated-0.5.
 - **Actualizar** ya no se queda en «Instalando…»: si cierras la ventana de Android o no llega a salir, el botón vuelve a servir.
 - **Traducir** sin clave usa el traductor gratuito de Google; ahora lo dice en Opciones.
 - **Al abrir la app**, el play que das antes de que esté todo listo ya no se pierde.
-- Trae la versión **1.2.0** de la extensión.
+- Trae la versión **1.2.3** de la extensión.
