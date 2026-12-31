@@ -36,12 +36,11 @@ const FALSO = `<!doctype html><html><body style="margin:0;background:#121212;col
   await p.evaluate((u) => { const m = document.querySelector("#sl-app-inicio iframe").contentWindow; m.urn = u; m.document.querySelector("#b").click(); }, lista); await esp(5000);
   di("SUENA", await p.evaluate(() => window.motor.toca())); await p.evaluate(() => { window.dichos.length = 0; window.mandar({ orden: "siguiente" }); }); await esp(6000);
   di("RELOJ", await p.evaluate(() => window.dichos.filter((d) => d[1] === "E").map(([t, , e]) => [t, e.cancion.slice(-14), e.tiempo, e.exacto, e.duracion, e.suena ? "S" : "-", e.cargando ? "C" : ""].join(" ")).join(" || ")));
-  // Recién abierta otra vez, el play
-  await p.goto("https://soundcloud.com/discover", { waitUntil: "domcontentloaded" }); await esp(7000); await p.evaluate(() => { document.documentElement.setAttribute("data-sl-sin-cuenta", ""); setInterval(() => document.querySelectorAll(".modal__closeButton").forEach((x) => x.click()), 500); }); await esp(1500);
-  di("REABIERTA", JSON.stringify(await cuando()), await p.evaluate(() => { const e = window.dichos.filter((d) => d[1] === "E").at(-1)[2]; return [e.cancion, e.titulo, e.tiempo, e.duracion, e.suena, e.exacto].join(" | "); }));
-  await p.evaluate(() => { window.dichos.length = 0; window.mandar({ orden: "play" }); }); await esp(6000);
-  di("PLAY", await p.evaluate(() => window.dichos.filter((d) => d[1] === "E").map(([t, , e]) => [t, e.cancion.slice(-14), e.tiempo, e.exacto, e.duracion, e.suena ? "S" : "-", e.cargando ? "C" : ""].join(" ")).join(" || ")));
-  await p.evaluate(() => window.mandar({ orden: "opciones" })); await esp(800); await foto("panel");
-  di("AVISOS", await p.evaluate(() => window.dichos.filter((d) => d[1] === "M").map((d) => JSON.stringify(d[2]).slice(0, 120)).slice(0, 12).join(" ")));
+  // Recién abierta otra vez, el play, en distintos momentos
+  const intenta = async (cuanto, n) => { await p.goto("https://soundcloud.com/discover", { waitUntil: "commit" }); await p.waitForFunction(() => window.mandar && document.documentElement, null, { timeout: 15000 }); await p.evaluate(() => { document.documentElement.setAttribute("data-sl-sin-cuenta", ""); setInterval(() => document.querySelectorAll(".modal__closeButton").forEach((x) => x.click()), 300); }); await esp(cuanto);
+    const antes = await p.evaluate(() => [document.documentElement.dataset.slDormida, document.documentElement.dataset.slManda, window.motor?.toca(), !!window.motor?.pm(), document.querySelectorAll(".modal, .webAuthContainerWrapper:not(.hidden)").length].join());
+    await p.evaluate(() => { window.dichos.length = 0; window.mandar({ orden: "play" }); }); await esp(7000);
+    di("PLAY", cuanto, "antes:", antes, "|", await p.evaluate(() => { const e = window.dichos.filter((d) => d[1] === "E"), s = e.filter((d) => d[2].suena && d[2].exacto > 0); const f = e.at(-1)?.[2]; return (s.length ? "SUENA a los " + (s[0][0] - (e[0]?.[0] || 0)) : "NO SUENA") + " fin: " + (f ? [f.cancion.slice(-16), f.tiempo, f.exacto, f.duracion, f.suena, f.cargando].join(" ") : "nada") + " dormida:" + document.documentElement.dataset.slDormida + " pm:" + window.motor.pm()?.isPlaying() + " toca:" + window.motor.toca()?.slice(-12) + " modales:" + [...document.querySelectorAll(".modal, .webAuthContainerWrapper:not(.hidden)")].map((m) => m.className.slice(0, 50)).join("/") + " cerrado:" + window.motor.pm()?.getState?.("globalPlayLock"); })); };
+  for (const t of [300, 1200, 2500, 4000, 7000, 8500, 8500, 8500, 1200, 300, 5000, 9000]) await intenta(t);
   await nav.close();
 })().catch((e) => { di("ERROR", e.stack); process.exit(0); });
