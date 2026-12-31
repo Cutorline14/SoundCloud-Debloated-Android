@@ -139,6 +139,7 @@
 :root:root .trackItem :is(.trackItem__playCount, .trackItem__relativeUploadTime) { display: none !important; }
 :root .trackItem .trackItem__image { position: relative; margin-top: 0 !important; margin-bottom: 0 !important; padding: 0 !important; }
 :root .trackItem .trackItem__play { inset: 0 !important; width: 100% !important; height: 100% !important; margin: 0 !important; }
+:root .sc-button-play[data-sl-lista-suena] svg path { d: path("M10 4.5c0-.276-.252-.5-.563-.5H5.563C5.252 4 5 4.224 5 4.5v15c0 .276.252.5.563.5h3.875c.31 0 .562-.224.562-.5v-15ZM19 4.5c0-.276-.252-.5-.563-.5h-3.875c-.31 0-.562.224-.562.5v15c0 .276.252.5.563.5h3.874c.311 0 .563-.224.563-.5v-15Z") !important; }
 :root .trackItem .trackItem__play .sc-button-play { position: absolute; inset: 0; margin: auto !important; }
 :root .trackItem :is(.trackItem__trackTitle, .trackItem__username) { max-width: 100%; margin: 0 !important; overflow: hidden; text-overflow: ellipsis; }
 :root:root .trackItem:not([data-sl-suena], [data-sl-esta]) .trackItem__play { display: none !important; }

@@ -408,7 +408,13 @@ if (!EN_MARCO) (() => {
       const sonidos = (() => { try { return (fuente.getSounds?.() || []).map((s) => ({ ...deSonido(s), id: s.id })); } catch { return []; } })();
       // Una lista entera: se empieza por su primera, sin esperar a que SoundCloud la cargue
       const suRuta = rutaDeFuente(fuente);
-      if (!sonido && /playlist/.test(fuente?.resource_type) && conNombre(suRuta)) return void ponerEntera(suRuta, () => suyo.playSource(fuente, sonido, ...resto));
+      // Con el play de una tarjeta, SoundCloud pide la canción por la que ibas la última vez que la pusiste, no la primera
+      const tarjeta = playGrande && Date.now() - playGrande < 15000;
+      if ((!sonido || tarjeta) && /playlist/.test(fuente?.resource_type) && conNombre(suRuta)) {
+        playGrande = 0;
+        if (tarjeta && enMarchaYa(suRuta) && !sonandoYa()) return void continuar();
+        return void ponerEntera(suRuta, () => suyo.playSource(fuente, sonido, ...resto));
+      }
       const urn = /playlist/.test(fuente?.resource_type) ? urnDe(fuente) : "";
       eleccion = { ruta: suRuta, numero: NUMERO.test(urn) ? urn : "", url: rutaDeSonido(sonido), pista: sonido && deSonido(sonido), sonidos, desdeInicio: !sonido || Date.now() - playGrande < 4000, cuando: Date.now(), antes: pm.getCurrentQueueItem() };
       if (yt) cerrarYoutube();
@@ -531,6 +537,38 @@ if (!EN_MARCO) (() => {
     ponerEntera(ruta, () => { sinMi = true; boton.click(); sinMi = false; });
     return true;
   };
+  // El play de la tarjeta de una playlist, como en la biblioteca. Pone siempre la primera, sin mirar por cuál ibas otra vez. Si es la que
+  // está puesta: sonando se pausa y en pausa sigue por donde iba, como en SoundCloud
+  const enMarchaYa = (ruta) => !!orden && !orden.otras && !eleccion && sinClave(orden.ruta) === sinClave(ruta);
+  const sonandoYa = () => (yt ? !yt.pausada : pm.isPlaying());
+  const continuar = () => (orden.dormida ? despertar() : yt ? alternarYoutube() : suyo.playCurrent({ userInitiated: true }));
+  const playlistDe = (boton) => {
+    const caja = boton.closest(".playableTile, .sound.playlist, .soundBadge"), dentro = boton.closest(".trackItem, .compactTrackList__item");
+    const enlace = caja && !(dentro && caja.contains(dentro)) && uno('a[href*="/sets/"]', caja)?.getAttribute("href");
+    return enlace ? new URL(enlace, location.origin).pathname : ""; // con su clave, si es privada
+  };
+  COMUN.playTarjeta = (boton) => {
+    const ruta = playlistDe(boton);
+    if (sinMi || !pm || cerrado() || !conNombre(ruta)) return false;
+    tocado = true;
+    if (!enMarchaYa(ruta)) ponerEntera(ruta, () => { sinMi = true; boton.click(); sinMi = false; });
+    else if (!sonandoYa()) continuar();
+    else if (yt) alternarYoutube();
+    else pm.pauseCurrent({ userInitiated: true });
+    setTimeout(marcarTarjetas, 60);
+    return true;
+  };
+  // La tarjeta de la que suena enseña la pausa: SoundCloud no sabe que lo que ha puesto la app es de esa playlist. El dibujo, en movil.css
+  function marcarTarjetas() {
+    const suena = !!orden && !orden.dormida && sonandoYa();
+    for (const boton of todos("#content :is(.playableTile, .sound.playlist, .soundBadge) .sc-button-play")) {
+      const ruta = playlistDe(boton);
+      if (!ruta) continue;
+      boton.toggleAttribute("data-sl-lista-suena", suena && enMarchaYa(ruta));
+      // SoundCloud apaga el play si por donde ibas es Go+. Aquí siempre se puede
+      if (boton.matches("[disabled], .sc-button-disabled")) { boton.disabled = false; boton.classList.remove("sc-button-disabled"); }
+    }
+  }
   function ponerEntera(ruta, siNo) {
     olvidarLoPendiente();
     const esta = eleccion = { ruta, propia: true, cuando: Date.now() };
@@ -746,6 +784,7 @@ if (!EN_MARCO) (() => {
     apuntar("slManda", orden || eleccion || guardada ? "si" : "");
     apuntarLista();
     apuntarGusta();
+    marcarTarjetas();
     if (!orden || eleccion) return;
     if (encendido() !== orden.azar) cambiarAzar();
     // Las listas sin nombre, como una búsqueda, crecen al bajar por la página
