@@ -4,5 +4,5 @@ Se actualiza en **Opciones → Update app**. A mano: instala **SC-Debloated-0.5.
 - **Lo que tocas se abre directamente**: ya no se ve antes la página de la que vienes.
 - **Reproductor**: el título, la onda y el tiempo ya no se quedan invisibles al deslizar rápido, y el reloj empieza cuando empieza la canción.
 - **Opciones en tu idioma**, también las de la extensión y las de uBlock Origin.
-- **Actualizar** ya no se queda en «Instalando…»: si cierras la ventana, vuelves a pulsar y sigue sin bajarla otra vez.
+- **Actualizar** ya no se queda en «Instalando…»: si cierras la ventana de Android o no llega a salir, el botón vuelve a servir.
 - **Traducir** sin clave usa el traductor gratuito de Google; ahora lo dice en Opciones.
