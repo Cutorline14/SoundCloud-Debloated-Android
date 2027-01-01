@@ -22,6 +22,7 @@ if (!EN_MARCO) (() => {
 
   /* ---------- Lo de SoundCloud ---------- */
   let pm = null, Sonido = null; // el gestor de su cola, que está entre sus módulos, y la clase de sus canciones
+  let servidor = null; // con lo que SoundCloud habla con sus servidores
   let acciones = null, MeGusta = null, sesion = null; // para el corazón: lo que hace al darlo, las que te gustan y tu cuenta
   let suyo = null; // sus funciones, antes de cambiarlas
   function buscarGestor() {
@@ -33,6 +34,7 @@ if (!EN_MARCO) (() => {
       if (["playSource", "playCurrent", "playNext", "playPrev", "setCurrentItem", "getQueueState", "injectExplicitQueueItem"].every((n) => typeof e?.[n] === "function")) pm = e;
       if (["like", "follow", "repost"].every((n) => typeof e?.[n] === "function")) acciones = e;
       if (["isLoggedIn", "currentUserId"].every((n) => typeof e?.[n] === "function")) sesion = e;
+      if (["callEndpoint", "getUrlForEndpoint"].every((n) => typeof e?.[n] === "function")) servidor = e;
       const clase = e?.default || e;
       if (typeof clase === "function" && clase.prototype?.readEndpoint === "soundLikesIds") MeGusta = clase;
       if (typeof clase === "function" && clase.prototype?.resource_type === "sound") Sonido = clase;
@@ -42,6 +44,11 @@ if (!EN_MARCO) (() => {
     ponerseAlMando();
     return true;
   }
+  // Con la cuenta abierta, el idioma que manda es el guardado en ella: si no se cambia ahí, al recargar vuelve el de antes
+  COMUN.guardarIdioma = async (cual) => {
+    buscarGestor();
+    if (sesion?.isLoggedIn()) await servidor.callEndpoint("meUpdate", {}, {}, {}, { locale: cual });
+  };
   const encendido = () => !!uno(BARAJAR), repite = () => pm.getQueueState().repeatMode;
   const rutaDeSonido = (sonido) => soloRuta(sonido?.get("permalink_url"));
   // La que está puesta de verdad. La barra tarda un poco en enterarse
