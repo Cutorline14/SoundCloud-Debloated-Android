@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SoundCloud Debloated
 // @namespace    soundcloud-limpio
-// @version      1.2.3
+// @version      1.3.2
 // @description  Hides what you don't need on SoundCloud: promotions, artist tools, legal links and more. You choose what.
 // @description:es  Oculta lo que sobra en SoundCloud: promociones, herramientas de artista, enlaces legales y más. Tú eliges qué.
 // @description:de  Blendet aus, was auf SoundCloud stört: Werbung, Künstler-Tools, rechtliche Links und mehr. Du entscheidest, was.
@@ -41,7 +41,7 @@ const GRUPOS = [
   // Inicio, columna derecha
   [["saludo", true], ["herramientas", true], ["cuota", true], ["seguir", true], ["nuevas", false], ["gustados", false], ["historial", false]],
   // Biblioteca
-  [["biblioteca", true], ["pestanas", true], ["cuadros", true], ["sin-corazon", true], ["lupa", true]],
+  [["biblioteca", true], ["pestanas", true], ["cuadros", true], ["sin-corazon", true], ["lupa", true], ["creadas", false], ["sin-frase", false]],
   // Canción y reproductor
   [["youtube", true], ["portada-fija", true], ["intro", true], ["ocultar-youtube", true], ["compartir", true], ["subir-portada", true], ["siguiente", true], ["orden-menu", true], ["avisos-oscuros", true], ["en-blanco", true], ["pagina-sigue", true], ["reintentar", true], ["una-sola", true], ["rueda-volumen", true]]
 ];
@@ -106,6 +106,8 @@ Only Likes, Playlists and History
 Likes always as a grid, without the title or View
 Likes without the heart next to each title
 Magnifying glass instead of the word Filter
+Playlists: show only the ones you created when you open it
+Playlists: hide the text “Hear your own playlists and the playlists you’ve liked”
 Locked Go+ tracks: play them with YouTube
 YouTube: prefer the cover-only version (lighter)
 YouTube: skip music video intros
@@ -147,6 +149,8 @@ Solo Likes, Playlists e History
 Likes siempre en cuadrados, sin título ni View
 Likes sin el corazón junto a cada título
 Lupa en vez de la palabra Filter
+Playlists: al entrar, mostrar solo las creadas por ti
+Playlists: quitar el texto «Hear your own playlists and the playlists you’ve liked»
 Canciones Go+ bloqueadas: ponerlas con YouTube
 YouTube: mejor la versión con solo la portada (más ligera)
 YouTube: saltar la introducción de los videoclips
@@ -188,6 +192,8 @@ Nur Likes, Playlists und Verlauf
 Likes immer als Raster, ohne Titel und Ansicht
 Likes ohne Herz neben jedem Titel
 Lupe statt des Wortes „Filter“
+Playlists: beim Öffnen nur die selbst erstellten zeigen
+Playlists: Text über der Liste ausblenden
 Gesperrte Go+-Tracks mit YouTube abspielen
 YouTube: Version nur mit Cover bevorzugen (leichter)
 YouTube: Intros von Musikvideos überspringen
@@ -229,6 +235,8 @@ Uniquement J'aime, Playlists et Historique
 J'aime toujours en grille, sans titre ni affichage
 J'aime sans le cœur à côté de chaque titre
 Loupe à la place du mot Filtrer
+Playlists : à l'ouverture, n'afficher que celles que vous avez créées
+Playlists : masquer le texte au-dessus de la liste
 Titres Go+ bloqués : les lire avec YouTube
 YouTube : préférer la version avec pochette seule (plus légère)
 YouTube : passer l'intro des clips
@@ -270,6 +278,8 @@ Solo Mi piace, Playlist e Cronologia
 Mi piace sempre a griglia, senza titolo né vista
 Mi piace senza il cuore accanto a ogni titolo
 Lente al posto della parola Filtra
+Playlist: all'apertura mostra solo quelle create da te
+Playlist: nascondi il testo sopra l'elenco
 Brani Go+ bloccati: riproducili con YouTube
 YouTube: preferisci la versione con sola copertina (più leggera)
 YouTube: salta l'introduzione dei videoclip
@@ -311,6 +321,8 @@ Alleen Likes, Playlists en Geschiedenis
 Likes altijd als raster, zonder titel of weergave
 Likes zonder hartje naast elke titel
 Vergrootglas in plaats van het woord Filter
+Playlists: bij openen alleen je eigen playlists tonen
+Playlists: tekst boven de lijst verbergen
 Vergrendelde Go+-tracks afspelen met YouTube
 YouTube: voorkeur voor de versie met alleen de hoes (lichter)
 YouTube: intro's van videoclips overslaan
@@ -352,6 +364,8 @@ Tylko Polubienia, Playlisty i Historia
 Polubienia zawsze w siatce, bez tytułu i widoku
 Polubienia bez serca obok każdego tytułu
 Lupa zamiast słowa Filtruj
+Playlisty: po otwarciu pokazuj tylko utworzone przez Ciebie
+Playlisty: ukryj tekst nad listą
 Zablokowane utwory Go+: odtwarzaj przez YouTube
 YouTube: preferuj wersję z samą okładką (lżejszą)
 YouTube: pomijaj wstępy teledysków
@@ -393,6 +407,8 @@ Só Curtidas, Playlists e Histórico
 Curtidas sempre em grade, sem título nem visualização
 Curtidas sem o coração ao lado de cada título
 Lupa em vez da palavra Filtrar
+Playlists: ao abrir, mostrar só as criadas por você
+Playlists: ocultar o texto acima da lista
 Faixas Go+ bloqueadas: tocar com o YouTube
 YouTube: preferir a versão só com a capa (mais leve)
 YouTube: pular a introdução dos videoclipes
@@ -434,6 +450,8 @@ Bara Gillade, Spellistor och Historik
 Gillade alltid i rutnät, utan titel och vy
 Gillade utan hjärtat bredvid varje titel
 Förstoringsglas i stället för ordet Filter
+Spellistor: visa bara dina egna när du öppnar
+Spellistor: dölj texten ovanför listan
 Låsta Go+-låtar: spela dem med YouTube
 YouTube: föredra versionen med bara omslag (lättare)
 YouTube: hoppa över musikvideors intro
@@ -475,6 +493,8 @@ Artist Studio в меню профиля
 Likes всегда сеткой, без заголовка и View
 Likes без сердечка у каждого названия
 Лупа вместо слова Filter
+Playlists: при открытии показывать только созданные вами
+Playlists: скрыть текст над списком
 Заблокированные треки Go+: включать через YouTube
 YouTube: предпочитать версию только с обложкой (легче)
 YouTube: пропускать вступления клипов
@@ -516,6 +536,8 @@ Likes、Playlists、History だけを表示
 Likes を常にグリッドで表示（見出しと View なし）
 Likes の曲名の横のハートを消す
 Filter の文字の代わりに虫めがね
+Playlists：開いたときに自分が作成したものだけを表示
+Playlists：一覧の上の文章を隠す
 ロックされた Go+ の曲を YouTube で再生
 YouTube：ジャケットのみの版を優先（軽い）
 YouTube：ミュージックビデオのイントロを飛ばす
@@ -557,6 +579,8 @@ Library 直接打开 Likes
 Likes 始终以网格显示，不含标题和 View
 Likes 中不显示标题旁的爱心
 用放大镜代替 Filter 文字
+Playlists：打开时只显示你创建的
+Playlists：隐藏列表上方的文字
 锁定的 Go+ 曲目：用 YouTube 播放
 YouTube：优先选择仅封面的版本（更省资源）
 YouTube：跳过音乐视频的片头
@@ -615,6 +639,7 @@ const OCULTAR = {
   "cuadros": `
     .collectionSection__top:has(.listDisplayToggle) > .collectionSection__subHeading,
     .collectionSection__action:has(> .listDisplayToggle)`,
+  "sin-frase": `.collectionSection[data-sl-playlists] .collectionSection__subHeading`,
   // Solo el corazón: el candado de las canciones privadas va detrás y se queda.
   "sin-corazon": `
     .collectionSection[data-sl-likes] .playableTile__mainHeadingLike,
@@ -748,14 +773,15 @@ html[data-sl~="ocultar-youtube"] .playControls.sl-con-yt .playControls__queue { 
 #sl-panel { --fondo: #fff; --texto: #1c1c1c; --suave: #666; --linea: #e3e3e3; --acento: #d94800;
   width: 360px; max-height: 80vh; margin: auto; padding: 0; border: 1px solid var(--linea); border-radius: 12px;
   background: var(--fondo); color: var(--texto); font: 14px/1.4 var(--font-main), system-ui, sans-serif; overflow: hidden; }
-.theme-dark #sl-panel { --fondo: #1d1f20; --texto: #eee; --suave: #a5a5a5; --linea: #35383a; --acento: #ff7a3d; }
+/* Con color-scheme, las casillas sin marcar y el desplegable también salen oscuros */
+.theme-dark #sl-panel { color-scheme: dark; --fondo: #1d1f20; --texto: #eee; --suave: #a5a5a5; --linea: #35383a; --acento: #ff7a3d; }
 #sl-panel:focus { outline: 0; }
 #sl-panel :is(h1, h2, span, option) { font-family: inherit; }
 #sl-panel::backdrop { background: rgba(0, 0, 0, .5); }
 #sl-panel header { display: flex; align-items: center; gap: 8px; padding: 14px 24px 6px; }
 #sl-panel header h1 { margin: 0; font-size: 18px; font-weight: 600; color: inherit; }
 #sl-panel header span { flex: 1; color: var(--suave); }
-#sl-panel .sl-lista { max-height: calc(80vh - 110px); overflow-y: auto; padding: 0 24px 14px; }
+#sl-panel .sl-lista { max-height: calc(80vh - 110px); overflow-y: auto; padding: 0 24px 14px; scrollbar-width: thin; scrollbar-color: #8b8b8b transparent; }
 #sl-panel label { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin: 0; padding: 5px 0; color: inherit; font: inherit; cursor: pointer; }
 #sl-panel .sl-principal { padding: 14px 0 0; font-weight: 600; }
 #sl-panel input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--acento); }
@@ -773,7 +799,7 @@ html[data-sl~="ocultar-youtube"] .playControls.sl-con-yt .playControls__queue { 
 // La página de la canción va en un marco aparte: el script funciona también ahí dentro.
 const EN_MARCO = window.top !== window.self;
 const RAIZ = document.documentElement;
-const RUTA_LIKES = "/you/likes";
+const RUTA_LIKES = "/you/likes", RUTA_PLAYLISTS = "/you/sets";
 
 const uno = (selector, dentro = document) => dentro.querySelector(selector);
 const todos = (selector, dentro = document) => [...dentro.querySelectorAll(selector)];
@@ -1105,6 +1131,23 @@ function marcarLikes() {
   for (const lista of todos(".l-collection .collectionSection:not([data-sl-likes])")) lista.setAttribute("data-sl-likes", "");
 }
 
+// Playlists: se elige «Created» en el menú de SoundCloud nada más aparecer la página. El menú se abre y se cierra
+// en el mismo instante, antes de que se pinte nada. Solo al entrar: luego puedes cambiar a All o Liked.
+function prepararPlaylists() {
+  if (location.pathname !== RUTA_PLAYLISTS) return;
+  for (const seccion of todos(".l-collection .collectionSection:not([data-sl-playlists])")) {
+    const boton = uno(".collectionSection__filterSelect button", seccion);
+    if (!boton) continue;
+    seccion.setAttribute("data-sl-playlists", "");
+    if (!activa("creadas")) continue;
+    boton.click();
+    const menu = document.getElementById(boton.getAttribute("aria-owns")), creadas = menu && uno('[data-link-id="owned"]', menu);
+    if (creadas) creadas.click();
+    else if (menu) boton.click(); // no está: se cierra y se queda como venía
+    boton.blur();
+  }
+}
+
 /* ========== Canción: Share en los 3 puntos ========== */
 const COMPARTIR = `button:is(${BOTONES_SOUNDCLOUD.compartir.map((t) => `[aria-label="${t}"]`).join()})`;
 
@@ -1376,8 +1419,12 @@ html[data-sl~="youtube"] :is(.playableTile, .soundBadge) ${INSIGNIA}, html[data-
 :is([data-sl-suena="si"] .sc-button-play, .sound:has([data-sl-suena="si"]) [data-sl-go-lista]) svg path { d: path("${ICONO_PAUSA_24}"); }
 
 /* Página de la canción: fuera los avisos de Go+ y se puede pulsar la onda */
-html[data-sl~="youtube"] :is([data-sl-anuncio], [data-sl-banner], [data-sl-aviso], [data-sl-sin-comentar], [data-sl-invitacion]) { display: none !important; }
+html[data-sl~="youtube"] :is([data-sl-anuncio], [data-sl-banner], [data-sl-aviso], [data-sl-invitacion]) { display: none !important; }
 html[data-sl~="youtube"] [data-sl-onda] { pointer-events: auto !important; cursor: pointer !important; touch-action: none; }
+/* La franja de comentar se vacía pero sigue tapando la mitad de abajo de la onda: ahí el ratón no la mueve, como en las normales.
+   Empieza 10 px por encima de la línea horizontal: se recortan, para que la onda responda hasta la misma línea */
+html[data-sl~="youtube"] [data-sl-sin-comentar] { cursor: default !important; clip-path: inset(10px 0 0); }
+html[data-sl~="youtube"] [data-sl-sin-comentar] * { visibility: hidden !important; }
 /* El play grande, con los colores que lleva en las canciones normales */
 html[data-sl~="youtube"] :is([data-sl-play], main a[aria-label*="Go+"]) { color: var(--mui-palette-contrast-contrastText) !important; background-color: transparent !important; outline-color: var(--mui-palette-contrast-main) !important; }
 html[data-sl~="youtube"] :is([data-sl-play], main a[aria-label*="Go+"]):hover { background-color: var(--mui-palette-contrast-hoverFill) !important; }
@@ -3622,29 +3669,6 @@ function ponerIcono(boton, sonando) {
   }
 }
 
-// El trozo entre lo que ha sonado y el ratón: una copia de las rayitas claras, a medio tono.
-function pintarAsomo(onda, desde, largo) {
-  const svg = uno("svg", onda);
-  let trozo = uno("[data-sl-asomo]", svg);
-  if (largo <= 0) return trozo?.remove();
-  if (!trozo) {
-    const sonadas = todos('g[clip-path*="-played"]', svg).find((g) => !g.getAttribute("clip-path").includes("-unplayed"));
-    if (!sonadas) return;
-    const nuevo = (nombre) => document.createElementNS(svg.namespaceURI, nombre);
-    const recorte = nuevo("clipPath"), copia = sonadas.cloneNode(true);
-    trozo = nuevo("g");
-    trozo.setAttribute("data-sl-asomo", "");
-    recorte.id = "sl-asomo";
-    recorte.append(nuevo("rect"));
-    copia.setAttribute("clip-path", "url(#sl-asomo)");
-    copia.setAttribute("opacity", ".5");
-    trozo.append(recorte, copia);
-    svg.append(trozo);
-  }
-  const caja = uno("rect", trozo);
-  for (const [k, v] of Object.entries({ x: desde, y: 0, width: largo, height: svg.viewBox.baseVal.height })) caja.setAttribute(k, v);
-}
-
 function pintarPagina() {
   const { hero, plays, estado, previa } = pagina;
   if (!hero?.isConnected) return;
@@ -3661,9 +3685,8 @@ function pintarPagina() {
   for (const onda of todos("[data-sl-onda]", hero)) {
     if (!parte && !real && !onda.dataset.slPintada) continue;
     onda.dataset.slPintada = parte || real ? "1" : "";
-    // Lo sonado, y más claro lo que hay hasta el ratón.
-    const ancho = uno("svg", onda).viewBox.baseVal.width, hasta = ancho * Math.min(real, parte);
-    pintarAsomo(onda, hasta, ancho * Math.max(real, parte) - hasta);
+    // Como SoundCloud: lo claro llega hasta el ratón, esté delante o detrás de la raya, que se queda donde suena.
+    const ancho = uno("svg", onda).viewBox.baseVal.width, hasta = ancho * parte;
     const sonado = uno('clipPath[id$="-played"] rect', onda), resto = uno('clipPath[id$="-unplayed"] rect', onda);
     sonado?.setAttribute("width", hasta);
     resto?.setAttribute("x", hasta);
@@ -3789,8 +3812,8 @@ function abrirPanel() {
     return el;
   };
 
-  // El idioma, lo primero: con la bola del mundo se encuentra aunque no entiendas el que esté puesto.
-  const eleccion = crear("label", "", "🌐 " + textos.idioma), idiomas = crear("select");
+  // El idioma, lo primero: así se encuentra aunque no entiendas el que esté puesto.
+  const eleccion = crear("label", "", textos.idioma), idiomas = crear("select");
   for (const [codigo, { nombre }] of Object.entries(AJUSTES_EN)) {
     const opcion = crear("option", "", nombre);
     opcion.value = codigo;
@@ -3854,6 +3877,7 @@ function mantener() {
   const enInicio = ["/", "/discover"].includes(location.pathname);
   vigilarInicio(enInicio);
   marcarLikes();
+  prepararPlaylists();
   vigilarVolumen();
   ponerLikes();
   ponerSaludo(enInicio);
@@ -3869,6 +3893,7 @@ function vigilarPagina() {
     // SoundCloud rehace la cabecera al arrancar: el botón Likes vuelve antes de que se note.
     if (!EN_MARCO) {
       rechazarCookies();
+      prepararPlaylists();
       ponerLikes();
       vigilarCancion();
       // Botones recién puestos: se arreglan antes de que se pinten.

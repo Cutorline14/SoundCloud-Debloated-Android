@@ -374,7 +374,9 @@ if (EN_LA_PRINCIPAL) {
     else if (detail.startsWith("playlists:")) { if (!await abrirPlaylists(detail.slice(10))) avisarApp("no-se-pudo"); }
     else if (detail === "cerrar-ventana") cerrarVentana();
     else if (detail.startsWith("idioma:")) {
-      document.cookie = `sclocale=${detail.slice(7)}; domain=soundcloud.com; path=/; max-age=31536000; secure; samesite=lax`;
+      const cual = detail.slice(7), tope = new Promise((listo) => setTimeout(listo, 8000)); // sin red no se espera para siempre
+      await Promise.race([COMUN.guardarIdioma?.(cual), tope]).catch(() => avisarApp("no-se-pudo"));
+      document.cookie = `sclocale=${cual}; domain=soundcloud.com; path=/; max-age=31536000; secure; samesite=lax`;
       location.reload();
     }
   });
